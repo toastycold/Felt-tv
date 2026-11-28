@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1f4d3a">
   <link rel="icon" type="image/png" href="icons/favicon.png">
@@ -17,11 +17,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Felt">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>document.documentElement.classList.add('m-intro'); setTimeout(() => document.documentElement.classList.remove('m-intro'), 1500);</script>
   <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </head>
 <body>
   <header class="topbar">
-    <a class="wordmark" href="index.html">Felt</a>
+    <a class="wordmark" href="index.html"><span class="chip" aria-hidden="true"></span>Felt</a>
     <nav><a href="host.html">Host</a><a href="play.html">Join</a><a href="admin.html" id="admin-link" hidden>Suggestions</a></nav>
   </header>
 
@@ -78,6 +79,11 @@
       if (code) location.href = `play.html?code=${code}`;
     };
 
+    // Animations (js/motion.js). Optional: the page works the same without them.
+    let motion = null;
+    import('./js/motion.js').then((m) => { motion = m; m.home(); m.shelf(document.querySelector('#games')); })
+      .catch(() => document.documentElement.classList.remove('m-intro'));
+
     // Game shelf
     const games = await loadCatalog();
     let count = null;
@@ -105,6 +111,7 @@
             </div>
           </div>
         </article>`).join('') : '<p class="empty">No games fit that. Try another player count.</p>';
+      motion?.shelf(document.querySelector('#games'));
     }
 
     document.querySelector('#search').oninput = render;

@@ -9,6 +9,9 @@ import { groupApproved } from './suggestions.js';
 import { spriteHtml, castHtml } from './people.js';
 
 const $ = (s) => document.querySelector(s);
+// Animations load on the side: if they ever fail, the games still work, just without the bounce.
+let motion = null;
+const motionReady = import('./motion.js').then((m) => (motion = m)).catch((err) => console.warn('[motion] off:', err.message));
 const params = new URLSearchParams(location.search);
 const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels = no accidental words
 
@@ -80,6 +83,7 @@ async function showPicker() {
           </a>`).join('')}
       </div>
     </div>`;
+  motionReady.then(() => motion?.shelf($('.picker .shelf')));
 }
 
 async function createRoom(gameId, hostUid) {
@@ -254,6 +258,8 @@ function runRoom({ code, game, user, resume }) {
     </section>`;
 
   drawQr($('#qr'), joinUrl);
+  let codeShown = false;
+  motionReady.then(() => render());
 
   $('#start').onclick = async () => {
     status = 'playing';
@@ -323,10 +329,17 @@ function runRoom({ code, game, user, resume }) {
       const enough = players.length >= min;
       $('#start').disabled = !enough;
       $('#start-hint').textContent = enough ? '' : `${game.config.name} needs at least ${min} player${min > 1 ? 's' : ''}.`;
+      if (motion) {
+        if (!codeShown) { codeShown = true; motion.roomCode($('.code-tiles')); }
+        motion.scan($('#player-list'));
+        motion.breathe($('#start'), enough);
+      }
     } else {
+      motion?.breathe($('#start'), false);
       game.renderBoard($('#board'), { state: engine.state, players, sendAction: boardSendAction, media, onLive });
+      motion?.scan($('#board'), { state: engine.state });
       const cast = game.config.cast === false ? '' : castHtml(players, engine.state);
-      if ($('#cast').dataset.html !== cast) { $('#cast').innerHTML = cast; $('#cast').dataset.html = cast; }
+      if ($('#cast').dataset.html !== cast) { $('#cast').innerHTML = cast; $('#cast').dataset.html = cast; motion?.scan($('#cast')); }
       fitToScreen();
       focusMainButton();
     }
@@ -391,7 +404,9 @@ function fitToScreen() {
   });
 }
 addEventListener('resize', fitToScreen);
-new MutationObserver(fitToScreen).observe(document.documentElement, { subtree: true, childList: true });
+// (Confetti and sparkles from motion.js come and go in their own layer: those never change the size.)
+new MutationObserver((recs) => { if (recs.some((r) => !r.target.closest?.('.fx-layer'))) fitToScreen(); })
+  .observe(document.documentElement, { subtree: true, childList: true });
 document.addEventListener('load', fitToScreen, true); // images finishing can change the height
 
 function safely(fn) {

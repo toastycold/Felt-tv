@@ -13,6 +13,9 @@ const params = new URLSearchParams(location.search);
 const BOT = params.has('bot');
 const SOLO = params.has('solo'); // your own controller inside the TV page (phone test mode)
 let person = BOT ? '' : localStorage.getItem('tt-person') || '';
+// Animations load on the side (never for test bots). If they fail, the controller still works.
+let motion = null;
+const motionReady = BOT ? Promise.resolve() : import('./motion.js').then((m) => (motion = m)).catch((err) => console.warn('[motion] off:', err.message));
 
 main().catch((err) => {
   console.error(err);
@@ -62,6 +65,7 @@ function showJoinForm(error = '') {
              value="${escapeHtml(localStorage.getItem('tt-name') || person || '')}" placeholder="What should we call you?"></div>
       <button class="btn btn-primary btn-big" id="join-btn">Join</button>
     </form>`;
+  motionReady.then(() => motion?.joinForm($('#join')));
   const getCode = wireTileInput($('#tiles'), (params.get('code') || '').toUpperCase());
   $('#scan-qr')?.addEventListener('click', async () => {
     const { scanForCode } = await import('./qr-scan.js');
@@ -82,6 +86,7 @@ function showJoinForm(error = '') {
     const nameEl = $('#name');
     if (!nameEl.value.trim() || nameEl.value.trim() === prev) nameEl.value = person;
     $('#me-sprite').innerHTML = spriteHtml(person, 'waving', 56);
+    motion?.fx.pop($('#me-sprite').firstElementChild);
   };
   $('#join').onsubmit = async (e) => {
     e.preventDefault();
@@ -126,6 +131,7 @@ async function join(user, code, name) {
     return null;
   };
   let removed = false;
+  let greeted = false;
 
   const sendAction = (type, payload = {}) =>
     push(ref(db, `${roomPath}/actions`), { uid: user.uid, type, payload, ts: serverTimestamp() });
@@ -189,8 +195,11 @@ async function join(user, code, name) {
         <p class="muted">${mine?.isVip ? "You're the VIP, so you can start rounds from your phone. " : ''}Waiting for the host to start.</p>
         <ul class="player-list">${players.map((p) => `<li>${escapeHtml(p.name)}${p.isVip ? '<span class="vip">VIP</span>' : ''}</li>`).join('')}</ul>
       </div>`;
+      motion?.scan(el, { state, me });
+      if (motion && !greeted) { greeted = true; motion.celebrate('small'); motion.buzz(25); }
       return;
     }
     game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive });
+    motion?.scan(el, { state, me });
   }
 }

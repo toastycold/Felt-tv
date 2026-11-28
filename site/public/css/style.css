@@ -43,8 +43,8 @@ code { background: rgba(0,0,0,.25); padding: 1px 6px; border-radius: 6px; }
 /* ---------- top bar ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem clamp(1rem, 4vw, 2.5rem); }
 .wordmark { display: inline-flex; align-items: center; gap: .55rem; font: 800 1.7rem/1 var(--display); text-decoration: none; letter-spacing: -.02em; }
-.wordmark::before {
-  content: ''; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+.wordmark .chip {
+  display: inline-block; width: 1.05rem; height: 1.05rem; border-radius: 50%;
   background: var(--gold); box-shadow: 0 3px 0 var(--gold-edge);
 }
 .topbar nav { display: flex; gap: 1.25rem; font-weight: 700; }
@@ -284,3 +284,34 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 .qr-frame { position: relative; width: min(70vw, 300px); aspect-ratio: 1; border: 4px solid var(--gold); border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }
 .qr-tip { position: absolute; top: 12%; left: 0; right: 0; text-align: center; color: #fff; font: 800 1.1rem var(--display); padding: 0 1rem; text-shadow: 0 1px 4px #000; }
 .qr-scan .btn { position: absolute; bottom: 8%; }
+
+/* ---------- Motion (js/motion.js, built on Anime.js) ---------- */
+/* Pressable things squish through --press, which stacks on top of their own transform. */
+.btn, .choice-btn, .token, .ttt-cell, .sk-card, .bs-cell, .cn-card, .sc-tile, .who-grid button, .tile-input input { scale: var(--press, 1); }
+/* While motion animates an element, these add to its transform instead of replacing it. */
+.m-on {
+  translate: calc(var(--m-x, 0) * 1px) calc(var(--m-y, 0) * 1px);
+  scale: calc(var(--m-s, 1) * var(--m-sx, 1) * var(--press, 1)) calc(var(--m-s, 1) * var(--m-sy, 1) * var(--press, 1));
+  rotate: calc(var(--m-r, 0) * 1deg);
+}
+.m-word { display: inline-block; }
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2500; overflow: hidden; perspective: 600px; }
+.fx-bit { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+/* Home page intro: hide what's about to animate in (removed by motion, or after 1.5s if it can't load). */
+.m-intro .hero h1, .m-intro .hero .sub, .m-intro .hero-actions, .m-intro .join-card { opacity: 0; }
+.shelf { perspective: 1200px; }
+.box { transform-style: preserve-3d; }
+.hero { position: relative; }
+.hero > :not(.chip-table) { position: relative; z-index: 1; }
+.chip-table { position: absolute; inset: -1rem -2rem; z-index: 2; pointer-events: none; }
+.poker-chip {
+  position: absolute; width: 58px; height: 58px; border-radius: 50%; pointer-events: auto; cursor: grab; touch-action: none;
+  background: radial-gradient(circle, var(--c) 0 38%, transparent 39%), repeating-conic-gradient(var(--c) 0 22.5deg, #f7f0dc 22.5deg 45deg);
+  box-shadow: inset 0 0 0 5px var(--c), 0 5px 0 rgba(0,0,0,.28), 0 10px 18px rgba(0,0,0,.22); opacity: .9;
+}
+.poker-chip::after { content: ''; position: absolute; inset: 15px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.55); }
+.poker-chip.grabbed { cursor: grabbing; z-index: 5; }
+.poker-chip.red { --c: #d6453d; } .poker-chip.blue { --c: #2f6fb5; } .poker-chip.gold { --c: #e0a91a; } .poker-chip.cream { --c: #8a7b55; }
+/* Family Feud tiles flip only when they're actually revealed now (motion does it), not on every redraw. */
+.ff-tile.shown { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .chip-table { display: none; } .m-intro * { opacity: 1 !important; } }
