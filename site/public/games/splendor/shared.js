@@ -85,6 +85,9 @@ export function splendorStyles() {
     .sp-line { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: .25rem; align-items: center; }
     .sp-line .label { font-size: .75rem; opacity: .7; width: 3.4rem; }
     .sp-log { font-size: .9rem; opacity: .8; list-style: none; padding: 0; margin: .75rem 0 0; }
+    .sp-log-phone { text-align: center; margin: .5rem 0 .25rem; }
+    .sp-log-phone li:first-child { opacity: 1; font-weight: 700; }
+    .sp-log-phone li:not(:first-child) { font-size: .8rem; opacity: .7; }
     .sp-banner { background: var(--gold); color: var(--ink); border-radius: 12px; padding: .5rem 1rem; font-weight: 700; margin-bottom: .75rem; }
 
     /* Phone */

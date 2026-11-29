@@ -32,6 +32,7 @@ function makeThrowable(el, rule, root) {
   let spots = [];     // [{ el, x, y }] where each target sits, measured from this element's home
   let landed = null;  // the target we snapped to
   let moved = false;
+  let nativeAt = -1e9, synthetic = false;   // when the browser's own click last arrived
 
   const center = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height)]; };
 
@@ -41,7 +42,7 @@ function makeThrowable(el, rule, root) {
     dragClickables: true,          // our cards are <button>s
     minimumMovement: 8,            // smaller than this is a tap, and the tap works like it always did
     allowContextMenu: true,
-    zIndexBoost: true,
+    zIndexBoost: false,           // nothing may change on touch alone (iPhones then skip the tap)
     onPress() {
       const [hx, hy] = center(el);
       const x0 = gsap.getProperty(el, 'x'), y0 = gsap.getProperty(el, 'y');
@@ -54,6 +55,7 @@ function makeThrowable(el, rule, root) {
     },
     onDragStart() {
       moved = true;
+      el.style.zIndex = 50;
       el.classList.add('flinging');
       gsap.to(el, { scale: 1.12, rotation: gsap.utils.random(-6, 6), duration: 0.15, overwrite: 'auto' });
       spots.forEach((s) => s.el.classList.add('fling-target'));
@@ -77,7 +79,15 @@ function makeThrowable(el, rule, root) {
       if (!this.tween) finish(); // no throw (barely moved): settle right away
     },
     onThrowComplete: finish,
+    // A press without a drag is a tap. Some phones (iPhones) lose the normal click under the
+    // dragging, so do the tap here, unless the normal click already came through.
+    onClick() {
+      setTimeout(() => {
+        if (el.isConnected && performance.now() - nativeAt > 350) { synthetic = true; el.click(); synthetic = false; }
+      }, 60);
+    },
   });
+  el.addEventListener('click', () => { if (!synthetic) nativeAt = performance.now(); }, true);
 
   function nearest(x, y) {
     let best = null, bestD = Infinity;
@@ -88,6 +98,7 @@ function makeThrowable(el, rule, root) {
   function finish() {
     spots.forEach((s) => s.el.classList.remove('fling-target', 'fling-hot'));
     el.classList.remove('flinging');
+    el.style.zIndex = '';
     if (!moved) return;
     moved = false;
     const target = landed;

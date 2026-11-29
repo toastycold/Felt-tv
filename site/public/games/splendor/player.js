@@ -92,6 +92,7 @@ export function renderPlayer(el, ctx) {
   const affordable = (c) => pl && paymentFor(pl, c);
   html += `<div class="sp-phone">
     ${[3, 2, 1].map((t) => `<div class="sp-row">${deckHtml(t, s.decks[t].length, `data-tier="${t}"`)}${s.market[t].map((c) => cardHtml(c, { attrs: `data-card="${c.id}"`, cls: `${ui.selected?.id === c.id ? 'selected' : ''} ${myTurn && affordable(c) ? 'can-buy' : ''}` })).join('')}</div>`).join('')}
+    ${s.log.length ? `<ul class="sp-log sp-log-phone">${s.log.slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
     ${pl?.reserved.length ? `<div class="sp-section">Your reserved cards</div><div class="sp-row">${pl.reserved.map((c) => cardHtml(c, { attrs: `data-card="${c.id}"`, cls: `${ui.selected?.id === c.id ? 'selected' : ''} ${myTurn && affordable(c) ? 'can-buy' : ''}` })).join('')}</div>` : ''}
   </div>`;
 
