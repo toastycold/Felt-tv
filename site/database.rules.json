@@ -3,7 +3,7 @@
     ".read": false,
     ".write": false,
     "rooms": {
-      ".read": "auth != null && auth.token.email === 'ouderkirkh2point0@gmail.com' && auth.token.email_verified === true",
+      ".read": "auth != null && auth.token.email === 'ouderkirkh10@gmail.com' && auth.token.email_verified === true",
       ".indexOn": [
         "meta/createdAt"
       ],
@@ -65,10 +65,10 @@
       }
     },
     "suggestions": {
-      ".read": "auth != null && auth.token.email === 'ouderkirkh2point0@gmail.com' && auth.token.email_verified === true",
+      ".read": "auth != null && auth.token.email === 'ouderkirkh10@gmail.com' && auth.token.email_verified === true",
       "$game": {
         "$id": {
-          ".write": "auth != null && auth.token.email === 'ouderkirkh2point0@gmail.com' && auth.token.email_verified === true || (auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().parent().child('suggestRate').child(auth.uid).val() === now && $game.matches(/^[a-z0-9-]{1,40}$/))",
+          ".write": "auth != null && auth.token.email === 'ouderkirkh10@gmail.com' && auth.token.email_verified === true || (auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().parent().child('suggestRate').child(auth.uid).val() === now && $game.matches(/^[a-z0-9-]{1,40}$/))",
           ".validate": "newData.hasChildren(['kind', 'fields', 'uid', 'at']) && newData.child('kind').isString() && newData.child('kind').val().length <= 30",
           "fields": {
             "$f": {
@@ -98,7 +98,7 @@
     },
     "content": {
       ".read": "auth != null",
-      ".write": "auth != null && auth.token.email === 'ouderkirkh2point0@gmail.com' && auth.token.email_verified === true"
+      ".write": "auth != null && auth.token.email === 'ouderkirkh10@gmail.com' && auth.token.email_verified === true"
     }
   }
 }

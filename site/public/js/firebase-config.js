@@ -14,4 +14,4 @@ export const firebaseConfig = {
 
 // The only Google account allowed to sign in to admin.html and approve suggestions.
 // If you change this, change it in database.rules.json too, then run firebase deploy.
-export const ADMIN_EMAIL = 'ouderkirkh2point0@gmail.com';
+export const ADMIN_EMAIL = 'ouderkirkh10@gmail.com';

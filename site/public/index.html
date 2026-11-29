@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/style.css?v=15">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1f4d3a">
   <link rel="icon" type="image/png" href="icons/favicon.png">
@@ -53,7 +53,7 @@
           <div class="counts" id="counts"></div>
         </div>
       </div>
-      <div id="games" class="shelf"></div>
+      <div id="games" class="flow-home"></div>
     </section>
   </main>
 
@@ -81,7 +81,7 @@
 
     // Animations (js/motion.js). Optional: the page works the same without them.
     let motion = null;
-    import('./js/motion.js').then((m) => { motion = m; m.home(); m.shelf(document.querySelector('#games')); })
+    import('./js/motion.js').then((m) => { motion = m; m.home(); })
       .catch(() => document.documentElement.classList.remove('m-intro'));
 
     // Game shelf
@@ -98,20 +98,19 @@
       document.querySelector('#counts').innerHTML = '<span>Players</span>' + counts
         .map((n) => `<button class="token ${n === count ? 'active' : ''}" data-n="${n}" aria-pressed="${n === count}">${n === 8 ? '8+' : n}</button>`).join('');
 
-      document.querySelector('#games').innerHTML = list.length ? list.map((g) => `
-        <article class="box">
-          <div class="box-lid"><img src="${g.coverUrl}" alt=""></div>
-          <div class="box-label">
-            <h3>${escapeHtml(g.name)}</h3>
-            <p>${escapeHtml(g.subtitle || '')}</p>
-            <p class="box-facts"><span>${g.players.min}–${g.players.max} players</span><span>${g.averageDurationMinutes} min</span></p>
-            <div class="box-actions">
-              <a class="btn btn-primary" href="host.html?game=${encodeURIComponent(g.id)}">Host ${escapeHtml(g.name)}</a>
-              <a class="box-suggest" href="suggest.html?game=${encodeURIComponent(g.id)}">Suggest</a>
-            </div>
-          </div>
-        </article>`).join('') : '<p class="empty">No games fit that. Try another player count.</p>';
-      motion?.shelf(document.querySelector('#games'));
+      // Cover flow (same as the TV picker). Arrows move it only while you're in it, so typing a
+      // room code above never spins the shelf.
+      const flowEl = document.querySelector('#games');
+      import('./js/coverflow.js').then(({ coverFlow }) => {
+        let start = 0;
+        try { start = Math.max(0, list.findIndex((g) => g.id === localStorage.getItem('felt-picker-game'))); } catch { /* private mode */ }
+        coverFlow(flowEl, list, {
+          start, autoFocus: false,
+          keysWhen: () => flowEl.contains(document.activeElement),
+          onChoose: (g) => { location.href = `host.html?game=${encodeURIComponent(g.id)}`; },
+          extra: (g) => ({ href: `suggest.html?game=${encodeURIComponent(g.id)}`, text: 'Suggest ideas' }),
+        });
+      });
     }
 
     document.querySelector('#search').oninput = render;

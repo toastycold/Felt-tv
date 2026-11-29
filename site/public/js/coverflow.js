@@ -13,8 +13,11 @@ let G = null; // GSAP, once it has loaded
  * Draws the picker into el. games: catalog entries (id, name, coverUrl, players, averageDurationMinutes, description).
  * onChoose(game) runs when someone picks one.
  */
-export async function coverFlow(el, games, { onChoose, start = 0 } = {}) {
+export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = true, keysWhen = () => true, extra } = {}) {
+  el._cfStop?.();               // drawing again into the same spot (e.g. a new filter): retire the old one
+  let alive = true;
   const N = games.length;
+  if (!N) { el.innerHTML = '<p class="empty">No games fit that. Try another player count.</p>'; return; }
   el.innerHTML = `
     <div class="cf" role="listbox" aria-label="Games" tabindex="-1">
       <div class="cf-stage">${games.map((g, i) => `
@@ -25,7 +28,7 @@ export async function coverFlow(el, games, { onChoose, start = 0 } = {}) {
     </div>
     <div class="cf-foot">
       <div class="cf-facts" aria-live="polite"><h2 class="cf-name"></h2><p class="cf-meta"></p><p class="cf-blurb"></p></div>
-      <button type="button" class="btn btn-primary btn-big cf-play">Play this</button>
+      <div class="cf-actions"><button type="button" class="btn btn-primary btn-big cf-play">Play this</button>${extra ? '<a class="cf-extra"></a>' : ''}</div>
     </div>`;
   const stage = el.querySelector('.cf-stage');
   const boxes = [...stage.children];
@@ -63,6 +66,8 @@ export async function coverFlow(el, games, { onChoose, start = 0 } = {}) {
     el.querySelector('.cf-meta').textContent = `${g.players.min}–${g.players.max} players · about ${g.averageDurationMinutes} min`;
     el.querySelector('.cf-blurb').textContent = g.description || '';
     play.textContent = `Play ${g.name}`;
+    const ex = el.querySelector('.cf-extra');
+    if (ex && extra) { const { href, text } = extra(g); ex.href = href; ex.textContent = text; }
     if (G && !reduced) G.gsap.from(name.children, { yPercent: 110, opacity: 0, rotation: 6, duration: 0.45, stagger: 0.05, ease: 'back.out(1.8)', overwrite: true });
     try { localStorage.setItem('felt-picker-game', g.id); } catch { /* private mode */ }
   }
@@ -81,7 +86,8 @@ export async function coverFlow(el, games, { onChoose, start = 0 } = {}) {
 
   // Remote / keyboard. Focus stays on Play so OK always means "start this one".
   const onKey = (e) => {
-    if (!el.isConnected) { removeEventListener('keydown', onKey); return; }
+    if (!alive || !el.isConnected) { removeEventListener('keydown', onKey); return; }
+    if (!keysWhen(e)) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       go(Math.round(S.pos) + (e.key === 'ArrowRight' ? 1 : -1));
@@ -95,19 +101,23 @@ export async function coverFlow(el, games, { onChoose, start = 0 } = {}) {
 
   // Draw right away (GSAP loads in the background); keys and Play already work.
   measure(); draw();
-  play.focus({ preventScroll: true });
-  addEventListener('resize', () => { measure(); draw(); });
+  if (autoFocus) play.focus({ preventScroll: true });
+  const onResize = () => { measure(); draw(); };
+  addEventListener('resize', onResize);
+  let drag = null;
+  el._cfStop = () => { alive = false; removeEventListener('keydown', onKey); removeEventListener('resize', onResize); drag?.kill(); };
 
   G = await loadGsap();
-  if (!G || !el.isConnected) return;
+  if (!G || !alive || !el.isConnected) return;
   // A little slide-in from the left so it's obvious the row moves.
-  if (!reduced) { const to = S.pos; S.pos = Math.max(0, to - 3); draw(); G.gsap.to(S, { pos: to, duration: 1.1, ease: 'power3.out', onUpdate: draw }); }
+  if (!reduced && !el._cfSeen) { const to = S.pos; S.pos = Math.max(0, to - 3); draw(); G.gsap.to(S, { pos: to, duration: 1.1, ease: 'power3.out', onUpdate: draw }); }
+  el._cfSeen = true;
 
   // Drag and throw: snap only where the throw comes to rest, to the nearest whole box.
   const proxy = document.createElement('div');
   let from = 0;
   const spacing = () => w * 0.42;
-  G.Draggable.create(proxy, {
+  [drag] = G.Draggable.create(proxy, {
     trigger: el.querySelector('.cf'),
     type: 'x', inertia: true, minimumMovement: 6, allowNativeTouchScrolling: true, dragClickables: true,
     onPress() { G.gsap.killTweensOf(S); from = S.pos + this.x / spacing(); el.classList.add('grabbing'); },

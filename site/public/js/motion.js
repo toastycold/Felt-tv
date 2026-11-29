@@ -662,7 +662,7 @@ function chips() {
   wrap.setAttribute('aria-hidden', 'true');
   const colors = ['red', 'blue', 'gold', 'cream', 'red', 'blue'];
   const n = innerWidth < 700 ? 3 : 6;
-  const spots = [[-1, 2], [47, 0], [95, 6], [-2, 88], [54, 96], [98, 78]];
+  const spots = [[-1, 2], [47, 0], [95, 6], [-2, 74], [40, 82], [98, 66]];
   wrap.innerHTML = colors.slice(0, n).map((c, i) => `<span class="poker-chip ${c}" style="left:${spots[i][0]}%;top:${spots[i][1]}%"></span>`).join('');
   hero.prepend(wrap);
   [...wrap.children].forEach((chip, i) => {
