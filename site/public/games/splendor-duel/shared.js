@@ -4,7 +4,15 @@ import { injectStyles } from '../../js/ui.js';
 import { COLORS, PEARL, GOLD, TOKENS, ABILITY_TEXT } from './cards.js';
 import { colorOf } from './engine.js';
 
-const art = (name) => new URL(`../splendor/art/${name}.webp`, import.meta.url).href;
+const art = (name) => new URL(`../splendor/art/${name}.webp`, import.meta.url).href;    // gems and card backs (shared with Splendor)
+const own = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;              // Splendor Duel's own card paintings
+// Paintings made so far. Anything not here falls back to the card back for its level.
+const PAINTED = new Set(['t1-white', 't1-blue', 't1-green', 't1-red', 't1-black', 't2-white', 't2-blue', 't2-green', 't2-red', 't2-black',
+  't3-white', 't3-blue', 't3-green', 't3-red', 't3-black', 'joker-1', 'joker-2', 'joker-3', 'points-1', 'points-2']);
+const cardArt = (card) => {
+  const name = COLORS.includes(card.color) ? `t${card.tier}-${card.color}` : `${card.color === 'joker' ? 'joker' : 'points'}-${card.tier}`;
+  return PAINTED.has(name) ? own(name) : art(`back-${card.tier}`);
+};
 
 export const GEM = {
   white: { fill: '#f5f5f0', text: '#22201b', label: 'Diamond' },
@@ -33,7 +41,7 @@ export function cardHtml(card, { attrs = '', cls = '', hidden = false } = {}) {
   if (hidden) return `<div class="sd-card back" style="background-image:url(${art(`back-${card.tier}`)})" ${attrs}><span>${'I'.repeat(card.tier)}</span></div>`;
   const color = colorOf(card);
   const tint = COLORS.includes(color) ? GEM[color].fill : card.color === 'joker' ? '#7a5bb5' : '#b08a2e';
-  const pic = COLORS.includes(card.color) ? art(`t${card.tier}-${card.color}`) : art(`back-${card.tier}`);
+  const pic = cardArt(card);
   const bonus = card.color === 'none' ? ''
     : card.color === 'joker' && !card.as ? `<span class="sd-bonus joker" title="Joker: copies one of your colors">${card.bonus > 1 ? '×2' : ''}</span>`
       : `<span class="sd-bonus" style="--g:${GEM[color].fill}">${card.bonus > 1 ? '×2' : ''}</span>`;
@@ -50,8 +58,8 @@ export function deckHtml(tier, count, attrs = '') {
   return `<div class="sd-card back" style="background-image:url(${art(`back-${tier}`)})" ${attrs}><span>${'I'.repeat(tier)}</span><small>${count} left</small></div>`;
 }
 
-export function royalHtml(r, attrs = '') {
-  return `<div class="sd-royal" ${attrs}><span class="sd-pts">${r.points}</span><span class="sd-rc">♛</span>
+export function royalHtml(r, attrs = '', cls = '') {
+  return `<div class="sd-royal ${cls}" ${attrs}><span class="sd-pts">${r.points}</span><span class="sd-rc">♛</span>
     ${r.ability ? `<span class="sd-ab" title="${ABILITY_TEXT[r.ability]}">${ICON[r.ability]}</span>` : ''}</div>`;
 }
 
@@ -99,6 +107,7 @@ export function duelStyles() {
     .sd-royal .sd-pts { position: absolute; top: .3rem; left: .4rem; }
     .sd-royal .sd-rc { font-size: 2rem; color: #ffd84d; text-shadow: 0 2px 4px #000; }
     .sd-royal .sd-ab { top: auto; bottom: .35rem; right: auto; }
+    .sd-royal.selected { border-color: #fff; transform: translateY(-3px); }
 
     .sd-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; background: #3a2a1a; padding: .45rem; border-radius: 14px;
       box-shadow: inset 0 0 0 3px #d9b85c, 0 6px 0 rgba(0,0,0,.3); }

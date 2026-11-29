@@ -85,7 +85,13 @@ export function renderPlayer(el, ctx) {
   html += `<div class="sd-phone">${boardHtml(s.board, boardCell)}`;
 
   // ----- card sheet -----
-  if (ui.card && pl) {
+  if (ui.card?.royal) {
+    const r = s.royals.find((x) => x.id === ui.card.royal);
+    if (r) html += `<div class="sd-sheet">${royalHtml(r)}<div class="btns"><strong>Royal card: ${r.points} points</strong>
+      ${r.ability ? `<span class="small">Also: ${abilityText(r.ability).toLowerCase()}.</span>` : ''}
+      <span class="small">You get to pick a royal card when you reach 3 crowns and again at 6.${pl ? ` You have ${pl.crowns} crown${pl.crowns === 1 ? '' : 's'}.` : ''}</span>
+      <button class="link" id="sd-close">Close</button></div></div>`;
+  } else if (ui.card && pl) {
     const sel = ui.card;
     let card = null, where = '';
     if (sel.tier) where = 'deck';
@@ -100,7 +106,11 @@ export function renderPlayer(el, ctx) {
       const jokerOk = card?.color !== 'joker' || COLORS.some((c) => pl.bonus[c]);
       const payText = pay ? TOKENS.filter((c) => pay[c]).map((c) => token(c, pay[c], 'pip')).join('') || 'free!' : '';
       let buy = '';
-      if (canMain && where !== 'deck') {
+      if (!canMain && where !== 'deck' && card) {
+        // Not your turn (or mid-turn): still show whether you could afford it.
+        buy = pay && jokerOk ? `<span class="small"><strong>You can afford this.</strong> You'd pay: ${payText}</span>`
+          : `<span class="small"><strong>You can't afford this yet.</strong>${pay && !jokerOk ? ' A joker needs one of your card colors to copy.' : ''}</span>`;
+      } else if (canMain && where !== 'deck') {
         if (!pay) buy = `<span class="small">You can't afford this yet.${pl.tokens[GOLD] && !card.gold && paymentFor(pl, { ...card, gold: true }) ? ' Your gold only works on the card you reserved it with.' : ''}</span>`;
         else if (!jokerOk) buy = '<span class="small">A joker copies one of your card colors. Buy a colored card first.</span>';
         else if (card.color === 'joker') buy = `<span class="small">You'd pay: ${payText}. Copy which color?</span><div class="sd-acts" style="justify-content:flex-start">${COLORS.filter((c) => pl.bonus[c]).map((c) => `<button class="btn btn-primary" data-as="${c}" style="background:${GEM[c].fill};color:${GEM[c].text}">${c}</button>`).join('')}</div>`;
@@ -121,10 +131,10 @@ export function renderPlayer(el, ctx) {
   }
 
   // ----- pyramid, reserved, royals, log -----
-  const afford = (c) => canMain && pl && c && paymentFor(pl, c) && (c.color !== 'joker' || COLORS.some((x) => pl.bonus[x]));
+  const afford = (c) => s.phase !== 'over' && pl && c && paymentFor(pl, c) && (c.color !== 'joker' || COLORS.some((x) => pl.bonus[x]));
   html += `${[3, 2, 1].map((t) => `<div class="sd-pyr-row">${deckHtml(t, s.decks[t], `data-tier="${t}"`)}${s.pyramid[t].map((c) => cardHtml(c, { attrs: c ? `data-card="${c.id}"` : '', cls: `${ui.card?.id === c?.id ? 'selected' : ''} ${afford(c) ? 'can-buy' : ''}` })).join('')}</div>`).join('<div style="height:.25rem"></div>')}`;
   if (pl?.reserved.length) html += `<div class="sd-section">Your reserved cards</div><div class="sd-pyr-row" style="justify-content:flex-start">${pl.reserved.map((c) => cardHtml(c, { attrs: `data-card="${c.id}"`, cls: `${ui.card?.id === c.id ? 'selected' : ''} ${afford(c) ? 'can-buy' : ''}` })).join('')}</div>`;
-  if (s.phase !== 'royal' && s.royals.length) html += `<div class="sd-section">Royal cards (at 3 and 6 crowns)</div><div class="sd-royals" style="display:grid;grid-template-columns:repeat(4,56px);gap:.3rem">${s.royals.map((r) => royalHtml(r)).join('')}</div>`;
+  if (s.phase !== 'royal' && s.royals.length) html += `<div class="sd-section">Royal cards (at 3 and 6 crowns). Tap one to see it.</div><div class="sd-royals" style="display:grid;grid-template-columns:repeat(4,56px);gap:.3rem">${s.royals.map((r) => royalHtml(r, `data-royal-info="${r.id}"`, ui.card?.royal === r.id ? 'selected' : '')).join('')}</div>`;
   if (opp && pl) html += `<div class="sd-section">${esc(nameOf(oppId, players))}</div>${panelHtml(opp, { name: esc(nameOf(oppId, players)) })}`;
   html += `${s.log.length ? `<ul class="sd-log center">${s.log.slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
     <p class="small muted center">Win: ${WIN.points} points, ${WIN.crowns} crowns, or ${WIN.color} points in one color.</p></div>`;
@@ -151,6 +161,7 @@ export function renderPlayer(el, ctx) {
   el.querySelectorAll('[data-card]').forEach((d) => (d.onclick = () => { ui.card = { id: d.dataset.card }; rerender(); }));
   el.querySelectorAll('[data-tier]').forEach((d) => (d.onclick = () => { ui.card = { tier: Number(d.dataset.tier) }; rerender(); }));
   el.querySelector('#sd-close')?.addEventListener('click', () => { ui.card = null; rerender(); });
+  el.querySelectorAll('[data-royal-info]').forEach((d) => (d.onclick = () => { ui.card = { royal: d.dataset.royalInfo }; rerender(); }));
   el.querySelector('#sd-buy')?.addEventListener('click', () => sendAction('game:buy', { cardId: ui.card.id }));
   el.querySelectorAll('[data-as]').forEach((b) => (b.onclick = () => sendAction('game:buy', { cardId: ui.card.id, as: b.dataset.as })));
   el.querySelector('#sd-reserve')?.addEventListener('click', () => {
