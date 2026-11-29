@@ -8,7 +8,7 @@ const art = (name) => new URL(`../splendor/art/${name}.webp`, import.meta.url).h
 const own = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;              // Splendor Duel's own card paintings
 // Paintings made so far. Anything not here falls back to the card back for its level.
 const PAINTED = new Set(['t1-white', 't1-blue', 't1-green', 't1-red', 't1-black', 't2-white', 't2-blue', 't2-green', 't2-red', 't2-black',
-  't3-white', 't3-blue', 't3-green', 't3-red', 't3-black', 'joker-1', 'joker-2', 'joker-3', 'points-1', 'points-2']);
+  't3-white', 't3-blue', 't3-green', 't3-red', 't3-black', 'joker-1', 'joker-2', 'joker-3', 'points-1', 'points-2', 'points-3']);
 const cardArt = (card) => {
   const name = COLORS.includes(card.color) ? `t${card.tier}-${card.color}` : `${card.color === 'joker' ? 'joker' : 'points'}-${card.tier}`;
   return PAINTED.has(name) ? own(name) : art(`back-${card.tier}`);
@@ -24,12 +24,14 @@ export const GEM = {
   gold: { fill: '#f2c230', text: '#22201b', label: 'Gold' },
 };
 
-const ICON = { again: '↻', same: '+1', scroll: '📜', steal: '✋' };
+/** The privilege scroll (painted). */
+export const scrollIcon = (cls = '') => `<img class="sd-scroll-ic ${cls}" src="${own('scroll')}" alt="privilege" draggable="false">`;
+const ICON = { again: '↻', same: '+1', scroll: scrollIcon(), steal: '✋' };
 
 /** A token. Big ones get Splendor's painted gems (pearls are drawn). */
 export function token(color, count = '', extra = '') {
-  const painted = !/\b(sm|pip)\b/.test(extra) && color !== PEARL;
-  const bg = painted ? `;background-image:url(${art(`gem-${color}`)})` : '';
+  const painted = !/\b(sm|pip)\b/.test(extra);
+  const bg = painted ? `;background-image:url(${color === PEARL ? own('gem-pearl') : art(`gem-${color}`)})` : '';
   return `<span class="sd-tok ${color} ${extra} ${painted ? 'painted' : ''}" style="--g:${GEM[color].fill};--gt:${GEM[color].text}${bg}" title="${GEM[color].label}">${count}</span>`;
 }
 
@@ -59,7 +61,7 @@ export function deckHtml(tier, count, attrs = '') {
 }
 
 export function royalHtml(r, attrs = '', cls = '') {
-  return `<div class="sd-royal ${cls}" ${attrs}><span class="sd-pts">${r.points}</span><span class="sd-rc">♛</span>
+  return `<div class="sd-royal ${cls}" style="background-image:url(${own(`royal-${r.id}`)})" ${attrs}><span class="sd-pts">${r.points}</span><span class="sd-rc">♛</span>
     ${r.ability ? `<span class="sd-ab" title="${ABILITY_TEXT[r.ability]}">${ICON[r.ability]}</span>` : ''}</div>`;
 }
 
@@ -77,7 +79,8 @@ export function duelStyles() {
     .sd-tok { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; flex: none;
       background: var(--g); color: var(--gt); font: 800 1rem var(--display); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.35); }
     .sd-tok.painted { background-size: 160%; background-position: center; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
-    .sd-tok.pearl { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #f6d3df 35%, #d98fab 100%); }
+    .sd-tok.pearl:not(.painted) { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #f6d3df 35%, #d98fab 100%); }
+    .sd-tok.pearl.painted { background-size: 125%; }
     .sd-tok.white.pip { box-shadow: inset 0 0 0 1.5px #a99f86; }
     .sd-tok.pip { width: 1.3rem; height: 1.3rem; font-size: .72rem; box-shadow: none; }
     .sd-tok.sm { width: 1.5rem; height: 1.5rem; font-size: .8rem; }
@@ -102,10 +105,13 @@ export function duelStyles() {
     .sd-card.selected { border-color: var(--gold); transform: translateY(-3px); }
     .sd-card.can-buy { box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 0 2px #8be38b; }
 
-    .sd-royal { position: relative; aspect-ratio: 5 / 7; border-radius: 9px; background: linear-gradient(160deg, #6b3fa0, #3b2266); border: 3px solid #d9b85c;
-      display: grid; place-items: center; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+    .sd-royal { position: relative; aspect-ratio: 5 / 7; border-radius: 9px; background: #3b2266 center / cover; border: 3px solid #d9b85c;
+      display: grid; place-items: start end; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.35); overflow: hidden; }
+    .sd-scroll-ic { height: 1.2em; width: auto; vertical-align: -.25em; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+    .sd-ab .sd-scroll-ic { height: 1em; vertical-align: -.15em; }
     .sd-royal .sd-pts { position: absolute; top: .3rem; left: .4rem; }
-    .sd-royal .sd-rc { font-size: 2rem; color: #ffd84d; text-shadow: 0 2px 4px #000; }
+    .sd-royal .sd-rc { position: absolute; top: .25rem; right: .35rem; font-size: 1.3rem; color: #ffd84d; text-shadow: 0 2px 4px #000; }
+    .sd-royal .sd-pts { text-shadow: 0 1px 4px #000, 0 0 8px #000; }
     .sd-royal .sd-ab { top: auto; bottom: .35rem; right: auto; }
     .sd-royal.selected { border-color: #fff; transform: translateY(-3px); }
 
@@ -164,7 +170,7 @@ export function duelStyles() {
     .sd-phone .sd-card.back span { font-size: .9rem; }
     .sd-phone .sd-card.back small { font-size: .5rem; }
     .sd-phone .sd-royals { gap: .3rem; }
-    .sd-phone .sd-royal .sd-rc { font-size: 1.3rem; }
+    .sd-phone .sd-royal .sd-rc { font-size: .8rem; }
     .sd-phone .sd-royal .sd-pts { font-size: .95rem; }
     .sd-acts { display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; margin: .4rem 0; }
     .sd-prompt { text-align: center; font-weight: 700; margin: .3rem 0; }
@@ -188,7 +194,7 @@ export function panelHtml(pl, { name = '', now = false, hideReserved = false } =
   const cards = COLORS.filter((c) => pl.bonus[c] || pl.colorPoints[c]).map((c) => `<span class="sd-sq" style="--g:${GEM[c].fill};--gt:${GEM[c].text}" title="${pl.bonus[c]} ${c} bonus, ${pl.colorPoints[c]} points">${pl.bonus[c]}${pl.colorPoints[c] ? `·${pl.colorPoints[c]}★` : ''}</span>`).join('') || '<span class="small muted">none</span>';
   return `<div class="sd-panel ${now ? 'now' : ''}">
     <h4><span>${name}</span><span>${pl.points} pts</span></h4>
-    <div class="sd-stats"><span>♛ ${pl.crowns}</span><span>📜 ${pl.privileges}</span>${pl.reserved.length ? `<span>${pl.reserved.length} reserved</span>` : ''}${pl.royals.length ? `<span>${pl.royals.length} royal</span>` : ''}</div>
+    <div class="sd-stats"><span>♛ ${pl.crowns}</span><span>${scrollIcon()} ${pl.privileges}</span>${pl.reserved.length ? `<span>${pl.reserved.length} reserved</span>` : ''}${pl.royals.length ? `<span>${pl.royals.length} royal</span>` : ''}</div>
     <div class="sd-line"><span class="label">Tokens</span>${tok}</div>
     <div class="sd-line"><span class="label">Cards</span>${cards}</div>
   </div>`;

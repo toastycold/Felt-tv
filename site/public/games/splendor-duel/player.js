@@ -1,7 +1,7 @@
 // Phone view for Splendor Duel.
 import { esc, nameOf } from '../../js/ui.js';
 import { COLORS, GOLD, TOKENS } from './cards.js';
-import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, token, duelStyles, abilityText, GEM, RPS } from './shared.js';
+import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, token, duelStyles, abilityText, GEM, RPS, scrollIcon } from './shared.js';
 import { paymentFor, isLine, WIN } from './engine.js';
 
 let ui = { key: '', sel: [], mode: 'take', card: null, give: {}, refillArmed: false, pendingReserve: null };
@@ -57,7 +57,7 @@ export function renderPlayer(el, ctx) {
       const valid = ui.sel.length && isLine(ui.sel);
       prompt = `<div class="display-l center" style="margin:.2rem 0">Your turn</div><p class="sd-prompt small">Tap 1–3 tokens next to each other in a line (no gold), or tap a card to buy or reserve it.</p>`;
       acts = `${ui.sel.length ? `<button class="btn btn-ghost" id="sd-clear">Clear</button><button class="btn btn-primary" id="sd-take" ${valid ? '' : 'disabled'}>Take ${ui.sel.length}</button>` : ''}`;
-      if (!s.mainDone && pl.privileges > 0) acts += `<button class="btn btn-ghost" id="sd-priv">📜 Use a privilege (${pl.privileges})</button>`;
+      if (!s.mainDone && pl.privileges > 0) acts += `<button class="btn btn-ghost" id="sd-priv">${scrollIcon()} Use a privilege (${pl.privileges})</button>`;
       if (!s.mainDone && s.bag > 0 && !s.didRefill) acts += `<button class="btn btn-ghost" id="sd-refill">${ui.refillArmed ? `Tap again: ${esc(nameOf(oppId, players))} gets a privilege` : '👜 Refill the board'}</button>`;
       boardCell = (pos, t) => (t && t !== GOLD ? `class="sd-cell tap ${ui.sel.includes(pos) ? 'sel' : ''}" data-tap="1"` : 'class="sd-cell"');
     }

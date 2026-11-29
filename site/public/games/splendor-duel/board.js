@@ -1,6 +1,6 @@
 // TV view for Splendor Duel: the token board, the card pyramid, royal cards and both players.
 import { esc, nameOf } from '../../js/ui.js';
-import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, duelStyles, RPS } from './shared.js';
+import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, duelStyles, RPS, scrollIcon } from './shared.js';
 import { WIN } from './engine.js';
 
 const WHY = { points: `${WIN.points} points`, crowns: `${WIN.crowns} crowns`, color: `${WIN.color} points in one color` };
@@ -28,7 +28,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     <div class="sd-table">
       <div>
         ${boardHtml(s.board)}
-        <p class="sd-scrolls center">📜 ${s.scrolls} privilege${s.scrolls === 1 ? '' : 's'} left · 👜 ${s.bag} in the bag</p>
+        <p class="sd-scrolls center">${scrollIcon()} ${s.scrolls} privilege${s.scrolls === 1 ? '' : 's'} left · 👜 ${s.bag} in the bag</p>
         <div class="sd-royals">${s.royals.map((r) => royalHtml(r)).join('')}</div>
         <p class="sd-win">Win with ${WIN.points} points, ${WIN.crowns} crowns, or ${WIN.color} points in one color. Royal cards come at 3 and 6 crowns.</p>
       </div>
