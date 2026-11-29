@@ -1,7 +1,7 @@
 // Phone view for Splendor Duel.
 import { esc, nameOf } from '../../js/ui.js';
 import { COLORS, GOLD, TOKENS } from './cards.js';
-import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, token, duelStyles, abilityText, GEM } from './shared.js';
+import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, token, duelStyles, abilityText, GEM, RPS } from './shared.js';
 import { paymentFor, isLine, WIN } from './engine.js';
 
 let ui = { key: '', sel: [], mode: 'take', card: null, give: {}, refillArmed: false, pendingReserve: null };
@@ -11,6 +11,19 @@ export function renderPlayer(el, ctx) {
   duelStyles();
   if (!s.phase || s.phase === 'lobby' || !s.seats?.length) { el.innerHTML = ''; return; }
   const rerender = () => renderPlayer(el, ctx);
+  if (s.phase === 'rps') {
+    const r = s.rps, other = s.seats.find((x) => x !== me);
+    let body;
+    if (!s.seats.includes(me)) body = '<p class="center muted">The two players are deciding who goes first.</p>';
+    else if (r.show) body = `<div class="sd-rps-duel"><div class="who"><div class="hand">${RPS[r.show[me]]}</div>You</div><div class="vs">vs</div><div class="who"><div class="hand">${RPS[r.show[other]]}</div>${esc(nameOf(other, players))}</div></div>
+      <p class="lede">${!r.winner ? "It's a tie. Go again!" : r.winner === me ? 'You win! You go first.' : `${esc(nameOf(other, players))} goes first. You get a privilege.`}</p>`;
+    else if (r.in.includes(me)) body = `<p class="lede">Locked in. Waiting for ${esc(nameOf(other, players))}…</p>`;
+    else body = `<p class="lede">Winner goes first. Loser gets a privilege.</p>
+      <div class="sd-rps-btns">${Object.entries(RPS).map(([k, v]) => `<button data-rps="${k}">${v}<small>${k[0].toUpperCase() + k.slice(1)}</small></button>`).join('')}</div>`;
+    el.innerHTML = `<div class="sd sd-rps"><div class="display-l">Rock, paper, scissors</div>${body}</div>`;
+    el.querySelectorAll('[data-rps]').forEach((b) => (b.onclick = () => sendAction('game:rps', { pick: b.dataset.rps })));
+    return;
+  }
   const key = `${s.turn}|${s.phase}|${s.log.length}|${s.log[0] || ''}|${s.mainDone}`;
   if (ui.key !== key) ui = { key, sel: [], mode: 'take', card: null, give: {}, refillArmed: false, pendingReserve: null };
 

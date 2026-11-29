@@ -45,7 +45,8 @@ export function isLine(positions) {
 export default class SplendorDuelEngine extends BaseGameEngine {
   onInit() {
     this.state = {
-      phase: 'lobby',     // lobby | turn | pick | steal | royal | discard | over
+      phase: 'lobby',     // lobby | rps | turn | pick | steal | royal | discard | over
+      rps: { in: [], show: null, ties: 0 },   // rock-paper-scissors for who goes first
       seats: [], turn: 0, mainDone: false, didRefill: false,
       board: Array(SIZE * SIZE).fill(null), bag: 0,
       pyramid: { 1: [], 2: [], 3: [] }, decks: { 1: 0, 2: 0, 3: 0 },
@@ -54,7 +55,7 @@ export default class SplendorDuelEngine extends BaseGameEngine {
       again: false,       // the current player takes another turn after this one
       winner: '', winBy: '', log: [], error: null,
     };
-    this.secret = { bag: [], decks: { 1: [], 2: [], 3: [] } };
+    this.secret = { bag: [], decks: { 1: [], 2: [], 3: [] }, rps: {} };
   }
 
   onGameStart() {
@@ -74,10 +75,11 @@ export default class SplendorDuelEngine extends BaseGameEngine {
       tokens: zero(TOKENS), bonus: zero(COLORS), colorPoints: zero(COLORS),
       points: 0, crowns: 0, privileges: 0, cards: [], reserved: [], royals: [],
     }]));
-    // The second player starts with a privilege to make up for going second.
-    s.scrolls = PRIVILEGES - 1;
-    s.players[s.seats[1]].privileges = 1;
-    Object.assign(s, { phase: 'turn', turn: 0, mainDone: false, didRefill: false, pending: [], again: false, winner: '', winBy: '', log: [], error: null });
+    // Rock, paper, scissors decides who goes first; the loser gets the starting privilege.
+    s.scrolls = PRIVILEGES;
+    this.secret.rps = {};
+    s.rps = { in: [], show: null, ties: 0 };
+    Object.assign(s, { phase: 'rps', turn: 0, mainDone: false, didRefill: false, pending: [], again: false, winner: '', winBy: '', log: [], error: null });
     this.counts();
     this.sync();
   }
@@ -145,7 +147,8 @@ export default class SplendorDuelEngine extends BaseGameEngine {
       this.counts(); this.sync();
       return;
     }
-    if (me !== this.current || s.phase === 'over' || s.phase === 'lobby') return;
+    if (type === 'game:rps') { this.rpsPick(me, p.pick); this.sync(); return; }
+    if (me !== this.current || s.phase === 'over' || s.phase === 'lobby' || s.phase === 'rps') return;
     const pl = s.players[me];
 
     switch (s.phase) {
@@ -344,6 +347,43 @@ export default class SplendorDuelEngine extends BaseGameEngine {
   startTurn() {
     Object.assign(this.state, { phase: 'turn', mainDone: false, didRefill: false, pending: [] });
   }
+
+  rpsPick(me, pick) {
+    const s = this.state;
+    if (s.phase !== 'rps' || s.rps.show || !s.seats.includes(me) || !['rock', 'paper', 'scissors'].includes(pick)) return;
+    this.secret.rps[me] = pick;
+    if (!s.rps.in.includes(me)) s.rps.in.push(me);
+    if (s.rps.in.length < 2) return;
+    const [a, b] = s.seats;
+    const pa = this.secret.rps[a], pb = this.secret.rps[b];
+    s.rps.show = { [a]: pa, [b]: pb };
+    const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+    const winner = pa === pb ? '' : BEATS[pa] === pb ? a : b;
+    s.rps.winner = winner;
+    clearTimeout(this.rpsTimer);
+    this.rpsTimer = setTimeout(() => { this.rpsDone(); this.sync(); }, winner ? 3500 : 2500);
+  }
+
+  /** After the reveal has been on screen a moment: a tie goes again, otherwise the game starts. */
+  rpsDone() {
+    const s = this.state;
+    clearTimeout(this.rpsTimer);
+    if (s.phase !== 'rps' || !s.rps.show) return;
+    const winner = s.rps.winner;
+    if (!winner) {
+      this.secret.rps = {};
+      s.rps = { in: [], show: null, ties: s.rps.ties + 1 };
+      return;
+    }
+    const loser = s.seats.find((x) => x !== winner);
+    s.seats = [winner, loser];
+    s.turn = 0;
+    this.givePrivilege(loser);
+    this.log(`${this.nameOf(winner)} won rock, paper, scissors and goes first. ${this.nameOf(loser)} gets a privilege.`);
+    this.startTurn();
+  }
+
+  destroy() { clearTimeout(this.rpsTimer); }
 
   onPlayerLeave() { this.sync(); }
 }

@@ -60,6 +60,8 @@ export function boardHtml(board, cell = () => '') {
   return `<div class="sd-board">${board.map((t, pos) => `<div data-pos="${pos}" ${cell(pos, t) || 'class="sd-cell"'}>${t ? token(t) : ''}</div>`).join('')}</div>`;
 }
 
+export const RPS = { rock: '✊', paper: '✋', scissors: '✌️' };
+
 export function abilityText(a) { return ABILITY_TEXT[a] || ''; }
 
 export function duelStyles() {
@@ -117,6 +119,17 @@ export function duelStyles() {
     .sd-log li:not(:first-child) { opacity: .7; font-size: .8rem; }
     .sd-banner { background: var(--gold); color: var(--ink); border-radius: 12px; padding: .45rem 1rem; font-weight: 700; margin-bottom: .6rem; display: flex; align-items: center; gap: 1rem; justify-content: center; }
     .sd-scrolls { font-weight: 700; }
+    .sd-rps { text-align: center; padding-top: 4vh; }
+    .sd-rps-duel { display: flex; justify-content: center; align-items: center; gap: 3rem; margin: 1.5rem 0; }
+    .sd-rps-duel .who { display: grid; gap: .4rem; justify-items: center; font: 800 1.4rem var(--display); }
+    .sd-rps-duel .hand { font-size: clamp(4rem, 14vh, 8rem); line-height: 1; min-height: 1.1em; }
+    .sd-rps-duel .hand.wait { opacity: .35; }
+    .sd-rps-duel .hand.won { filter: drop-shadow(0 0 18px var(--gold)); }
+    .sd-rps-duel .vs { font: 800 2rem var(--display); opacity: .7; }
+    .sd-rps-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: 1rem 0; }
+    .sd-rps-btns button { font-size: 3rem; padding: .8rem 0; border-radius: 16px; border: 3px solid rgba(255,255,255,.25); background: var(--felt-deep); color: inherit; }
+    @media (max-width: 520px) { .sd-rps-duel { gap: 1.2rem; } .sd-rps-duel .hand { font-size: 4.2rem; } .sd-rps-duel .who { font-size: 1.1rem; } }
+    .sd-rps-btns button small { display: block; font: 700 .85rem var(--body); margin-top: .2rem; }
 
     /* TV */
     .sd-table { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 250px; gap: 1.2rem; align-items: start; }

@@ -1,6 +1,6 @@
 // TV view for Splendor Duel: the token board, the card pyramid, royal cards and both players.
 import { esc, nameOf } from '../../js/ui.js';
-import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, duelStyles } from './shared.js';
+import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, duelStyles, RPS } from './shared.js';
 import { WIN } from './engine.js';
 
 const WHY = { points: `${WIN.points} points`, crowns: `${WIN.crowns} crowns`, color: `${WIN.color} points in one color` };
@@ -9,6 +9,16 @@ const STEP = { pick: 'taking a matching token', steal: 'taking a token from thei
 export function renderBoard(el, { state: s, players, sendAction }) {
   duelStyles();
   if (!s.phase || s.phase === 'lobby' || !s.seats?.length) { el.innerHTML = ''; return; }
+  if (s.phase === 'rps') {
+    const r = s.rps, show = r.show;
+    const hand = (id) => (show ? `<div class="hand ${r.winner === id ? 'won' : ''}">${RPS[show[id]]}</div>` : `<div class="hand ${r.in.includes(id) ? '' : 'wait'}">${r.in.includes(id) ? '✔️' : '🤔'}</div>`);
+    const line = !show ? 'Pick on your phones! The winner goes first, and the loser gets a privilege.'
+      : r.winner ? `${esc(nameOf(r.winner, players))} wins and goes first!` : "It's a tie. Go again!";
+    el.innerHTML = `<div class="sd sd-rps"><div class="display-l">Rock, paper, scissors${r.ties ? ` (round ${r.ties + 1})` : ''}</div>
+      <div class="sd-rps-duel"><div class="who">${hand(s.seats[0])}${esc(nameOf(s.seats[0], players))}</div><div class="vs">vs</div><div class="who">${hand(s.seats[1])}${esc(nameOf(s.seats[1], players))}</div></div>
+      <p class="lede">${line}</p></div>`;
+    return;
+  }
   const cur = s.seats[s.turn];
   const banner = s.phase === 'over'
     ? `<div class="sd-banner">🏆 ${esc(nameOf(s.winner, players))} wins with ${WHY[s.winBy] || 'the most points'}! <button class="btn btn-primary" id="sd-again">Play again</button></div>`
