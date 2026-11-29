@@ -120,7 +120,13 @@ async function join(user, code, name) {
   const existing = (await get(meRef)).val();
   if (existing) await update(meRef, { name, person: person || '', connected: true });
   else await set(meRef, { name, person: person || '', connected: true, joinedAt: serverTimestamp() });
-  onDisconnect(ref(db, `${roomPath}/players/${user.uid}/connected`)).set(false);
+  // Same for this phone: after it sleeps and wakes, mark it connected again.
+  const connRef = ref(db, `${roomPath}/players/${user.uid}/connected`);
+  const announce = () => { if (removed || roomMeta?.status === "closed") return; onDisconnect(connRef).set(false); set(connRef, true).catch(() => {}); };
+  onDisconnect(connRef).set(false);
+  let backOnline = false;
+  onValue(ref(db, '.info/connected'), (snap) => { if (snap.val() === true) { if (backOnline) announce(); backOnline = true; } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') announce(); });
   if (!BOT && !SOLO) localStorage.setItem('tt-room', JSON.stringify({ code, name, at: Date.now() }));
 
   let roomMeta = meta;

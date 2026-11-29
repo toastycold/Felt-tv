@@ -173,9 +173,13 @@ function runRoom({ code, game, user, resume }) {
   }
 
   // Let phones know if the host screen drops.
+  // Firebase marks us offline when the connection drops (an iPad going to sleep, Wi-Fi blips),
+  // so every time it comes back we say we're here again and re-arm the offline marker.
   const hostConnRef = ref(db, `${roomPath}/meta/hostConnected`);
-  set(hostConnRef, true);
-  onDisconnect(hostConnRef).set(false);
+  const announce = () => { onDisconnect(hostConnRef).set(false); set(hostConnRef, true).catch(() => {}); };
+  announce();
+  onValue(ref(db, '.info/connected'), (snap) => { if (snap.val() === true) announce(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') announce(); });
 
   // Players joining / leaving (and coming back: see roster.js)
   let firstSnapshot = true;
