@@ -4,6 +4,8 @@ import {
   ensureUser, warnIfNotConfigured,
 } from './firebase.js';
 import { buildRoster, seatToReclaim } from './roster.js';
+import { guardBack } from './nav-guard.js';
+import { keepAwake } from './wake.js';
 import { loadCatalog, loadGame, escapeHtml } from './catalog.js';
 import { groupApproved } from './suggestions.js';
 import { spriteHtml, castHtml } from './people.js';
@@ -63,7 +65,7 @@ async function main() {
   const game = await loadGame(gameId);
   if (!resume) {
     code = await createRoom(gameId, user.uid);
-    history.replaceState(null, '', `?room=${code}`);
+    history.replaceState(history.state, '', `?room=${code}`);
   }
   runRoom({ code, game, user, resume });
 }
@@ -279,6 +281,13 @@ function runRoom({ code, game, user, resume }) {
     };
     ask.querySelector('#end-no').focus();
   };
+  // Back (phone, tablet or TV remote) asks before ending instead of leaving; Back again keeps playing.
+  guardBack((rearm) => {
+    rearm();
+    const open = document.querySelector('.end-ask');
+    if (open) open.remove(); else $('#end').click();
+  });
+  keepAwake();   // hosting on a computer or tablet: don't let the screen sleep mid-game
   // Test bots: hidden phones that join and tap around, so one person can try any game.
   const BOT_NAMES = ['Bot Ada', 'Bot Max', 'Bot Pip', 'Bot Zed', 'Bot Lou', 'Bot Ivy', 'Bot Gus', 'Bot Bea', 'Bot Rex', 'Bot Kit', 'Bot Moe', 'Bot Dot'];
   let botHolder = document.querySelector('#bots');

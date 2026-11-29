@@ -4,6 +4,7 @@ import {
   ensureUser, warnIfNotConfigured,
 } from './firebase.js';
 import { buildRoster } from './roster.js';
+import { guardBack } from './nav-guard.js';
 import { loadGame, escapeHtml } from './catalog.js';
 import { wireTileInput, tileInputHtml } from './ui.js';
 import { PEOPLE, spriteHtml } from './people.js';
@@ -18,6 +19,9 @@ let motion = null;
 const motionReady = BOT ? Promise.resolve() : import('./motion.js').then((m) => (motion = m)).catch((err) => console.warn('[motion] off:', err.message));
 // Throwing cards and tiles (Skyjo, Scrabble, Splendor gems). Tapping keeps working without it.
 if (!BOT) import('./fling.js').then((m) => m.watchFling(document.querySelector('#app'))).catch((err) => console.warn('[fling] off:', err.message));
+
+// Back goes to the Felt home page instead of closing the app.
+if (!BOT && !SOLO) guardBack(() => location.replace('index.html'));
 
 main().catch((err) => {
   console.error(err);
