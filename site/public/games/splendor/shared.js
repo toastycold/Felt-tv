@@ -1,6 +1,6 @@
 // Card, gem and noble pieces used by both the TV and the phones.
 import { injectStyles } from '../../js/ui.js';
-import { COLORS } from './cards.js';
+import { COLORS, GOLD } from './cards.js';
 
 /** Painted art for cards, nobles and gems (see art/ folder). */
 export const art = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
@@ -29,9 +29,10 @@ export function gem(color, count = '', extra = '') {
 export function cardHtml(card, { attrs = '', cls = '' } = {}) {
   const cost = COLORS.filter((c) => card.cost[c]).map((c) => gem(c, card.cost[c], 'sm')).join('');
   const band = card.color === 'white' ? '#dcd6c6' : GEM[card.color].fill;
-  return `<div class="sp-card ${cls}" style="--g:${band};background-image:url(${art(`t${card.tier}-${card.color}`)})" ${attrs}>
+  return `<div class="sp-card ${cls} ${card.gold ? 'has-gold' : ''}" style="--g:${band};background-image:url(${art(`t${card.tier}-${card.color}`)})" ${attrs}>
     <div class="sp-card-top"><span class="sp-pts">${card.points || ''}</span>${gem(card.color, '', 'bonus')}</div>
     <div class="sp-cost">${cost}</div>
+    ${card.gold ? `<span class="sp-gold-tag" title="Your gold can only be spent on this card">${gem(GOLD, '', 'sm')}</span>` : ''}
   </div>`;
 }
 
@@ -103,6 +104,8 @@ export function splendorStyles() {
     .sp-phone .sp-deck span { font-size: 1rem; }
     .sp-phone .sp-deck small { font-size: .55rem; }
     .sp-card.selected { border-color: var(--gold); transform: translateY(-3px); }
+    .sp-card { position: relative; }
+    .sp-gold-tag { position: absolute; right: 4px; bottom: 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
     .sp-card.can-buy { box-shadow: 0 2px 0 var(--card-edge), 0 0 0 2px #8be38b; }
     .sp-me { background: var(--felt-deep); border-radius: 12px; padding: .6rem .7rem; margin-bottom: .75rem; }
     .sp-me h3 { display: flex; justify-content: space-between; margin: 0 0 .3rem; font-size: 1.2rem; }

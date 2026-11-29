@@ -10,7 +10,9 @@ const MAX_RESERVED = 3;
 const zero = () => Object.fromEntries(ALL.map((c) => [c, 0]));
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
-/** What a player would pay for a card, or null if they can't afford it. */
+/** What a player would pay for a card, or null if they can't afford it.
+ *  House rule: a gold can only be spent on the card it was reserved with (that card carries
+ *  `gold: true`), never on another card. */
 export function paymentFor(player, card) {
   const pay = zero();
   let goldNeeded = 0;
@@ -20,7 +22,8 @@ export function paymentFor(player, card) {
     pay[c] = use;
     goldNeeded += need - use;
   }
-  if (goldNeeded > player.tokens[GOLD]) return null;
+  const goldOk = card.gold ? Math.min(1, player.tokens[GOLD]) : 0;
+  if (goldNeeded > goldOk) return null;
   pay[GOLD] = goldNeeded;
   return pay;
 }
@@ -111,6 +114,9 @@ export default class SplendorEngine extends BaseGameEngine {
         this.fail(me, `Return exactly ${excess} gem${excess === 1 ? '' : 's'}.`);
       } else {
         for (const c of ALL) { pl.tokens[c] -= give[c] | 0; s.bank[c] += give[c] | 0; }
+        // Gave back a gold: the newest reserved card that had one loses it.
+        let extra = pl.reserved.filter((c) => c.gold).length - pl.tokens[GOLD];
+        for (let i = pl.reserved.length - 1; i >= 0 && extra > 0; i--) if (pl.reserved[i].gold) { delete pl.reserved[i].gold; extra--; }
         this.endTurn();
       }
       this.sync();
@@ -166,7 +172,7 @@ export default class SplendorEngine extends BaseGameEngine {
       card = s.decks[tier].shift();
     } else return false;
     pl.reserved.push(card);
-    if (s.bank[GOLD] > 0) { s.bank[GOLD] -= 1; pl.tokens[GOLD] += 1; }
+    if (s.bank[GOLD] > 0) { s.bank[GOLD] -= 1; pl.tokens[GOLD] += 1; card.gold = true; }   // this gold is for this card only
     this.log(`${this.nameOf(me)} reserved a ${cardId ? card.color : `tier ${card.tier}`} card`);
     return true;
   }
@@ -180,6 +186,9 @@ export default class SplendorEngine extends BaseGameEngine {
     const pay = paymentFor(pl, card);
     if (!pay) { this.fail(me, "You can't afford that card yet."); return false; }
     for (const c of ALL) { pl.tokens[c] -= pay[c]; s.bank[c] += pay[c]; }
+    // A gold reserved with this card but not needed can't go anywhere else: back to the bank.
+    if (card.gold && !pay[GOLD] && pl.tokens[GOLD] > 0) { pl.tokens[GOLD] -= 1; s.bank[GOLD] += 1; }
+    delete card.gold;
     if (fromMarket) this.refill(fromMarket.tier, fromMarket.index);
     else pl.reserved.splice(reservedIndex, 1);
     pl.bonus[card.color] += 1;

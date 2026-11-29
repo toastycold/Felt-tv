@@ -80,8 +80,8 @@ export function renderPlayer(el, ctx) {
         ${where === 'deck' ? deckHtml(sel.tier, s.decks[sel.tier].length) : cardHtml(card)}
         <div class="btns">
           ${where === 'deck' ? `<strong>Tier ${sel.tier} deck</strong><span class="small">Reserve the top card without seeing it.</span>` : ''}
-          ${canAct && where !== 'deck' ? (pay ? `<span class="small">You'd pay: ${payText}</span><button class="btn btn-primary" id="sp-buy">Buy</button>` : '<span class="small">You can\'t afford this yet.</span>') : ''}
-          ${canAct && where !== 'reserved' ? `<button class="btn btn-ghost" id="sp-reserve" ${pl.reserved.length >= 3 ? 'disabled' : ''}>Reserve${s.bank[GOLD] ? ' (+1 gold)' : ''}</button>` : ''}
+          ${canAct && where !== 'deck' ? (pay ? `<span class="small">You'd pay: ${payText}</span><button class="btn btn-primary" id="sp-buy">Buy</button>` : `<span class="small">You can't afford this yet.${pl.tokens[GOLD] && !card.gold && paymentFor(pl, { ...card, gold: true }) ? ' Your gold only works on the card you reserved it with.' : ''}</span>`) : ''}
+          ${canAct && where !== 'reserved' ? `<button class="btn btn-ghost" id="sp-reserve" ${pl.reserved.length >= 3 ? 'disabled' : ''}>Reserve${s.bank[GOLD] ? ' (+1 gold for this card)' : ''}</button>` : ''}
           <button class="link" id="sp-close">Close</button>
         </div>
       </div>`;
