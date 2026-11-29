@@ -13,6 +13,7 @@
 import { animate, stagger, spring, utils, createDraggable } from '../vendor/anime.esm.min.js';
 import { poseFor } from './people.js';
 import { loadGsap } from './gsap-loader.js';
+import { flipCard } from './flip.js';
 
 const UA = navigator.userAgent;
 export const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -418,6 +419,10 @@ const RULES = [
     sig: textOf,
     run: ({ entered, firstSight }) => { if (!firstSight) fx.rise(entered.map((it) => it.el), 90); } },
 
+  // Secret role cards (Mafia, Imposter) flip over when they're dealt to you.
+  { name: 'roles', sel: '.mf-role, .im-secret', key: () => 'card', sig: () => 'card',
+    run: ({ entered }) => entered.forEach((it) => { if (it.el.offsetParent) flipCard(it.el, null, { reveal: true }); }) },
+
   // Rail Baron dice tumble and flicker before they land.
   { name: 'dice', sel: '.rb-dice', sig: textOf,
     run: ({ changed, entered, firstSight }) => [...changed, ...(firstSight ? [] : entered)].forEach((it) => {
@@ -591,12 +596,21 @@ export function breathe(btn, on) {
   }
 }
 
+/** Words rise up out of an invisible slot one after another ("word pull up"), like the Felt title. */
+export function pullUp(el, { gap = 0.11, delay = 0.1 } = {}) {
+  if (!el || reduced || el.children.length) return;
+  const text = el.textContent.trim();
+  el.innerHTML = text.split(/\s+/).map((w) => `<span class="m-pull"><span>${w.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</span></span>`).join(' ');
+  const words = [...el.querySelectorAll('.m-pull > span')];
+  const lh = parseFloat(getComputedStyle(el).fontSize) * 1.2;
+  move(words, { y: [lh, 0], o: [0, 1] }, { delay: stagger(gap * 1000, { start: delay * 1000 }), ease: bouncy(0.3, 800) });
+}
+
 /** Home page: headline, join card, poker chips you can fling around, shelf boxes. */
 export function home() {
   document.documentElement.classList.remove('m-intro');
   if (reduced) return;
-  const h1 = document.querySelector('.hero h1');
-  if (h1) headline(h1);
+  pullUp(document.querySelector('.hero h1'));
   move([...document.querySelectorAll('.hero .sub, .hero-actions')], { y: [24, 0], o: [0, 1] }, { delay: stagger(120, { start: 350 }), duration: 700, ease: 'outQuart' });
   const card = document.querySelector('.join-card');
   if (card) {

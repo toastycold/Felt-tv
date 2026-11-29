@@ -321,3 +321,6 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 .fling-target { outline: 2px dashed rgba(242,194,48,.45); outline-offset: 2px; }
 .fling-hot { outline: 3px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(242,194,48,.25); }
 .sk-hand, .sc-rack .sc-tile, .sp-picker button { touch-action: none; }
+
+.m-pull { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
+.m-pull > span { display: inline-block; }

@@ -1,4 +1,5 @@
 // Phone view for Imposter: your secret word (or the Imposter screen), your clue, your vote.
+import { flipCard } from '../../js/flip.js';
 import { esc, nameOf } from '../../js/ui.js';
 import { imposterStyles } from './shared.js';
 
@@ -75,13 +76,16 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
     clearTimeout(flipTimer);
     flipTimer = setTimeout(() => {
       if (document.activeElement?.id === 'im-final-text') return hideLater();   // still typing a guess: stay open
-      flipped = false; el.querySelector('#im-flip')?.classList.remove('up');
+      flipped = false;
+      const card = el.querySelector('#im-flip');
+      if (card) flipCard(card, () => card.classList.remove('up'));
     }, 3000);
   };
   flip?.addEventListener('click', (e) => {
     if (e.target.closest('form')) return;   // typing in the Imposter's guess box
     flipped = !flipped;
-    flip.classList.toggle('up', flipped);
+    const up = flipped;
+    flipCard(flip, () => flip.classList.toggle('up', up));
     if (flipped) hideLater(); else clearTimeout(flipTimer);
   });
   if (flipped) hideLater();

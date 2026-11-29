@@ -1,4 +1,5 @@
 // Phone view for Mafia: your secret role and your night/day choices.
+import { flipCard } from '../../js/flip.js';
 import { esc, nameOf } from '../../js/ui.js';
 import { roleWithArticle } from './engine.js';
 import { mafiaStyles, ROLE_BLURB } from './shared.js';
@@ -94,8 +95,9 @@ export function renderPlayer(el, ctx) {
   const peek = el.querySelector('.mf-peek');
   if (peek) {
     const box = el.querySelector('.mf-peek-card');
-    const show = (e) => { e.preventDefault(); box.hidden = false; };
-    const hide = () => { box.hidden = true; };
+    let open = false;
+    const show = (e) => { e.preventDefault(); if (open) return; open = true; box.hidden = false; flipCard(box, null, { reveal: true }); };
+    const hide = () => { if (!open) return; open = false; box.hidden = true; };
     peek.addEventListener('pointerdown', show);
     ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((t) => peek.addEventListener(t, hide));
     peek.addEventListener('contextmenu', (e) => e.preventDefault());
