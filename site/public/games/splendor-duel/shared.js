@@ -1,0 +1,173 @@
+// Tokens, cards and the 5×5 board, shared by the TV and the phones.
+// Art comes from Splendor (games/splendor/art) for now.
+import { injectStyles } from '../../js/ui.js';
+import { COLORS, PEARL, GOLD, TOKENS, ABILITY_TEXT } from './cards.js';
+import { colorOf } from './engine.js';
+
+const art = (name) => new URL(`../splendor/art/${name}.webp`, import.meta.url).href;
+
+export const GEM = {
+  white: { fill: '#f5f5f0', text: '#22201b', label: 'Diamond' },
+  blue: { fill: '#2f6fb5', text: '#fff', label: 'Sapphire' },
+  green: { fill: '#2e8b57', text: '#fff', label: 'Emerald' },
+  red: { fill: '#d6453d', text: '#fff', label: 'Ruby' },
+  black: { fill: '#2a2724', text: '#fff', label: 'Onyx' },
+  pearl: { fill: '#f2bfd0', text: '#22201b', label: 'Pearl' },
+  gold: { fill: '#f2c230', text: '#22201b', label: 'Gold' },
+};
+
+const ICON = { again: '↻', same: '+1', scroll: '📜', steal: '✋' };
+
+/** A token. Big ones get Splendor's painted gems (pearls are drawn). */
+export function token(color, count = '', extra = '') {
+  const painted = !/\b(sm|pip)\b/.test(extra) && color !== PEARL;
+  const bg = painted ? `;background-image:url(${art(`gem-${color}`)})` : '';
+  return `<span class="sd-tok ${color} ${extra} ${painted ? 'painted' : ''}" style="--g:${GEM[color].fill};--gt:${GEM[color].text}${bg}" title="${GEM[color].label}">${count}</span>`;
+}
+
+const crowns = (n) => (n ? `<span class="sd-crowns">${'♛'.repeat(n)}</span>` : '');
+
+/** A jewel card. `hidden` shows the back (a deck card reserved by your opponent). */
+export function cardHtml(card, { attrs = '', cls = '', hidden = false } = {}) {
+  if (!card) return `<div class="sd-card empty"></div>`;
+  if (hidden) return `<div class="sd-card back" style="background-image:url(${art(`back-${card.tier}`)})" ${attrs}><span>${'I'.repeat(card.tier)}</span></div>`;
+  const color = colorOf(card);
+  const tint = COLORS.includes(color) ? GEM[color].fill : card.color === 'joker' ? '#7a5bb5' : '#b08a2e';
+  const pic = COLORS.includes(card.color) ? art(`t${card.tier}-${card.color}`) : art(`back-${card.tier}`);
+  const bonus = card.color === 'none' ? ''
+    : card.color === 'joker' && !card.as ? `<span class="sd-bonus joker" title="Joker: copies one of your colors">${card.bonus > 1 ? '×2' : ''}</span>`
+      : `<span class="sd-bonus" style="--g:${GEM[color].fill}">${card.bonus > 1 ? '×2' : ''}</span>`;
+  const cost = [...COLORS, PEARL].filter((c) => card.cost[c]).map((c) => token(c, card.cost[c], 'pip')).join('');
+  return `<div class="sd-card ${cls} ${card.gold ? 'has-gold' : ''}" style="--g:${tint};background-image:url(${pic})" ${attrs}>
+    <div class="sd-top"><span class="sd-pts">${card.points || ''}</span>${crowns(card.crowns)}${bonus}</div>
+    ${card.ability ? `<span class="sd-ab" title="${ABILITY_TEXT[card.ability]}">${ICON[card.ability]}</span>` : ''}
+    <div class="sd-cost">${cost}</div>
+    ${card.gold ? `<span class="sd-gold-tag" title="Your gold can only be spent on this card">${token(GOLD, '', 'pip')}</span>` : ''}
+  </div>`;
+}
+
+export function deckHtml(tier, count, attrs = '') {
+  return `<div class="sd-card back" style="background-image:url(${art(`back-${tier}`)})" ${attrs}><span>${'I'.repeat(tier)}</span><small>${count} left</small></div>`;
+}
+
+export function royalHtml(r, attrs = '') {
+  return `<div class="sd-royal" ${attrs}><span class="sd-pts">${r.points}</span><span class="sd-rc">♛</span>
+    ${r.ability ? `<span class="sd-ab" title="${ABILITY_TEXT[r.ability]}">${ICON[r.ability]}</span>` : ''}</div>`;
+}
+
+/** The 5×5 board. `cell(pos, color)` adds attributes / classes per spot. */
+export function boardHtml(board, cell = () => '') {
+  return `<div class="sd-board">${board.map((t, pos) => `<div data-pos="${pos}" ${cell(pos, t) || 'class="sd-cell"'}>${t ? token(t) : ''}</div>`).join('')}</div>`;
+}
+
+export function abilityText(a) { return ABILITY_TEXT[a] || ''; }
+
+export function duelStyles() {
+  injectStyles('splendor-duel', `
+    .sd-tok { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; flex: none;
+      background: var(--g); color: var(--gt); font: 800 1rem var(--display); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.35); }
+    .sd-tok.painted { background-size: 160%; background-position: center; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+    .sd-tok.pearl { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #f6d3df 35%, #d98fab 100%); }
+    .sd-tok.white.pip { box-shadow: inset 0 0 0 1.5px #a99f86; }
+    .sd-tok.pip { width: 1.3rem; height: 1.3rem; font-size: .72rem; box-shadow: none; }
+    .sd-tok.sm { width: 1.5rem; height: 1.5rem; font-size: .8rem; }
+
+    .sd-card { position: relative; aspect-ratio: 5 / 7; border-radius: 9px; overflow: hidden; color: #fff; background: #1d3a2e center / cover;
+      box-shadow: 0 3px 0 rgba(0,0,0,.35); border: 3px solid transparent; display: flex; flex-direction: column; justify-content: space-between; }
+    .sd-card.empty { background: rgba(0,0,0,.18); box-shadow: none; border: 2px dashed rgba(255,255,255,.15); }
+    .sd-card.back { justify-content: center; align-items: center; border: 2px solid #d9b85c; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
+    .sd-card.back span { font: 800 1.6rem var(--display); letter-spacing: .1em; }
+    .sd-card.back small { font-size: .7rem; font-weight: 700; }
+    .sd-top { display: flex; align-items: center; gap: .2rem; padding: .25rem .35rem;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--g) 92%, transparent), color-mix(in srgb, var(--g) 65%, transparent)); }
+    .sd-pts { font: 800 1.35rem/1 var(--display); text-shadow: 0 1px 2px rgba(0,0,0,.6); min-width: .7rem; }
+    .sd-crowns { color: #ffd84d; font-size: .9rem; text-shadow: 0 1px 2px #000; letter-spacing: -.1em; }
+    .sd-bonus { margin-left: auto; width: 1.35rem; height: 1.35rem; border-radius: 5px; transform: rotate(45deg) scale(.85); background: var(--g);
+      box-shadow: 0 0 0 2px rgba(255,255,255,.7); display: grid; place-items: center; font: 800 .65rem var(--display); }
+    .sd-bonus.joker { background: conic-gradient(#f5f5f0, #2f6fb5, #2e8b57, #d6453d, #2a2724, #f5f5f0); }
+    .sd-ab { position: absolute; top: 2.1rem; right: .3rem; background: rgba(0,0,0,.6); border-radius: 99px; padding: .05rem .4rem; font: 800 .8rem var(--display); }
+    .sd-cost { display: flex; flex-wrap: wrap; gap: .15rem; padding: .25rem; align-content: flex-end;
+      background: linear-gradient(to top, rgba(247,240,220,.92), rgba(247,240,220,0)); padding-top: 1rem; }
+    .sd-gold-tag { position: absolute; right: 3px; bottom: 3px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+    .sd-card.selected { border-color: var(--gold); transform: translateY(-3px); }
+    .sd-card.can-buy { box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 0 2px #8be38b; }
+
+    .sd-royal { position: relative; aspect-ratio: 5 / 7; border-radius: 9px; background: linear-gradient(160deg, #6b3fa0, #3b2266); border: 3px solid #d9b85c;
+      display: grid; place-items: center; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+    .sd-royal .sd-pts { position: absolute; top: .3rem; left: .4rem; }
+    .sd-royal .sd-rc { font-size: 2rem; color: #ffd84d; text-shadow: 0 2px 4px #000; }
+    .sd-royal .sd-ab { top: auto; bottom: .35rem; right: auto; }
+
+    .sd-board { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; background: #3a2a1a; padding: .45rem; border-radius: 14px;
+      box-shadow: inset 0 0 0 3px #d9b85c, 0 6px 0 rgba(0,0,0,.3); }
+    .sd-cell { aspect-ratio: 1; border-radius: 50%; background: rgba(0,0,0,.35); display: grid; place-items: center; }
+    .sd-cell .sd-tok { width: 88%; height: 88%; font-size: 0; }
+    .sd-cell.sel { box-shadow: 0 0 0 3px var(--gold); background: rgba(242,194,48,.35); }
+    .sd-cell.dim { opacity: .35; }
+    .sd-cell.tap { cursor: pointer; }
+
+    .sd-panel { background: var(--felt-deep); border-radius: 12px; padding: .55rem .7rem; border: 3px solid transparent; }
+    .sd-panel.now { border-color: var(--gold); }
+    .sd-panel h4 { margin: 0 0 .3rem; display: flex; justify-content: space-between; gap: .5rem; font: 800 1.05rem var(--display); }
+    .sd-stats { display: flex; gap: .7rem; font-weight: 700; font-size: .9rem; flex-wrap: wrap; }
+    .sd-line { display: flex; gap: .2rem; flex-wrap: wrap; margin-top: .3rem; align-items: center; min-height: 1.5rem; }
+    .sd-line .label { font-size: .72rem; opacity: .7; width: 3rem; }
+    .sd-sq { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; border-radius: 5px; background: var(--g); color: var(--gt); font: 800 .78rem var(--display); padding: 0 .2rem; }
+    .sd-log { font-size: .88rem; opacity: .85; list-style: none; padding: 0; margin: .5rem 0 0; }
+    .sd-log li:not(:first-child) { opacity: .7; font-size: .8rem; }
+    .sd-banner { background: var(--gold); color: var(--ink); border-radius: 12px; padding: .45rem 1rem; font-weight: 700; margin-bottom: .6rem; display: flex; align-items: center; gap: 1rem; justify-content: center; }
+    .sd-scrolls { font-weight: 700; }
+
+    /* TV */
+    .sd-table { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 250px; gap: 1.2rem; align-items: start; }
+    .sd-pyr { display: grid; gap: .45rem; }
+    .sd-pyr-row { display: flex; justify-content: center; gap: .45rem; }
+    .sd-pyr-row > * { flex: 0 0 calc((100% - 5 * .45rem) / 6); }
+    .sd-table .sd-pyr-row > * { flex-basis: min(calc((100% - 5 * .45rem) / 6), 19vh); }
+    .sd-royals { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-top: .6rem; }
+    .sd-win { font-size: .8rem; opacity: .8; margin-top: .5rem; }
+
+    /* Phone */
+    .sd-phone .sd-board { max-width: 320px; margin: .4rem auto; }
+    .sd-phone .sd-pyr-row { gap: .25rem; }
+    .sd-phone .sd-pyr-row > * { flex-basis: calc((100% - 5 * .25rem) / 6); }
+    .sd-phone .sd-card { border-radius: 6px; border-width: 2px; }
+    .sd-phone .sd-pts { font-size: .95rem; }
+    .sd-phone .sd-top { padding: .12rem .2rem; }
+    .sd-phone .sd-bonus { width: .95rem; height: .95rem; font-size: .5rem; }
+    .sd-phone .sd-crowns { font-size: .65rem; }
+    .sd-phone .sd-ab { top: 1.4rem; right: .15rem; font-size: .6rem; padding: 0 .25rem; }
+    .sd-phone .sd-tok.pip { width: .95rem; height: .95rem; font-size: .55rem; }
+    .sd-phone .sd-cost { padding: .15rem; gap: .1rem; padding-top: .6rem; }
+    .sd-phone .sd-card.back span { font-size: .9rem; }
+    .sd-phone .sd-card.back small { font-size: .5rem; }
+    .sd-phone .sd-royals { gap: .3rem; }
+    .sd-phone .sd-royal .sd-rc { font-size: 1.3rem; }
+    .sd-phone .sd-royal .sd-pts { font-size: .95rem; }
+    .sd-acts { display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; margin: .4rem 0; }
+    .sd-prompt { text-align: center; font-weight: 700; margin: .3rem 0; }
+    .sd-sheet { background: var(--card); color: var(--ink); border-radius: 14px; padding: .7rem; margin: .5rem 0; display: grid; grid-template-columns: 90px 1fr; gap: .7rem; align-items: center; }
+    .sd-sheet .btns { display: flex; flex-direction: column; gap: .35rem; }
+    .sd-sheet .btn-ghost { color: var(--ink); border-color: var(--ink-soft); }
+    .sd-sheet .link { color: var(--ink); }
+    .sd-pick { display: flex; justify-content: center; gap: .35rem; flex-wrap: wrap; margin: .4rem 0; }
+    .sd-pick button { position: relative; background: none; border: 0; padding: 0; cursor: pointer; }
+    .sd-pick button:disabled { opacity: .35; }
+    .sd-pick .sd-tok { width: 2.6rem; height: 2.6rem; font-size: 1.05rem; }
+    .sd-pick .sel { position: absolute; top: -6px; right: -6px; background: var(--gold); color: var(--ink); border-radius: 99px; font: 800 .75rem var(--display); padding: 1px 6px; }
+    .sd-err { background: var(--red); color: #fff; border-radius: 10px; padding: .45rem .8rem; font-weight: 700; margin: .4rem 0; text-align: center; }
+    .sd-section { font: 700 .82rem var(--body); opacity: .75; margin: .5rem 0 .25rem; }
+  `);
+}
+
+/** Tokens, card colors (with points per color), crowns, privileges for one player. */
+export function panelHtml(pl, { name = '', now = false, hideReserved = false } = {}) {
+  const tok = TOKENS.filter((c) => pl.tokens[c]).map((c) => token(c, pl.tokens[c], 'sm')).join('') || '<span class="small muted">none</span>';
+  const cards = COLORS.filter((c) => pl.bonus[c] || pl.colorPoints[c]).map((c) => `<span class="sd-sq" style="--g:${GEM[c].fill};--gt:${GEM[c].text}" title="${pl.bonus[c]} ${c} bonus, ${pl.colorPoints[c]} points">${pl.bonus[c]}${pl.colorPoints[c] ? `·${pl.colorPoints[c]}★` : ''}</span>`).join('') || '<span class="small muted">none</span>';
+  return `<div class="sd-panel ${now ? 'now' : ''}">
+    <h4><span>${name}</span><span>${pl.points} pts</span></h4>
+    <div class="sd-stats"><span>♛ ${pl.crowns}</span><span>📜 ${pl.privileges}</span>${pl.reserved.length ? `<span>${pl.reserved.length} reserved</span>` : ''}${pl.royals.length ? `<span>${pl.royals.length} royal</span>` : ''}</div>
+    <div class="sd-line"><span class="label">Tokens</span>${tok}</div>
+    <div class="sd-line"><span class="label">Cards</span>${cards}</div>
+  </div>`;
+}

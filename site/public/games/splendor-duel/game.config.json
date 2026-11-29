@@ -1,0 +1,22 @@
+{
+  "id": "splendor-duel",
+  "name": "Splendor Duel",
+  "version": "1.0.0",
+  "subtitle": "Splendor for two: a shared gem board, privileges and royal favors.",
+  "description": "Take up to 3 tokens in a line from the shared board, then spend them on jewel cards with special powers. Win with 20 points, 10 crowns, or 10 points in one color. Felt house rule: the gold you take when you reserve a card can only be spent on that card. 2 players; anyone else can watch.",
+  "tags": [
+    "Strategy",
+    "Two-player",
+    "Engine building"
+  ],
+  "players": {
+    "min": 2,
+    "max": 2,
+    "recommended": 2
+  },
+  "averageDurationMinutes": 30,
+  "difficultyToLearn": "Medium",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false
+}
