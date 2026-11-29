@@ -235,7 +235,7 @@ function countdownOverlay(s) {
 // ---------------- Phone ----------------
 let flashes = [];
 window.__ttGame = () => game; // handy for testing
-let game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
+let clearedNow = 0, game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
 let phoneKey = '';
 
 // Held-button repeat timers. Cleared whenever a game stops, so a button held at game over can't
@@ -292,8 +292,9 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
     gameRound = s.round;
     applied = s.junk?.[me] || 0;
     game = new Tetris({
-      onLock: () => { dirty = true; snap(true); },
-      onClear: (n, rows, colors) => { flashes.push({ rows, n, t: performance.now() }); celebrate(el.querySelector('#tt-wrap'), el.querySelector('#tt-me'), n, rows, colors); send?.('game:cleared', { lines: n }); },
+      // Every landed piece is reported, cleared lines or not: that's when waiting junk is decided.
+      onLock: () => { dirty = true; snap(true); send?.('game:placed', { lines: clearedNow }); clearedNow = 0; },
+      onClear: (n, rows, colors) => { clearedNow = n; flashes.push({ rows, n, t: performance.now() }); celebrate(el.querySelector('#tt-wrap'), el.querySelector('#tt-me'), n, rows, colors); },
       onTopOut: () => { snap(true); send?.('game:topout', { score: game?.score || 0 }); },
     });
     lastDrop = performance.now();
@@ -302,7 +303,7 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
   // Junk on its way: a warning, so you can clear lines to block it.
   const warn = (s.incoming?.[me] || []).reduce((t, j) => t + j.rows, 0);
   const jEl = el.querySelector('#tt-junk');
-  if (jEl && !jEl.dataset.flash) jEl.textContent = warn ? `⚠ ${warn} junk coming! Clear lines to block it` : '';
+  if (jEl && !jEl.dataset.flash) jEl.textContent = warn ? `⚠ ${warn} junk coming! Clear a line with this piece to block it` : '';
   // Junk rows that landed.
   const owed = (s.junk?.[me] || 0) - applied;
   if (owed > 0 && game) {

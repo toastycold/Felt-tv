@@ -59,10 +59,10 @@ code { background: rgba(0,0,0,.25); padding: 1px 6px; border-radius: 6px; }
   padding: .65rem 1.2rem; border-radius: 12px; border: 2px solid rgba(243,236,214,.5);
   background: transparent; color: var(--cream-text); font: 700 1rem var(--body); text-decoration: none; cursor: pointer;
 }
-.btn:hover:not(:disabled) { border-color: var(--cream-text); }
+@media (hover: hover) { .btn:hover:not(:disabled) { border-color: var(--cream-text); } }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-primary { background: var(--gold); border-color: var(--gold); color: var(--ink); box-shadow: 0 4px 0 var(--gold-edge); }
-.btn-primary:hover:not(:disabled) { border-color: var(--gold); filter: brightness(1.05); }
+@media (hover: hover) { .btn-primary:hover:not(:disabled) { border-color: var(--gold); filter: brightness(1.05); } }
 .btn-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold-edge); }
 .btn-red { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 4px 0 #8f2a24; }
 .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 4px 0 #1d4679; }
@@ -287,11 +287,16 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 
 /* ---------- Motion (js/motion.js, built on Anime.js) ---------- */
 /* Pressable things squish through --press, which stacks on top of their own transform. */
-.btn, .choice-btn, .token, .ttt-cell, .sk-card, .bs-cell, .cn-card, .sc-tile, .who-grid button, .tile-input input { scale: var(--press, 1); }
+/* The press squish is plain CSS (:active), so touching a button never changes the page with
+   script: iPhones treat a tap that changes the page as a "hover" and skip the click. */
+@property --tap { syntax: '<number>'; inherits: false; initial-value: 1; }
+.btn, .choice-btn, .token, .ttt-cell, .sk-card, .bs-cell, .cn-card, .sc-tile, .who-grid button, .poker-chip, .tile-input input {
+  scale: calc(var(--press, 1) * var(--tap, 1)); transition: --tap .12s cubic-bezier(.3, 1.6, .5, 1); }
+:is(.btn, .choice-btn, .token, .ttt-cell, .sk-card.tap, .bs-cell, .cn-card, .sc-tile, .who-grid button, .poker-chip):active:not(:disabled) { --tap: .92; transition-duration: .06s; }
 /* While motion animates an element, these add to its transform instead of replacing it. */
 .m-on {
   translate: calc(var(--m-x, 0) * 1px) calc(var(--m-y, 0) * 1px);
-  scale: calc(var(--m-s, 1) * var(--m-sx, 1) * var(--press, 1)) calc(var(--m-s, 1) * var(--m-sy, 1) * var(--press, 1));
+  scale: calc(var(--m-s, 1) * var(--m-sx, 1) * var(--press, 1) * var(--tap, 1)) calc(var(--m-s, 1) * var(--m-sy, 1) * var(--press, 1) * var(--tap, 1));
   rotate: calc(var(--m-r, 0) * 1deg);
 }
 .m-word { display: inline-block; }

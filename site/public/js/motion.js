@@ -649,7 +649,8 @@ function coin() {
   document.querySelectorAll('.wordmark .chip').forEach((c) => {
     animate(c, { rotateY: [720, 0], y: [-30, 0], scale: [0, 1], ease: bouncy(0.5, 1100), delay: 150 });
     const flip = () => animate(c, { rotateY: [0, 540], y: [0, -14, 0], duration: 700, ease: 'outQuad' });
-    c.parentElement.addEventListener('pointerenter', flip);
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) c.parentElement.addEventListener('pointerenter', flip);
+    else c.parentElement.addEventListener('click', flip);
   });
 }
 
@@ -689,19 +690,14 @@ export function joinForm(form) {
 // Buttons squish when pressed and spring back. Done with a CSS variable (--press) so it
 // adds to each button's own transform instead of replacing it.
 const PRESSABLE = '.btn, .choice-btn, .token, .ttt-cell, .sk-card.tap, .bs-cell, .cn-card, .sc-tile, .who-grid button, .poker-chip';
-if (!reduced && typeof document !== 'undefined') {
-  document.addEventListener('pointerdown', (e) => {
+if (typeof document !== 'undefined') {
+  // The squish itself is CSS (:active in style.css). Nothing here touches the page while a finger
+  // is down: on iPhones that turns a tap into a "hover" and the first press does nothing.
+  document.addEventListener('touchstart', () => {}, { passive: true });   // lets :active work on iOS
+  document.addEventListener('click', (e) => {
     const el = e.target.closest?.(PRESSABLE);
-    if (!el || el.disabled) return;
-    animate(el, { '--press': [parseFloat(getComputedStyle(el).getPropertyValue('--press')) || 1, 0.92], duration: 110, ease: 'outQuad' });
-    if (el.matches('.choice-btn, .btn-primary, .ttt-cell, .bs-cell, .sk-card, .cn-card, .who-grid button')) buzz(8);
-    const up = () => {
-      animate(el, { '--press': 1, ease: bouncy(0.6, 500) });
-      removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    };
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
-  }, { passive: true });
+    if (el && !el.disabled && el.matches('.choice-btn, .btn-primary, .ttt-cell, .bs-cell, .sk-card, .cn-card, .who-grid button')) buzz(8);
+  });
 
   let lastFocus = '';
   // TV remotes: whatever the cursor lands on gives a little bounce, so you can see where you are.
