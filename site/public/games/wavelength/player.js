@@ -1,43 +1,48 @@
 // Phone view for Wavelength.
 import { esc, nameOf, setHtmlKeepingInputs } from '../../js/ui.js';
 import { dialSvg, wavelengthStyles, wireDrag } from './dial.js';
-import { rating } from './board.js';
+import { rating, scoreScale } from './board.js';
 
 let draft = null; // { round, value } — where this phone's needle is, before the server catches up
 
 export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction }) {
   wavelengthStyles();
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
-  const isVip = players[0]?.id === me;
   let html;
 
   if (s.phase === 'over') {
     html = `<div class="display-l">${s.score} points</div><p>${rating(s.score, s.history.length)}</p>
-      ${isVip ? '<button class="btn btn-primary btn-big" id="wl-again">Play again</button>' : ''}`;
+      ${scoreScale(s.score, s.history.length)}
+      <p class="muted">Play again from the TV.</p>`;
   } else if (s.phase === 'clues') {
-    if (!priv.spectrum) {
-      html = '<div class="display-l">Everyone is writing clues…</div><p class="muted">You\'ll get a card next round.</p>';
-    } else if (s.written.includes(me)) {
-      html = `<div class="display-l">Clue sent!</div>
-        <div class="wl-clue">${esc(priv.clue)}</div>
-        ${dialSvg({ spectrum: priv.spectrum, target: priv.target })}
+    const cards = priv.cards || [];
+    if (s.written.includes(me)) {
+      // Nothing secret stays on screen once your clues are in.
+      html = `<div class="display-l">Clues sent!</div>
         <p class="muted">Waiting for ${players.length - s.written.length} more…</p>`;
+    } else if (!cards.length) {
+      html = '<div class="display-l">Everyone is writing clues…</div><p class="muted">You\'ll get cards next game.</p>';
     } else {
-      html = `<div class="display-l">Your secret card</div>
-        <p class="muted">Only you can see this target. Write a clue that points to it.</p>
-        ${dialSvg({ spectrum: priv.spectrum, target: priv.target })}
+      html = `<div class="display-l">Your secret cards</div>
+        <p class="muted">Only you can see these targets. Write a clue for each one.</p>
         <form id="wl-clue" class="stack">
-          <input id="wl-clue-text" class="big-text-input" maxlength="60" placeholder="Your clue" autocomplete="off" required>
-          <button class="btn btn-primary btn-big">Send clue</button>
+          ${cards.map((c, k) => `<div class="wl-card">
+            <h3>Card ${k + 1}</h3>
+            ${dialSvg({ spectrum: c.spectrum, target: c.target })}
+            <input id="wl-clue-${k}" class="big-text-input" maxlength="60" placeholder="Clue for card ${k + 1}" autocomplete="off" required>
+            ${priv.skipped ? '' : `<button type="button" class="btn btn-ghost wl-skip" data-k="${k}">Swap this card (once)</button>`}
+          </div>`).join('')}
+          <button class="btn btn-primary btn-big">Send both clues</button>
         </form>
-        ${priv.skipped ? '<p class="muted small">You already used your skip.</p>' : '<button class="btn btn-ghost" id="wl-skip">Skip this card (once)</button>'}`;
+        ${priv.skipped ? '<p class="muted small">You already used your swap.</p>' : ''}`;
     }
   } else if (s.phase === 'guess' && me === s.psychic) {
+    // No dial here: someone peeking at your phone would see where your target is.
     const locked = Object.values(s.guesses).filter((g) => g.locked).length;
     html = `<div class="wl-clue">${esc(s.clue)}</div>
-      <p>It's your clue! No hints now. ${locked} locked in so far.</p>
-      ${dialSvg({ spectrum: s.spectrum, target: priv.target ?? null })}
-      <button class="btn btn-ghost" id="wl-reveal">Reveal now</button>`;
+      <div class="wl-ends-only"><span>${esc(s.spectrum[0])}</span><span>${esc(s.spectrum[1])}</span></div>
+      <p>It's your clue! No hints now.</p>
+      <p class="muted">${locked} locked in so far. Keep a straight face.</p>`;
   } else if (s.phase === 'guess') {
     const mine = s.guesses[me];
     if (!draft || draft.round !== s.round) draft = { round: s.round, value: mine?.value ?? 50 };
@@ -51,13 +56,11 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
   } else {
     // reveal: keep your own needle up next to the team's
     const mine = s.guesses[me];
-    const canNext = s.next === me;
     html = `<div class="wl-clue">${esc(s.clue)}</div>
       ${dialSvg({ spectrum: s.spectrum, target: s.target, team: s.teamGuess, needle: mine ? mine.value : null })}
       <p class="wl-legend">${mine ? 'Black is your guess, <b class="wl-blue">blue</b> is the team\'s.' : '<b class="wl-blue">Blue</b> is the team\'s guess.'}</p>
       <div class="display-l">+${s.points}</div>
-      <p class="muted">${canNext ? "You're the psychic next!" : s.next ? `${esc(nameOf(s.next, players))} is the psychic next.` : ''}</p>
-      ${isVip ? `<button class="btn btn-primary btn-big" id="wl-next">${s.queue.length || s.cycle < s.cycles ? 'Next round' : 'Final score'}</button>` : ''}`;
+      <p class="muted">${s.next === me ? 'Your clue is next!' : s.next ? `${esc(nameOf(s.next, players))}'s clue is next.` : 'That was the last clue.'}</p>`;
   }
 
   setHtmlKeepingInputs(el, `<div class="wl">
@@ -70,9 +73,14 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
   el.querySelector('#wl-lock')?.addEventListener('click', () => sendAction('game:dial', { value: draft.value, lock: true }));
   el.querySelector('#wl-unlock')?.addEventListener('click', () => sendAction('game:dial', { value: s.guesses[me].value, lock: false }));
   const clueForm = el.querySelector('#wl-clue');
-  if (clueForm) clueForm.onsubmit = (e) => { e.preventDefault(); sendAction('game:clue', { text: el.querySelector('#wl-clue-text').value }); };
-  el.querySelector('#wl-skip')?.addEventListener('click', () => sendAction('game:skip-card'));
-  el.querySelector('#wl-reveal')?.addEventListener('click', () => sendAction('game:reveal'));
-  el.querySelector('#wl-next')?.addEventListener('click', () => sendAction('game:next'));
-  el.querySelector('#wl-again')?.addEventListener('click', () => sendAction('game:play-again'));
+  if (clueForm) clueForm.onsubmit = (e) => {
+    e.preventDefault();
+    const texts = (priv.cards || []).map((_, k) => el.querySelector(`#wl-clue-${k}`).value);
+    sendAction('game:clue', { texts });
+  };
+  el.querySelectorAll('.wl-skip').forEach((b) => b.addEventListener('click', () => {
+    const input = el.querySelector(`#wl-clue-${b.dataset.k}`);
+    if (input) input.value = '';   // the old clue was for the old card
+    sendAction('game:skip-card', { k: Number(b.dataset.k) });
+  }));
 }

@@ -5,6 +5,26 @@ import { dialSvg, wavelengthStyles } from './dial.js';
 
 const RESULT = { 4: 'Bullseye!', 3: 'So close!', 2: 'In the zone', 0: 'Missed it' };
 
+const LEVELS = [
+  [0, 'Different frequencies'], [0.2, 'Some static'], [0.4, 'Mostly in sync'], [0.6, 'Same wavelength'], [0.8, 'One brain'],
+];
+
+/** The end-of-game scale: from the lowest possible score to the highest, with where you landed. */
+export function scoreScale(score, clues) {
+  const max = Math.max(clues * 4, 1);
+  const at = Math.max(0, Math.min(1, score / max));
+  const segs = LEVELS.map(([from, name], i) => {
+    const to = LEVELS[i + 1]?.[0] ?? 1;
+    const hit = at >= from && (at < to || (i === LEVELS.length - 1));
+    return `<div class="wl-seg${hit ? ' hit' : ''}" style="flex:${to - from}"><span>${name}</span></div>`;
+  }).join('');
+  return `<div class="wl-scale" style="--at:${at}">
+      <div class="wl-pin" style="left:${(at * 100).toFixed(1)}%"><b>${score}</b><i></i></div>
+      <div class="wl-bar">${segs}</div>
+      <div class="wl-scale-ends"><span><b>0</b> lowest possible</span><span>${Math.round(at * 100)}% of a perfect game</span><span><b>${max}</b> highest possible</span></div>
+    </div>`;
+}
+
 export function rating(score, total) {
   const avg = score / Math.max(total, 1);
   if (avg >= 3.2) return 'You share one brain.';
@@ -37,6 +57,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     el.innerHTML = `<div class="wl">${head}
       <div class="display-xl">${s.score} points</div>
       <p class="lede">${rating(s.score, s.history.length)}</p>
+      ${scoreScale(s.score, s.history.length)}
       <div class="row-center"><button class="btn btn-primary btn-big" id="wl-again">Play again</button></div></div>`;
     el.querySelector('#wl-again').onclick = () => sendAction('game:play-again');
     return;
@@ -44,8 +65,8 @@ export function renderBoard(el, { state: s, players, sendAction }) {
 
   let body;
   if (s.phase === 'clues') {
-    body = `<div class="display-l">Everyone, write your clue</div>
-      <p class="lede">Your phone shows your own secret spectrum and target. Give a clue that points to the target. You can skip one card if it's a tough one.</p>
+    body = `<div class="display-l">Everyone, write your two clues</div>
+      <p class="lede">Your phone shows two secret spectrums, each with a target. Give a clue for each one. You can swap one card if it's a tough one.</p>
       <div class="wl-who">${players.map((p) => `<span class="${s.written.includes(p.id) ? 'in' : ''}">${esc(p.name)}</span>`).join('')}</div>
       ${s.written.length && s.written.length < players.length ? '<button class="btn btn-ghost" id="wl-go">Start with the clues we have</button>' : ''}`;
   } else if (s.phase === 'guess') {
@@ -60,8 +81,8 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     body = `<div class="wl-clue">${esc(s.clue)}</div>
       ${dialSvg({ spectrum: s.spectrum, target: s.target, needle: s.teamGuess, marks: marksFor(s, players) })}
       <div class="display-l">${RESULT[s.points]} +${s.points}</div>
-      <div class="row-center">${next ? `<span class="muted">${next} starts the next round, or</span>` : ''}
-        <button class="btn btn-primary" id="wl-next">${s.queue.length || s.cycle < s.cycles ? 'Next round' : 'Final score'}</button></div>`;
+      <div class="row-center">${next ? `<span class="muted">Next up: ${next}'s clue</span>` : ''}
+        <button class="btn btn-primary" id="wl-next">${s.queue.length ? 'Next clue' : 'Final score'}</button></div>`;
   }
   el.innerHTML = `<div class="wl">${head}${body}</div>`;
   el.querySelector('#wl-go')?.addEventListener('click', () => sendAction('game:start-guessing'));

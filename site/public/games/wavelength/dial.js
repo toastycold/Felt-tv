@@ -100,5 +100,25 @@ export function wavelengthStyles() {
     .wl-legend { font-weight: 700; opacity: .85; }
     .wl-legend b { color: var(--gold); }
     .wl-legend b.wl-blue { color: #8fbaf0; }
+    .wl-card { background: var(--felt-deep); border-radius: 18px; padding: .7rem .7rem .9rem; margin: 0 0 .9rem; }
+    .wl-card h3 { margin: 0 0 .2rem; font: 800 1rem var(--display); opacity: .8; }
+    .wl-ends-only { display: flex; justify-content: space-between; gap: 1rem; font: 800 1.2rem var(--display); background: var(--felt-deep); border-radius: 14px; padding: .7rem 1rem; margin: .4rem 0 .8rem; }
+    .wl-scale { position: relative; max-width: 760px; margin: 2.6rem auto 1rem; }
+    .wl-bar { display: flex; height: 2.6rem; border-radius: 99px; overflow: hidden; border: 3px solid #f7f0dc; }
+    .wl-seg { display: grid; place-items: center; font: 800 clamp(.6rem, 1.4vw, .95rem) var(--display); color: var(--ink); padding: 0 .2rem; line-height: 1.05; }
+    .wl-seg:nth-child(1) { background: #d9634e; } .wl-seg:nth-child(2) { background: #e99a4a; } .wl-seg:nth-child(3) { background: #ecc94b; }
+    .wl-seg:nth-child(4) { background: #9fcf62; } .wl-seg:nth-child(5) { background: #5cc08b; }
+    .wl-seg:not(.hit) span { opacity: .55; }
+    .wl-seg.hit { box-shadow: inset 0 0 0 3px var(--ink); }
+    .wl-pin { position: absolute; top: -2.3rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; z-index: 1; }
+    .wl-pin b { background: #f7f0dc; color: var(--ink); font: 800 1.2rem var(--display); padding: .05rem .6rem; border-radius: 10px; }
+    .wl-pin i { width: 4px; height: 3.3rem; background: #f7f0dc; border-radius: 2px; }
+    .wl-scale-ends { display: flex; justify-content: space-between; gap: .5rem; margin-top: .5rem; font-weight: 700; font-size: .9rem; opacity: .9; }
+    .wl-scale-ends b { font: 800 1.1rem var(--display); }
+    @media (max-width: 520px) {
+      .wl-bar { height: 3.2rem; }
+      .wl-seg { font-size: .58rem; hyphens: auto; overflow-wrap: anywhere; }
+      .wl-scale-ends { font-size: .75rem; }
+    }
   `);
 }

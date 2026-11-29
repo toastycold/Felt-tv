@@ -14,31 +14,41 @@ export function pointsFor(distance) {
 
 const randTarget = () => 5 + Math.floor(Math.random() * 91);
 
+export const CARDS_EACH = 2;   // everyone writes two clues, both at the start
+
+/** Best and worst a team could score with this many clues. */
+export const maxScore = (clues) => clues * 4;
+
 export default class WavelengthEngine extends BaseGameEngine {
   onInit() {
     this.state = {
       phase: 'lobby',     // lobby | clues | guess | reveal | over
-      round: 0, total: 0, cycle: 0, cycles: 0,
-      written: [],        // who has written their clue this cycle
-      queue: [],          // ids whose clues are waiting to be guessed, in order
+      round: 0, total: 0,
+      written: [],        // who has written both clues
+      queue: [],          // [id, k] clues waiting to be guessed, in order
       psychic: '', spectrum: ['', ''], clue: '', target: null,
       guesses: {},        // playerId -> { value, locked }
       teamGuess: null, points: 0,
-      next: '',           // who may start the next round (plus the TV)
+      next: '',           // whose clue is up next (shown on the TV)
       score: 0, history: [],
     };
-    this.secret = { deck: [], cards: {} }; // cards: id -> { spectrum, target, clue, skipped }
+    this.secret = { deck: [], cards: {}, skipped: {}, now: null }; // cards: id -> [{ spectrum, target, clue }]
   }
 
   onGameStart() {
     super.onGameStart();
     const s = this.state;
-    const n = Math.max(this.players.length, 1);
-    s.cycles = 2;                                   // everyone gives two clues a game
     const pool = [...SPECTRUMS, ...this.extraItems('spectrum').filter((x) => x.left && x.right).map((x) => [x.left, x.right])];
     this.secret.deck = shuffle(pool);
-    Object.assign(s, { cycle: 0, round: 0, score: 0, history: [] });
-    this.startCycle();
+    this.secret.skipped = {};
+    Object.assign(s, { round: 0, score: 0, history: [] });
+    const ids = this.players.map((p) => p.id);
+    this.secret.cards = Object.fromEntries(ids.map((id) => [id, this.dealHand()]));
+    Object.assign(s, {
+      phase: 'clues', written: [], queue: [], psychic: '', spectrum: ['', ''], clue: '', target: null,
+      guesses: {}, teamGuess: null, points: 0, next: '', total: ids.length * CARDS_EACH,
+    });
+    for (const id of ids) this.giveCard(id);
     this.sync();
   }
 
@@ -47,41 +57,40 @@ export default class WavelengthEngine extends BaseGameEngine {
     return this.secret.deck.pop();
   }
 
-  startCycle() {
-    const s = this.state;
-    s.cycle += 1;
-    const ids = this.players.map((p) => p.id);
-    this.secret.cards = Object.fromEntries(ids.map((id) => [id, { spectrum: this.draw(), target: randTarget(), clue: '', skipped: false }]));
-    Object.assign(s, {
-      phase: 'clues', written: [], queue: [], psychic: '', spectrum: ['', ''], clue: '', target: null,
-      guesses: {}, teamGuess: null, points: 0, next: '',
-      total: s.history.length + ids.length * (s.cycles - s.cycle + 1),
-    });
-    for (const id of ids) this.giveCard(id);
+  dealHand() {
+    return Array.from({ length: CARDS_EACH }, () => ({ spectrum: this.draw(), target: randTarget(), clue: '' }));
   }
 
+  /** Each phone gets its own cards while writing. Once the clues are in, the targets leave the phone
+   *  so nobody can peek at the clue-giver's screen. */
   giveCard(id) {
-    const c = this.secret.cards[id];
-    this.setPrivate(id, c ? { spectrum: c.spectrum, target: c.target, clue: c.clue, skipped: c.skipped } : {});
+    const hand = this.secret.cards[id];
+    if (!hand || this.state.phase !== 'clues' || this.state.written.includes(id)) { this.setPrivate(id, {}); return; }
+    this.setPrivate(id, { cards: hand.map((c) => ({ spectrum: c.spectrum, target: c.target, clue: c.clue })), skipped: !!this.secret.skipped[id] });
   }
 
   /** Everyone has written (or the TV moved on): line the clues up and start guessing. */
   beginGuessing() {
     const s = this.state;
-    s.queue = shuffle(s.written.slice());
-    if (!s.queue.length) return;
+    const list = s.written.flatMap((id) => (this.secret.cards[id] || []).map((c, k) => [id, k]).filter(([, k]) => this.secret.cards[id][k].clue));
+    // Shuffle, then try not to give the same person two clues in a row.
+    let q = shuffle(list);
+    for (let tries = 0; tries < 30 && q.some((x, i) => i && x[0] === q[i - 1][0]); tries++) q = shuffle(list);
+    s.queue = q;
+    s.total = q.length;
+    if (!q.length) return;
+    for (const p of this.players) this.setPrivate(p.id, {});
     this.nextClue();
   }
 
   nextClue() {
     const s = this.state;
-    const id = s.queue.shift();
-    if (!id) {
-      if (s.cycle < s.cycles) this.startCycle();
-      else { s.phase = 'over'; s.next = ''; }
-      return;
-    }
-    const c = this.secret.cards[id];
+    const item = s.queue.shift();
+    if (!item) { s.phase = 'over'; s.next = ''; return; }
+    const [id, k] = item;
+    const c = this.secret.cards[id]?.[k];
+    if (!c) return this.nextClue();
+    this.secret.now = c;
     s.round += 1;
     Object.assign(s, { phase: 'guess', psychic: id, spectrum: c.spectrum, clue: c.clue, target: null, guesses: {}, teamGuess: null, points: 0, next: '' });
   }
@@ -99,30 +108,27 @@ export default class WavelengthEngine extends BaseGameEngine {
   reveal() {
     const s = this.state;
     const values = Object.values(s.guesses).map((g) => g.value);
-    if (!values.length) return;
-    s.target = this.secret.cards[s.psychic].target;
+    if (!values.length || !this.secret.now) return;
+    s.target = this.secret.now.target;
     s.teamGuess = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
     s.points = pointsFor(Math.abs(s.teamGuess - s.target));
     s.score += s.points;
     s.history.push({ spectrum: s.spectrum, clue: s.clue, points: s.points });
     s.phase = 'reveal';
-    // The next clue-giver starts the next round (or the VIP, when a new set of clues is next).
-    s.next = s.queue[0] || (this.players[0]?.id ?? '');
+    s.next = s.queue[0]?.[0] || '';
   }
 
   onPlayerLeave(id) {
     const s = this.state;
     delete s.guesses[id];
     if (!this.hasStarted) return;
-    s.queue = s.queue.filter((x) => x !== id);
     if (s.phase === 'clues') {
       delete this.secret.cards[id];
-      if (this.players.every((p) => s.written.includes(p.id))) this.beginGuessing();
+      s.written = s.written.filter((x) => x !== id);
+      s.total = Object.keys(this.secret.cards).length * CARDS_EACH;
+      if (this.players.length && this.players.every((p) => s.written.includes(p.id))) this.beginGuessing();
     } else if (s.phase === 'guess') {
-      if (id === s.psychic) this.nextClue();
-      else this.maybeReveal();
-    } else if (s.phase === 'reveal' && s.next === id) {
-      s.next = s.queue[0] || (this.players[0]?.id ?? '');
+      if (id !== s.psychic) this.maybeReveal();
     }
     this.sync();
   }
@@ -130,7 +136,8 @@ export default class WavelengthEngine extends BaseGameEngine {
   onPlayerJoin(id) {
     const s = this.state;
     if (!this.hasStarted || s.phase !== 'clues' || this.secret.cards[id]) return;
-    this.secret.cards[id] = { spectrum: this.draw(), target: randTarget(), clue: '', skipped: false };
+    this.secret.cards[id] = this.dealHand();
+    s.total = Object.keys(this.secret.cards).length * CARDS_EACH;
     this.giveCard(id);
     this.sync();
   }
@@ -140,26 +147,28 @@ export default class WavelengthEngine extends BaseGameEngine {
     const me = meta.playerId;
     const host = meta.isBoard;
     switch (type) {
-      case 'game:clue': {
-        const c = this.secret.cards[me];
-        if (s.phase !== 'clues' || !c) return;
-        const clue = String(p.text || '').trim().slice(0, 60);
-        if (!clue) return;
-        c.clue = clue;
-        if (!s.written.includes(me)) s.written.push(me);
+      case 'game:clue': {        // { texts: [clue1, clue2] }
+        const hand = this.secret.cards[me];
+        if (s.phase !== 'clues' || !hand || s.written.includes(me)) return;
+        const texts = (Array.isArray(p.texts) ? p.texts : [p.text]).map((t) => String(t || '').trim().slice(0, 60));
+        if (texts.length < hand.length || texts.some((t) => !t)) return;
+        hand.forEach((c, k) => { c.clue = texts[k]; });
+        s.written.push(me);
         this.giveCard(me);
         if (this.players.every((x) => s.written.includes(x.id))) this.beginGuessing();
         break;
       }
-      case 'game:skip-card': {
-        const c = this.secret.cards[me];
-        if (s.phase !== 'clues' || !c || c.skipped || s.written.includes(me)) return;
-        Object.assign(c, { spectrum: this.draw(), target: randTarget(), skipped: true });
+      case 'game:skip-card': {   // { k } swap one card, once a game
+        const hand = this.secret.cards[me];
+        const k = Number(p.k) || 0;
+        if (s.phase !== 'clues' || !hand?.[k] || this.secret.skipped[me] || s.written.includes(me)) return;
+        Object.assign(hand[k], { spectrum: this.draw(), target: randTarget() });
+        this.secret.skipped[me] = true;
         this.giveCard(me);
         break;
       }
       case 'game:start-guessing': // TV moves on without slow writers
-        if (s.phase !== 'clues' || !(host || meta.isVip) || !s.written.length) return;
+        if (s.phase !== 'clues' || !host || !s.written.length) return;
         this.beginGuessing();
         break;
       case 'game:dial': {
@@ -171,15 +180,15 @@ export default class WavelengthEngine extends BaseGameEngine {
         break;
       }
       case 'game:reveal':
-        if (s.phase !== 'guess' || !(host || me === s.psychic)) return;
+        if (s.phase !== 'guess' || !host) return;
         this.reveal();
         break;
       case 'game:next':
-        if (s.phase !== 'reveal' || !(host || meta.isVip)) return;   // the TV or the VIP's phone
+        if (s.phase !== 'reveal' || !host) return;   // only the TV moves the game on
         this.nextClue();
         break;
       case 'game:play-again':
-        if (s.phase !== 'over' || !(host || meta.isVip)) return;
+        if (s.phase !== 'over' || !host) return;
         this.onGameStart();
         return;
       default:
