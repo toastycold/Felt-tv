@@ -657,14 +657,15 @@ function coin() {
 /** A few poker chips scattered behind the hero. Grab one and throw it: it springs around and settles. */
 function chips() {
   const hero = document.querySelector('.hero');
-  if (!hero || lite) return;
+  // Phones are too narrow: the chips would sit on top of the title and the Join buttons.
+  if (!hero || lite || innerWidth < 700) return;
   const wrap = document.createElement('div');
   wrap.className = 'chip-table';
   wrap.setAttribute('aria-hidden', 'true');
   const colors = ['red', 'blue', 'gold', 'cream', 'red', 'blue'];
   const n = innerWidth < 700 ? 3 : 6;
   const spots = [[-1, 2], [47, 0], [95, 6], [-2, 74], [40, 82], [98, 66]];
-  wrap.innerHTML = colors.slice(0, n).map((c, i) => `<span class="poker-chip ${c}" style="left:${spots[i][0]}%;top:${spots[i][1]}%"></span>`).join('');
+  wrap.innerHTML = colors.slice(0, n).map((c, i) => `<span class="poker-chip ${c}" style="left:calc(${Math.min(100, Math.max(0, spots[i][0]))}% - ${Math.min(100, Math.max(0, spots[i][0])) * 0.58}px);top:${spots[i][1]}%"></span>`).join('');
   hero.prepend(wrap);
   [...wrap.children].forEach((chip, i) => {
     animate(chip, { scale: [0, 1], rotate: [rand(-180, 180), rand(-25, 25)], ease: bouncy(0.5, 900), delay: 500 + i * 90 });

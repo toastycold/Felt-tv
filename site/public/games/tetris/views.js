@@ -209,10 +209,13 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
   const n = ids.length;
   const gap = n >= 7 ? 0.7 : n >= 5 ? 1 : 1.6;
   const W0 = el.clientWidth || innerWidth, H0 = innerHeight;
-  const fit = (rows) => { const per = Math.ceil(n / rows); return Math.min((H0 * 0.8 - rows * 90) / rows, ((W0 - (per - 1) * gap * 16) / per) * 2 - 6); };
+  // Space that isn't board: the top bar, match line, log and button (TOP), plus each row's
+  // place label, character, name, wins and stats (ROW).
+  const TOP = 175, ROW = n >= 7 ? 120 : 140;
+  const fit = (rows) => { const per = Math.ceil(n / rows); return Math.min((H0 - TOP - rows * ROW) / rows, ((W0 - (per - 1) * gap * 16) / per) * 2 - 6); };
   const rows = n >= 4 && fit(2) > fit(1) ? 2 : 1;
   const per = Math.ceil(n / rows);
-  const bh = `min(${rows === 1 ? (n <= 2 ? 72 : 74) + 'vh' : `calc((80vh - ${rows * 90}px) / ${rows})`}, calc((100cqw - ${(per - 1) * gap}rem) / ${per} * 2 - 6px))`;
+  const bh = `min(calc((100vh - ${TOP + rows * ROW}px) / ${rows}), calc((100cqw - ${(per - 1) * gap}rem) / ${per} * 2 - 6px))`;
   const sprite = n >= 7 ? 40 : 52;
   if (tvKey !== key || !el.querySelector('.tt')) {
     tvKey = key;
@@ -225,6 +228,18 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
         <div class="tt-stat"></div></div>`).join('')}</div>
       <div class="tt-actions">${s.phase === 'over' ? `<button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button>` : ''}</div></div>`;
     el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
+    // The estimate above can be off when names or scores wrap: if the page still runs past the
+    // bottom of the screen, shrink the boards by exactly what's left over.
+    const tt = el.querySelector('.tt');
+    const shrink = (tries = 0) => {
+      const over = document.documentElement.scrollHeight - innerHeight;
+      const wrap = tt?.querySelector('.tt-wrap');
+      if (over <= 0 || !wrap || tries > 4 || !tt.isConnected) return;
+      const now = wrap.getBoundingClientRect().height;
+      tt.style.setProperty('--bh', `${Math.max(120, now - Math.ceil(over / rows) - 4)}px`);
+      requestAnimationFrame(() => shrink(tries + 1));
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => shrink()));
   }
   tvState = s;
   onLive?.(paintLive);

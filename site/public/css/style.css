@@ -20,6 +20,9 @@
 
 * { box-sizing: border-box; }
 html { background: var(--felt); }
+/* Nothing (flung chips, wide boards) may make a page scroll sideways. */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html { overflow-x: clip; } }
 body {
   margin: 0; min-height: 100vh; color: var(--cream-text); font: 400 1.05rem/1.5 var(--body);
   background:
@@ -217,6 +220,10 @@ body.phone .page { max-width: 480px; padding: .75rem 1rem 2rem; }
 .display-l { font: 800 clamp(1.5rem, 3vw, 2.3rem)/1.12 var(--display); margin: .25rem 0 .75rem; }
 
 .suggest-link { display: block; text-align: center; margin: 2rem 0 0; color: rgba(243,236,214,.7); font-weight: 700; }
+/* Phones: the suggest link sits at the very bottom, out of the way of game controls. */
+body.phone #app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; }
+body.phone #app > .suggest-link { margin-top: auto; padding: 1.5rem 0 .5rem; }
+body.phone #app > .suggest-link.cool { pointer-events: none; }
 
 /* ---------- Family characters ---------- */
 .sprite {
@@ -308,7 +315,7 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 .box { transform-style: preserve-3d; }
 .hero { position: relative; }
 .hero > :not(.chip-table) { position: relative; z-index: 1; }
-.chip-table { position: absolute; inset: -1rem -2rem; z-index: 2; pointer-events: none; }
+.chip-table { position: absolute; inset: -1rem 0; z-index: 2; pointer-events: none; }
 .poker-chip {
   position: absolute; width: 58px; height: 58px; border-radius: 50%; pointer-events: auto; cursor: grab; touch-action: none;
   background: radial-gradient(circle, var(--c) 0 38%, transparent 39%), repeating-conic-gradient(var(--c) 0 22.5deg, #f7f0dc 22.5deg 45deg);

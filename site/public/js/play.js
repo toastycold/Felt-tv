@@ -138,6 +138,7 @@ async function join(user, code, name) {
   };
   let removed = false;
   let greeted = false;
+  let lastScreen = '', coolTimer = 0;
 
   const sendAction = (type, payload = {}) =>
     push(ref(db, `${roomPath}/actions`), { uid: user.uid, type, payload, ts: serverTimestamp() });
@@ -206,6 +207,14 @@ async function join(user, code, name) {
       return;
     }
     game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive });
+    // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a
+    // finger still mashing game controls can't open it by accident.
+    const screenKey = `${state?.phase}|${state?.round}`;
+    if (screenKey !== lastScreen) {
+      lastScreen = screenKey;
+      const link = $('#app > .suggest-link');
+      if (link) { link.classList.add('cool'); clearTimeout(coolTimer); coolTimer = setTimeout(() => link.classList.remove('cool'), 1500); }
+    }
     motion?.scan(el, { state, me });
   }
 }

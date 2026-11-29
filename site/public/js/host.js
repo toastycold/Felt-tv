@@ -249,6 +249,7 @@ function runRoom({ code, game, user, resume }) {
     <section id="game" hidden>
       <div class="game-bar">
         <span>${escapeHtml(game.config.name)} · room <strong>${code}</strong></span>
+        <span id="awake" class="muted small"></span>
         <button id="end" class="btn btn-ghost">End game</button>
       </div>
       <div id="board"></div>
@@ -287,7 +288,7 @@ function runRoom({ code, game, user, resume }) {
     const open = document.querySelector('.end-ask');
     if (open) open.remove(); else $('#end').click();
   });
-  keepAwake();   // hosting on a computer or tablet: don't let the screen sleep mid-game
+  keepAwake($('#awake'));   // hosting on a computer or tablet: don't let the screen sleep mid-game
   // Test bots: hidden phones that join and tap around, so one person can try any game.
   const BOT_NAMES = ['Bot Ada', 'Bot Max', 'Bot Pip', 'Bot Zed', 'Bot Lou', 'Bot Ivy', 'Bot Gus', 'Bot Bea', 'Bot Rex', 'Bot Kit', 'Bot Moe', 'Bot Dot'];
   let botHolder = document.querySelector('#bots');
