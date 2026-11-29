@@ -12,12 +12,17 @@
 // Everything is skipped for people who ask their device for reduced motion.
 import { animate, stagger, spring, utils, createDraggable } from '../vendor/anime.esm.min.js';
 import { poseFor } from './people.js';
+import { loadGsap } from './gsap-loader.js';
 
 const UA = navigator.userAgent;
 export const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** TVs and TV sticks have slow chips: fewer particles there. */
 export const lite = (/Android/i.test(UA) && !/Mobile/i.test(UA)) || /AFT|BRAVIA|SMART-TV|Tizen|Web0S|CrKey/i.test(UA);
 const isPhonePage = () => document.body.classList.contains('phone');
+// GSAP's Physics2D throws confetti and sparks with real velocity and gravity. Until it loads
+// (or if it can't), the Anime.js versions below are used instead.
+let G = null;
+if (!reduced) loadGsap().then((g) => { G = g; });
 
 const GOLD = ['#f2c230', '#ffe08a', '#f7f0dc', '#e58a3a'];
 const PARTY = ['#f2c230', '#d6453d', '#2f6fb5', '#f7f0dc', '#5fbf7f', '#e58a3a'];
@@ -139,6 +144,19 @@ const centerOf = (el) => { const r = el.getBoundingClientRect(); return [r.left 
 export function burst(x, y, { count = 14, colors = GOLD, spread = 120, size = 9, gravity = 60, duration = 900 } = {}) {
   if (reduced) return;
   if (lite) count = Math.ceil(count / 2);
+  if (G) {
+    const { gsap } = G;
+    for (let i = 0; i < count; i++) {
+      const s = size * rand(0.6, 1.3);
+      const b = bit(pick(colors), s, s * rand(0.5, 1.4), Math.random() < 0.5);
+      const d = (duration / 1000) * rand(0.8, 1.25);
+      gsap.set(b, { x, y });
+      gsap.to(b, { duration: d, physics2D: { velocity: spread * rand(1.8, 3.4), angle: (i / count) * 360 + rand(-18, 18), gravity: 420 + gravity * 6, friction: 0.04 },
+        rotation: rand(-540, 540), ease: 'none', onComplete: () => b.remove() });
+      gsap.to(b, { opacity: 0, scale: 0.2, duration: d * 0.45, delay: d * 0.55, ease: 'power1.in' });
+    }
+    return;
+  }
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + rand(-0.3, 0.3);
     const d = spread * rand(0.45, 1.1);
@@ -159,6 +177,27 @@ export function celebrate(level = 'big', colors = PARTY) {
   const W = innerWidth, H = innerHeight;
   if (level === 'small') { burst(W / 2, H * 0.45, { count: 26, colors, spread: Math.min(W, H) * 0.35, size: 10 }); return; }
   const cannon = lite ? 24 : 46;
+  if (G) {
+    // Two confetti cannons fire up from the bottom corners, then the paper tumbles down with drag.
+    const { gsap } = G;
+    for (const side of [0, 1]) for (let i = 0; i < cannon; i++) {
+      const b = bit(pick(colors), rand(7, 13), rand(10, 18), Math.random() < 0.25);
+      const d = rand(2.6, 3.6);
+      gsap.set(b, { x: side ? W + 10 : -10, y: H + 10 });
+      gsap.to(b, { duration: d, delay: rand(0, 0.25), ease: 'none',
+        physics2D: { velocity: H * rand(1.25, 1.75), angle: side ? rand(-128, -100) : rand(-80, -52), gravity: H * 1.15, friction: 0.035 },
+        rotation: rand(-900, 900), rotationX: rand(-720, 720), onComplete: () => b.remove() });
+    }
+    const rain = lite ? 26 : 60;
+    for (let i = 0; i < rain; i++) {
+      const b = bit(pick(colors), rand(6, 11), rand(9, 16), false);
+      gsap.set(b, { x: rand(0, W), y: -30 });
+      gsap.to(b, { duration: rand(3.2, 4.6), delay: rand(0.35, 1.4), ease: 'none',
+        physics2D: { velocity: rand(30, 110), angle: rand(60, 120), gravity: H * 0.12, friction: 0.01 },
+        rotation: rand(-720, 720), rotationY: rand(-720, 720), onComplete: () => b.remove() });
+    }
+    return;
+  }
   for (const side of [0, 1]) {
     for (let i = 0; i < cannon; i++) {
       const b = bit(pick(colors), rand(7, 13), rand(10, 18), Math.random() < 0.25);
@@ -210,6 +249,8 @@ function textOf(el) {
   return t.trim();
 }
 const bg = (el) => getComputedStyle(el).backgroundColor;
+/** An element's classes, minus the ones motion and dragging add for a moment (so those never count as a change). */
+const cls = (el) => [...el.classList].filter((c) => c !== 'm-on' && !c.startsWith('fling')).join(' ');
 const dealt = ({ items, entered, changed, firstSight }) =>
   items.length >= 4 && (firstSight || (entered.length + changed.length) / items.length >= 0.6);
 
@@ -287,7 +328,7 @@ const RULES = [
     } },
 
   /* ----- game-specific ----- */
-  { name: 'codenames', sel: '.cn-card', sig: (el) => `${el.className}|${el.textContent}`,
+  { name: 'codenames', sel: '.cn-card', sig: (el) => `${cls(el)}|${el.textContent}`,
     run: (r) => {
       // New words on the table = a fresh deal. Same words with new colours = cards being turned over.
       const newWords = r.changed.filter((it) => it.prev.sig.split('|')[1] !== it.el.textContent);
@@ -308,7 +349,7 @@ const RULES = [
       if (rest.length) move(rest.map((it) => it.el), { sx: [0, 1] }, { delay: stagger(40, { start: 350, grid: [5, 5], from }), ease: bouncy(0.4, 500) });
     } },
 
-  { name: 'feud', sel: '.ff-tile', sig: (el) => el.className + textOf(el),
+  { name: 'feud', sel: '.ff-tile', sig: (el) => cls(el) + textOf(el),
     run: (r) => {
       if (r.firstSight || r.entered.length === r.items.length) { r.items.forEach((it, i) => fx.drop(it.el, i * 60)); return; }
       r.changed.forEach((it, i) => {
@@ -323,7 +364,7 @@ const RULES = [
   { name: 'hangman', sel: '.hm-art', sig: (el) => String(el.querySelectorAll('svg *').length),
     run: ({ changed }) => changed.forEach((it) => fx.shake(it.el, 14)) },
 
-  { name: 'battleship', sel: '.bs-cell', sig: (el) => el.className,
+  { name: 'battleship', sel: '.bs-cell', sig: (el) => cls(el),
     run: ({ changed }) => changed.forEach((it) => {
       if (/\bhit\b/.test(it.sig)) {
         fx.slam(it.el);
@@ -335,7 +376,7 @@ const RULES = [
       }
     }) },
 
-  { name: 'tictactoe', sel: '.ttt-cell', sig: (el) => `${el.className}|${textOf(el)}`,
+  { name: 'tictactoe', sel: '.ttt-cell', sig: (el) => `${cls(el)}|${textOf(el)}`,
     run: ({ changed }) => {
       const placed = changed.filter((it) => it.el.textContent.trim() && it.prev.sig.split('|')[1] !== textOf(it.el));
       placed.forEach((it) => move(it.el, { s: [0, 1], r: [-40, 0] }, { ease: bouncy(0.55) }));
@@ -343,13 +384,13 @@ const RULES = [
       wins.forEach((it, i) => setTimeout(() => { fx.tick(it.el); burstAt(it.el, { count: 14 }); }, 450 + i * 160));
     } },
 
-  { name: 'skyjo', sel: '.sk-card', sig: (el) => el.className + textOf(el),
+  { name: 'skyjo', sel: '.sk-card', sig: (el) => cls(el) + textOf(el),
     run: (r) => {
       if (dealt(r)) { move(r.items.map((it) => it.el), { y: [-50, 0], r: () => [rand(-30, 30), 0], o: [0, 1] }, { delay: stagger(25), ease: bouncy(0.45) }); return; }
       r.changed.forEach((it) => (/sk-gone/.test(it.sig) ? fx.shake(it.el, 6) : fx.flipX(it.el)));
     } },
 
-  { name: 'scrabble', sel: '.sc-cell', sig: (el) => el.className + textOf(el),
+  { name: 'scrabble', sel: '.sc-cell', sig: (el) => cls(el) + textOf(el),
     run: ({ changed, firstSight }) => { if (!firstSight && changed.length < 20) changed.forEach((it, i) => { if (/filled/.test(it.sig)) fx.drop(it.el, i * 70); }); } },
 
   { name: 'boggle', sel: '.bg-die', sig: textOf,
@@ -365,7 +406,7 @@ const RULES = [
   { name: 'splendor', sel: '.sp-card', sig: textOf,
     run: (r) => { if (dealt(r)) fx.rise(r.items.map((it) => it.el), 35); else r.changed.forEach((it) => fx.flipX(it.el)); } },
 
-  { name: 'policies', sel: '.sh-slot', sig: (el) => el.className,
+  { name: 'policies', sel: '.sh-slot', sig: (el) => cls(el),
     run: ({ changed }) => changed.forEach((it) => {
       if (!/\bon\b/.test(it.sig)) return;
       fx.slam(it.el);
@@ -442,7 +483,7 @@ function pass(root, r) {
   const top = root.firstElementChild;
   const kids = top ? [...top.children].filter((el) => !el.matches('script, style')) : [];
   const sigs = kids.map((c) => `${c.tagName}.${c.classList[0] || ''}#${c.id}`);
-  const head = top ? `${top.tagName}.${top.className}` : '';
+  const head = top ? `${top.tagName}.${cls(top)}` : "";
   if (r.entrance && top && !reduced) {
     let allNew = head !== r.head;
     let added = kids;
@@ -466,7 +507,7 @@ function pass(root, r) {
     const items = [], entered = [], changed = [];
     [...els].forEach((el, i) => {
       const key = rule.key ? rule.key(el, i) : i;
-      const sig = rule.sig ? rule.sig(el) : el.className + '|' + textOf(el);
+      const sig = rule.sig ? rule.sig(el) : cls(el) + '|' + textOf(el);
       const prev = mem.get(key);
       const it = { el, key, sig, rank: i, prev, prevRank: prev?.rank };
       items.push(it);

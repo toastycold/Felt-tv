@@ -16,6 +16,8 @@ let person = BOT ? '' : localStorage.getItem('tt-person') || '';
 // Animations load on the side (never for test bots). If they fail, the controller still works.
 let motion = null;
 const motionReady = BOT ? Promise.resolve() : import('./motion.js').then((m) => (motion = m)).catch((err) => console.warn('[motion] off:', err.message));
+// Throwing cards and tiles (Skyjo, Scrabble, Splendor gems). Tapping keeps working without it.
+if (!BOT) import('./fling.js').then((m) => m.watchFling(document.querySelector('#app'))).catch((err) => console.warn('[fling] off:', err.message));
 
 main().catch((err) => {
   console.error(err);

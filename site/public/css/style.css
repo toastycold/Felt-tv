@@ -315,3 +315,9 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 /* Family Feud tiles flip only when they're actually revealed now (motion does it), not on every redraw. */
 .ff-tile.shown { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .chip-table { display: none; } .m-intro * { opacity: 1 !important; } }
+
+/* Throwing cards and tiles (js/fling.js) */
+.flinging { position: relative; z-index: 60; cursor: grabbing; box-shadow: 0 18px 30px rgba(0,0,0,.45) !important; }
+.fling-target { outline: 2px dashed rgba(242,194,48,.45); outline-offset: 2px; }
+.fling-hot { outline: 3px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(242,194,48,.25); }
+.sk-hand, .sc-rack .sc-tile, .sp-picker button { touch-action: none; }
