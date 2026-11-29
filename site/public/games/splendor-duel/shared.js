@@ -28,7 +28,9 @@ export const GEM = {
 export const scrollIcon = (cls = '') => `<img class="sd-scroll-ic ${cls}" src="${own('scroll')}" alt="privilege" draggable="false">`;
 export const crownIcon = (cls = '') => `<img class="sd-crown-ic ${cls}" src="${own('crown')}" alt="crown" draggable="false">`;
 const stealIcon = `<img class="sd-scroll-ic" src="${own('steal')}" alt="steal" draggable="false">`;
-const ICON = { again: '↻', same: '+1', scroll: scrollIcon(), steal: stealIcon };
+const ICON = { again: `<img class="sd-scroll-ic" src="${own('again')}" alt="another turn" draggable="false">`, same: '+1', scroll: scrollIcon(), steal: stealIcon };
+// "Take a matching token" shows a gem of the card's own color.
+const abilityIcon = (ability, color) => (ability === 'same' && GEM[color] ? token(color, '', 'ab-gem') : ICON[ability]);
 
 /** A token. Big ones get Splendor's painted gems (pearls are drawn). */
 export function token(color, count = '', extra = '') {
@@ -52,7 +54,7 @@ export function cardHtml(card, { attrs = '', cls = '', hidden = false } = {}) {
   const cost = [...COLORS, PEARL].filter((c) => card.cost[c]).map((c) => token(c, card.cost[c], 'pip')).join('');
   return `<div class="sd-card ${cls} ${card.gold ? 'has-gold' : ''}" style="--g:${tint};background-image:url(${pic})" ${attrs}>
     <div class="sd-top"><span class="sd-pts">${card.points || ''}</span>${crowns(card.crowns)}${bonus}</div>
-    ${card.ability ? `<span class="sd-ab" title="${ABILITY_TEXT[card.ability]}">${ICON[card.ability]}</span>` : ''}
+    ${card.ability ? `<span class="sd-ab" title="${ABILITY_TEXT[card.ability]}">${abilityIcon(card.ability, color)}</span>` : ''}
     <div class="sd-cost">${cost}</div>
     ${card.gold ? `<span class="sd-gold-tag" title="Your gold can only be spent on this card">${token(GOLD, '', 'pip')}</span>` : ''}
   </div>`;
@@ -97,6 +99,8 @@ export function duelStyles() {
       background: linear-gradient(to bottom, color-mix(in srgb, var(--g) 92%, transparent), color-mix(in srgb, var(--g) 65%, transparent)); }
     .sd-pts { font: 800 1.35rem/1 var(--display); text-shadow: 0 1px 2px rgba(0,0,0,.6); min-width: .7rem; }
     .sd-crowns { display: inline-flex; gap: 1px; }
+    .sd-tok.ab-gem { width: 1.15rem; height: 1.15rem; font-size: 0; box-shadow: 0 0 0 1.5px rgba(255,255,255,.8); vertical-align: -.3em; }
+    .sd-phone .sd-tok.ab-gem { width: .75rem; height: .75rem; }
     .sd-crown-ic { height: 1.05em; width: auto; vertical-align: -.2em; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
     .sd-crowns .sd-crown-ic { height: .95rem; }
     .sd-phone .sd-crowns .sd-crown-ic { height: .6rem; }
