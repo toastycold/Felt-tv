@@ -23,6 +23,16 @@ function styles() {
     .tt-count { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 900;
       font: 900 30vh/1 var(--display); color: var(--gold); text-shadow: 0 .04em 0 rgba(0,0,0,.4); }
     .tt-actions { display: flex; justify-content: center; gap: .6rem; margin-top: .6rem; }
+    .tt-match { font: 800 clamp(.9rem, 2.4vh, 1.2rem) var(--display); opacity: .85; }
+    .tt-wins { font-size: .9rem; letter-spacing: .15em; color: var(--gold); min-height: 1rem; }
+    .tt-choose { display: grid; gap: 1rem; justify-items: center; padding-top: 6vh; }
+    .tt-choose .opts { display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: center; }
+    .tt-choose .opts .btn { min-width: 12rem; flex-direction: column; }
+    .tt-choose .opts small { display: block; font: 700 .85rem var(--body); opacity: .75; margin-top: .2rem; }
+    .tt-phone .tt-choose .opts { flex-direction: column; width: 100%; }
+    .tt-champ { font: 800 clamp(1.6rem, 5vh, 2.6rem) var(--display); color: var(--gold); }
+    .sheet .tt-champ { color: #a8740a; font-size: 1.7rem; line-height: 1.1; }
+    .sheet .tt-wins { color: #a8740a; letter-spacing: .05em; }
     /* phone */
     .tt-phone { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .tt-phone .tt-top { display: flex; justify-content: space-between; align-items: center; font: 700 .95rem var(--body); margin-bottom: .3rem; }
@@ -171,11 +181,29 @@ function paintLive(all) {
     paintBox(document.querySelector(`.tt-p[data-id="${id}"]`), b);
   }
 }
+const OPTS = [[1, 'Single battle', 'One game decides it'], [3, 'Best of 3', 'First to 2 wins'], [5, 'Best of 5', 'First to 3 wins']];
+const matchLine = (s) => (s.bestOf > 1 && !s.solo ? `Best of ${s.bestOf} · Battle ${s.battle}` : '');
+const dots = (s, id) => (s.bestOf > 1 ? '●'.repeat(s.wins?.[id] || 0) + '○'.repeat(Math.max(0, Math.floor(s.bestOf / 2) + 1 - (s.wins?.[id] || 0))) : '');
+function chooseHtml(canPick, phone = false) {
+  return `<div class="tt-choose"><div class="display-l">How long a battle?</div>
+    ${canPick
+      ? `<div class="opts">${OPTS.map(([n, t, sub]) => `<button class="btn ${n === 1 || phone ? 'btn-primary' : ''} btn-big" data-best="${n}">${t}<small>${sub}</small></button>`).join('')}</div>`
+      : '<p class="muted">The TV or the VIP is picking…</p>'}
+  </div>`;
+}
+const wireChoose = (el, sendAction) => el.querySelectorAll('[data-best]').forEach((b) => b.addEventListener('click', () => sendAction('game:best-of', { n: Number(b.dataset.best) })));
+const againLabel = (s) => (s.solo ? 'Play again' : s.matchOver ? 'New battle' : 'Next battle');
+
 export function renderBoard(el, { state: s, players, sendAction, onLive }) {
   styles();
   if (!s.boards || s.phase === 'lobby') { el.innerHTML = '<p class="center muted">Stacking blocks…</p>'; return; }
+  if (s.phase === 'choose') {
+    countdownOverlay(s);
+    if (tvKey !== 'choose') { tvKey = 'choose'; el.innerHTML = `<div class="tt">${chooseHtml(true)}</div>`; wireChoose(el, sendAction); }
+    return;
+  }
   const ids = Object.keys(s.boards);
-  const key = `${s.round}:${ids.join(',')}:${s.phase === 'over'}:${innerWidth}x${innerHeight}`;
+  const key = `${s.round}:${ids.join(',')}:${s.phase === 'over'}:${s.matchOver}:${innerWidth}x${innerHeight}`;
   // Fit all boards in one row: as tall as the screen allows, but narrow enough that n of them fit across.
   // One row or two, whichever makes the boards bigger on this screen (two rows win on tall screens and big groups).
   const n = ids.length;
@@ -189,12 +217,13 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
   if (tvKey !== key || !el.querySelector('.tt')) {
     tvKey = key;
     el.innerHTML = `<div class="tt" style="--bh:${bh};--gap:${gap}rem;--per:${per}">
+      ${s.phase === 'over' && s.matchOver && s.bestOf > 1 ? `<div class="tt-champ">🏆 ${esc(nameOf(s.champ, players))} wins the best of ${s.bestOf}!</div>` : matchLine(s) ? `<div class="tt-match">${matchLine(s)}</div>` : ''}
       <div class="tt-log" id="tt-log"></div>
       <div class="tt-boards">${ids.map((id) => `<div class="tt-p" data-id="${id}">
         <div class="tt-place"></div><div class="tt-wrap"><canvas width="${W * 12}" height="${H * 12}"></canvas></div>
-        <div class="tt-who">${spriteHtml(players.find((p) => p.id === id)?.person, s.dead.includes(id) ? 'eliminated' : 'idle', sprite)}<div class="tt-name">${esc(nameOf(id, players))}</div></div>
+        <div class="tt-who">${spriteHtml(players.find((p) => p.id === id)?.person, s.dead.includes(id) ? 'eliminated' : 'idle', sprite)}<div class="tt-name">${esc(nameOf(id, players))}</div><div class="tt-wins"></div></div>
         <div class="tt-stat"></div></div>`).join('')}</div>
-      <div class="tt-actions">${s.phase === 'over' ? '<button class="btn btn-primary btn-big" id="tt-again">Play again</button>' : ''}</div></div>`;
+      <div class="tt-actions">${s.phase === 'over' ? `<button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button>` : ''}</div></div>`;
     el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
   }
   tvState = s;
@@ -206,6 +235,7 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
     box.classList.toggle('dead', dead);
     box.classList.toggle('win', s.phase === 'over' && s.winner === id && !s.solo);
     paintBox(box, b);
+    box.querySelector('.tt-wins').textContent = dots(s, id);
     box.querySelector('.tt-place').textContent = s.solo ? (dead ? 'Game over' : '') : s.places[id] === 1 ? '🏆 Winner' : dead ? `Out · #${s.places[id]}` : '';
   }
   if (tvFx === -1) tvFx = s.fx?.k || 0; // don't replay an old clear after a page reload
@@ -252,19 +282,27 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
   const mine = s.boards[me];
   const isVip = players[0]?.id === me;
 
+  if (s.phase === 'choose') {
+    stopGame();
+    const k = `choose:${isVip}`;
+    if (phoneKey !== k) { phoneKey = k; el.innerHTML = `<div class="tt tt-phone sheet center">${chooseHtml(isVip, true)}</div>`; wireChoose(el, sendAction); }
+    return;
+  }
   if (!mine) { el.innerHTML = '<div class="sheet center"><h2>This game already started</h2><p class="muted">Watch the TV. You can jump in next round.</p></div>'; return; }
 
   if (s.phase === 'over' || s.dead.includes(me)) {
     if (game && !game.over) game.over = true;
     stopGame();
-    const key = `over:${s.round}:${s.phase}:${s.places[me] || ''}`;
+    const key = `over:${s.round}:${s.phase}:${s.places[me] || ''}:${s.matchOver}`;
     if (phoneKey === key) return;
     phoneKey = key;
     const place = s.places[me];
     el.innerHTML = `<div class="tt tt-phone sheet center">
-      <h2>${s.solo ? 'Game over!' : s.winner === me ? 'You win! 🏆' : `You placed #${place || '?'}`}</h2>
+      ${s.phase === 'over' && s.matchOver && s.bestOf > 1 ? `<div class="tt-champ">${s.champ === me ? 'You won the match! 🏆' : `${esc(nameOf(s.champ, players))} won the match`}</div>` : matchLine(s) ? `<div class="tt-match">${matchLine(s)}</div>` : ''}
+      ${s.matchOver && s.bestOf > 1 && s.champ === me ? '' : `<h2>${s.solo ? 'Game over!' : s.winner === me ? 'You win! 🏆' : `You placed #${place || '?'}`}</h2>`}
       <p>${mine.score.toLocaleString()} points · ${mine.lines} lines</p>
-      ${s.phase !== 'over' ? '<p class="muted">Watch the TV to see who wins.</p>' : isVip ? '<div class="tt-actions"><button class="btn btn-primary btn-big" id="tt-again">Play again</button></div>' : '<p class="muted">The VIP or the TV can start another round.</p>'}</div>`;
+      ${s.bestOf > 1 && !s.solo ? `<p class="tt-wins" style="font-size:1.3rem">Your wins <span style="letter-spacing:.15em">${dots(s, me)}</span></p>` : ''}
+      ${s.phase !== 'over' ? '<p class="muted">Watch the TV to see who wins.</p>' : isVip ? `<div class="tt-actions"><button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button></div>` : `<p class="muted">The VIP or the TV can start the ${s.matchOver || s.solo ? 'next game' : 'next battle'}.</p>`}</div>`;
     el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
     return;
   }

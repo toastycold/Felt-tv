@@ -8,13 +8,14 @@ const GARBAGE = [0, 0, 1, 2, 4]; // lines cleared at once -> junk rows sent to e
 export default class TetrisEngine extends BaseGameEngine {
   onInit() {
     this.state = {
-      phase: 'lobby',   // lobby | countdown | play | over
+      phase: 'lobby',   // lobby | choose | countdown | play | over
       startAt: 0, round: 0,
       boards: {},       // id -> { cells: 200-char string, score, lines, level }
       junk: {},         // id -> total junk rows landed on them so far (phones apply the difference)
       incoming: {},     // id -> [{ rows, from }] junk waiting on you: your next piece either clears lines to block it, or it lands
       dead: [], places: {}, winner: '', solo: false, log: [],
       fx: null,         // last line clear { id, n, k } so the TV can flash that board
+      bestOf: 1, wins: {}, battle: 0, matchOver: false, champ: '',  // a match of 1, 3 or 5 battles
     };
   }
 
@@ -22,6 +23,7 @@ export default class TetrisEngine extends BaseGameEngine {
     const s = this.state;
     const ids = this.players.map((p) => p.id);
     s.round += 1;
+    s.battle += 1;
     s.boards = Object.fromEntries(ids.map((id) => [id, { cells: '.'.repeat(W * H), score: 0, lines: 0, level: 1 }]));
     s.junk = Object.fromEntries(ids.map((id) => [id, 0]));
     s.incoming = {};
@@ -30,7 +32,18 @@ export default class TetrisEngine extends BaseGameEngine {
     this.timer = setTimeout(() => { if (s.phase === 'countdown') { s.phase = 'play'; this.sync(); } }, 3500);
   }
 
-  onGameStart() { super.onGameStart(); this.start(); this.sync(); }
+  onGameStart() { super.onGameStart(); this.newMatch(); this.sync(); }
+
+  /** Before the first battle: the TV (or VIP) picks single battle, best of 3 or best of 5. Solo skips it. */
+  newMatch() {
+    const s = this.state;
+    Object.assign(s, { wins: {}, battle: 0, matchOver: false, champ: '', winner: '', places: {}, dead: [], boards: {}, log: [] });
+    if (this.players.length <= 1) { s.bestOf = 1; this.start(); return; }
+    clearTimeout(this.timer);
+    s.phase = 'choose';
+  }
+
+  need() { return Math.floor(this.state.bestOf / 2) + 1; }
 
   onPlayerLeave(id) {
     const s = this.state;
@@ -47,7 +60,11 @@ export default class TetrisEngine extends BaseGameEngine {
     if (s.solo ? left.length === 0 : left.length <= 1) {
       s.phase = 'over';
       if (s.solo) s.winner = id;
-      else { s.winner = left[0] || id; s.places[s.winner] = 1; }
+      else {
+        s.winner = left[0] || id; s.places[s.winner] = 1;
+        s.wins[s.winner] = (s.wins[s.winner] || 0) + 1;
+        if (s.wins[s.winner] >= this.need()) { s.matchOver = true; s.champ = s.winner; }
+      }
     }
   }
 
@@ -69,7 +86,7 @@ export default class TetrisEngine extends BaseGameEngine {
         const name = (id) => this.players.find((x) => x.id === id)?.name || 'someone';
         // Junk waiting on you gets one piece of warning. If this piece cleared lines, that knocks
         // junk out first; whatever junk is still left lands now.
-        let power = n ? Math.max(1, GARBAGE[n]) : 0;
+        let power = GARBAGE[n];   // a single sends nothing, so it blocks nothing either
         const waiting = (s.incoming[me] || []).reduce((t, j) => t + j.rows, 0);
         const cancelled = Math.min(power, waiting);
         power -= cancelled;
@@ -92,9 +109,16 @@ export default class TetrisEngine extends BaseGameEngine {
         if (p && typeof p.score === 'number') s.boards[me].score = Math.max(0, p.score | 0);
         this.knockOut(me);
         break;
-      case 'game:again':
-        if (s.phase !== 'over' || !(meta.isBoard || meta.isVip)) return;
+      case 'game:best-of': {
+        const n = [1, 3, 5].includes(p.n) ? p.n : 0;
+        if (s.phase !== 'choose' || !n || !(meta.isBoard || meta.isVip)) return;
+        s.bestOf = n;
         this.start();
+        break;
+      }
+      case 'game:again':      // next battle in the match, or a new match once it's decided
+        if (s.phase !== 'over' || !(meta.isBoard || meta.isVip)) return;
+        if (s.solo || !s.matchOver) this.start(); else this.newMatch();
         break;
       default:
         return;
