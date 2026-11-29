@@ -324,3 +324,24 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 
 .m-pull { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .1em; margin-bottom: -.1em; }
 .m-pull > span { display: inline-block; }
+
+/* ---------- TV game picker: cover flow (js/coverflow.js) ---------- */
+.cf { position: relative; height: clamp(300px, 50vh, 520px); perspective: 1400px; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.picker.grabbing .cf, .grabbing .cf { cursor: grabbing; }
+.cf-stage { position: absolute; inset: 0; transform-style: preserve-3d; }
+.cf-box {
+  position: absolute; left: 50%; top: 50%; width: clamp(200px, 22vw, 300px); padding: 0; border: 0; cursor: pointer;
+  background: var(--card, #f7f0dc); color: var(--ink, #22201b); border-radius: 12px; overflow: hidden; text-align: left;
+  box-shadow: 0 6px 0 var(--card-edge, #d9cba3), 0 18px 30px rgba(0,0,0,.35); will-change: transform; scale: var(--cf-pop, 1);
+  -webkit-box-reflect: below 6px linear-gradient(transparent 70%, rgba(255,255,255,.18));
+}
+.cf-box img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; pointer-events: none; background: rgba(0,0,0,.2); }
+.cf-box b { display: block; padding: .6rem .8rem .75rem; font: 800 1.1rem/1.1 var(--display, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-box.on { box-shadow: 0 6px 0 var(--card-edge, #d9cba3), 0 0 0 4px var(--gold), 0 24px 44px rgba(0,0,0,.45); }
+.cf-foot { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 1rem; }
+.cf-facts { flex: 1 1 320px; }
+.cf-name { margin: 0; font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.05; overflow: hidden; }
+.cf-name span { display: inline-block; }
+.cf-meta { margin: .3rem 0 0; color: var(--gold); font-weight: 700; }
+.cf-blurb { margin: .3rem 0 0; max-width: 62ch; opacity: .85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .cf-box { -webkit-box-reflect: none; } }

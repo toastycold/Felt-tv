@@ -74,16 +74,12 @@ async function showPicker() {
     <div class="picker">
       <h1>What are we playing?</h1>
       <p class="lede" style="margin-left:0">This screen becomes the game board. Players join on their phones.</p>
-      <div class="shelf" style="margin-top:1.5rem">
-        ${games.map((g) => `
-          <a class="box" href="host.html?game=${encodeURIComponent(g.id)}">
-            <div class="box-lid"><img src="${g.coverUrl}" alt=""></div>
-            <div class="box-label"><h3>${escapeHtml(g.name)}</h3>
-            <p class="box-facts"><span>${g.players.min}–${g.players.max} players</span><span>${g.averageDurationMinutes} min</span></p></div>
-          </a>`).join('')}
-      </div>
+      <div id="flow"></div>
     </div>`;
-  motionReady.then(() => motion?.shelf($('.picker .shelf')));
+  let last = 0;
+  try { last = Math.max(0, games.findIndex((g) => g.id === localStorage.getItem('felt-picker-game'))); } catch { /* private mode */ }
+  const { coverFlow } = await import('./coverflow.js');
+  coverFlow($('#flow'), games, { start: last, onChoose: (g) => { location.href = `host.html?game=${encodeURIComponent(g.id)}`; } });
 }
 
 async function createRoom(gameId, hostUid) {
