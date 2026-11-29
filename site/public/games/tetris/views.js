@@ -107,7 +107,7 @@ function burst(wrap, canvas, rows, colors, n) {
     ctx.clearRect(0, 0, fx.width, fx.height);
     // a bright beam sweeps across the cleared rows first
     if (t < 220) {
-      const k = t / 220;
+      const k = Math.min(1, Math.max(0, t / 220));
       rows.forEach((row) => {
         const g = ctx.createLinearGradient(0, 0, fx.width, 0);
         g.addColorStop(Math.max(0, k - 0.25), 'rgba(255,255,255,0)');

@@ -693,7 +693,7 @@ if (!reduced && typeof document !== 'undefined') {
   document.addEventListener('pointerdown', (e) => {
     const el = e.target.closest?.(PRESSABLE);
     if (!el || el.disabled) return;
-    animate(el, { '--press': 0.92, duration: 110, ease: 'outQuad' });
+    animate(el, { '--press': [parseFloat(getComputedStyle(el).getPropertyValue('--press')) || 1, 0.92], duration: 110, ease: 'outQuad' });
     if (el.matches('.choice-btn, .btn-primary, .ttt-cell, .bs-cell, .sk-card, .cn-card, .who-grid button')) buzz(8);
     const up = () => {
       animate(el, { '--press': 1, ease: bouncy(0.6, 500) });
