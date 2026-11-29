@@ -238,7 +238,11 @@ window.__ttGame = () => game; // handy for testing
 let game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
 let phoneKey = '';
 
-function stopGame() { cancelAnimationFrame(raf); raf = 0; game = null; }
+// Held-button repeat timers. Cleared whenever a game stops, so a button held at game over can't
+// keep pushing pieces sideways in the next game.
+const holds = new Set();
+function releaseAll() { holds.forEach((t) => clearTimeout(t)); holds.clear(); }
+function stopGame() { cancelAnimationFrame(raf); raf = 0; game = null; releaseAll(); }
 
 export function renderPlayer(el, { state: s, me, players, sendAction, setLive }) {
   styles();
@@ -295,13 +299,17 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
     lastDrop = performance.now();
     loop(el);
   }
-  // Junk rows sent by other players.
+  // Junk on its way: a warning, so you can clear lines to block it.
+  const warn = (s.incoming?.[me] || []).reduce((t, j) => t + j.rows, 0);
+  const jEl = el.querySelector('#tt-junk');
+  if (jEl && !jEl.dataset.flash) jEl.textContent = warn ? `⚠ ${warn} junk coming! Clear lines to block it` : '';
+  // Junk rows that landed.
   const owed = (s.junk?.[me] || 0) - applied;
   if (owed > 0 && game) {
     applied += owed;
     game.addJunk(owed);
     const j = el.querySelector('#tt-junk');
-    if (j) { j.textContent = `+${owed} junk!`; setTimeout(() => { j.textContent = ''; }, 1500); }
+    if (j) { j.textContent = `+${owed} junk!`; j.dataset.flash = '1'; setTimeout(() => { j.textContent = ''; delete j.dataset.flash; }, 1500); }
     dirty = true;
   }
 }
@@ -395,14 +403,17 @@ function wirePad(el) {
   el.querySelectorAll('[data-k]').forEach((b) => {
     const k = b.dataset.k;
     let hold = null;
+    const end = () => { clearTimeout(hold); holds.delete(hold); hold = null; };
     const start = (e) => {
       e.preventDefault();
+      end();
+      try { b.setPointerCapture(e.pointerId); } catch { /* fine */ }
       act(k);
       if (k === 'left' || k === 'right' || k === 'down') {
-        hold = setTimeout(function rep() { act(k); hold = setTimeout(rep, k === 'down' ? 45 : 80); }, 220);
+        const rep = () => { if (!b.isConnected) return end(); act(k); holds.delete(hold); hold = setTimeout(rep, k === 'down' ? 45 : 80); holds.add(hold); };
+        hold = setTimeout(rep, 220); holds.add(hold);
       }
     };
-    const end = () => { clearTimeout(hold); hold = null; };
     b.addEventListener('pointerdown', start);
     b.addEventListener('pointerup', end);
     b.addEventListener('pointerleave', end);
@@ -410,6 +421,10 @@ function wirePad(el) {
   });
   if (!window.__ttKeys) {
     window.__ttKeys = true;
+    // Any finger lifted anywhere, or the app going to the background, stops all held buttons.
+    addEventListener('pointerup', releaseAll, true);
+    addEventListener('pointercancel', releaseAll, true);
+    document.addEventListener('visibilitychange', releaseAll);
     window.addEventListener('keydown', (e) => {
       const k = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rotate', ArrowDown: 'down', ' ': 'drop', c: 'hold', C: 'hold', Shift: 'hold' }[e.key];
       if (k && game) { e.preventDefault(); act(k); }

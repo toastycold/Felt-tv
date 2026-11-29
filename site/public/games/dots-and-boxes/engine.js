@@ -4,7 +4,8 @@ import { BaseGameEngine } from '../../js/engine-base.js';
 import { shuffle } from '../../js/ui.js';
 
 export const COLORS = ['#e0574e', '#4a8ad6', '#f2c230', '#5bc26a', '#a35bd6', '#f0923a'];
-const sizeFor = (n) => (n <= 2 ? 5 : n <= 4 ? 6 : 7);
+// Boxes across: more players get a bigger board so the game doesn't end too fast.
+const sizeFor = (n) => (n <= 2 ? 5 : n === 3 ? 6 : n === 4 ? 7 : n <= 6 ? 8 : 9);
 
 export default class DotsEngine extends BaseGameEngine {
   onInit() {

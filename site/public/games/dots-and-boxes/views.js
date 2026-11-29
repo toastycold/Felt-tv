@@ -7,7 +7,7 @@ const GAP = 60, M = 16;
 function styles() {
   injectStyles('dots', `
     .db { text-align: center; }
-    .db svg { display: block; margin: .4rem auto; width: min(100%, 62vh); height: auto; touch-action: manipulation; }
+    .db svg { display: block; margin: .4rem auto; width: min(100%, 74vh); height: auto; touch-action: manipulation; }
     .db-phone svg { width: 100%; }
     .db-edge-hit { stroke: transparent; stroke-width: 36; stroke-linecap: round; cursor: pointer; }
     @media (hover: hover) { .db-edge-hit:hover + .db-edge-ghost { stroke: rgba(242,194,48,.9); } }
@@ -96,7 +96,7 @@ export function renderPlayer(el, { state: s, me, players, sendAction }) {
   const mySeat = s.seats.indexOf(me);
   const myTurn = s.phase === 'play' && s.seats[s.turn] === me;
   const isVip = players[0]?.id === me;
-  const big = s.R >= 7;            // only the biggest boards need zooming
+  const big = s.R >= 8;            // only the biggest boards (5+ players) need zooming
   if (!big) zoom = 0;
   if (sent && (!myTurn || s[sent.split(':')[0]]?.[+sent.split(':')[1]] >= 0)) sent = '';
   const oldWrap = el.querySelector('.db-zoomwrap');
