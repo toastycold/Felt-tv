@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#1f4d3a"/>
+  <g transform="translate(400 330)">
+    <g transform="rotate(-18) translate(-190 -150)"><rect width="200" height="280" rx="16" fill="#fbf8ef" stroke="#fff" stroke-width="6"/><rect x="10" y="10" width="180" height="80" rx="8" fill="#22489c"/><text x="100" y="60" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="22" fill="#fff">BOARDWALK</text></g>
+    <g transform="rotate(-4) translate(-100 -160)"><rect width="200" height="280" rx="16" fill="#e9f3e1" stroke="#fff" stroke-width="6"/><text x="100" y="170" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="64" fill="#2c5a22">$5M</text></g>
+    <g transform="rotate(12) translate(-10 -150)"><rect width="200" height="280" rx="16" fill="#f3b3a8" stroke="#fff" stroke-width="6"/><text x="100" y="135" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="30" fill="#8b1e1e">JUST</text><text x="100" y="175" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="30" fill="#8b1e1e">SAY NO!</text></g>
+  </g>
+  <text x="400" y="95" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="72" fill="#f2c230" stroke="#7a1f1a" stroke-width="4">DEAL</text>
+</svg>

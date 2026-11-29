@@ -1,0 +1,14 @@
+{
+  "id": "monopoly-deal",
+  "name": "Monopoly Deal",
+  "version": "1.0.0",
+  "subtitle": "The fast card game of property, rent and dirty deals.",
+  "description": "Draw 2, then play up to 3 cards: bank money, lay down properties, charge rent, and steal with Sly Deal and Deal Breaker. Just Say No blocks anything. First to 3 full property sets of different colors wins. 2–5 players.",
+  "tags": ["Card game", "Party", "Classic"],
+  "players": { "min": 2, "max": 5, "recommended": 4 },
+  "averageDurationMinutes": 20,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.svg",
+  "cast": false,
+  "suggestions": []
+}
