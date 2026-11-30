@@ -61,11 +61,12 @@ export class Tetris {
   move(dx) { if (!this.over && this.fits(this.piece.blocks, this.piece.x + dx, this.piece.y)) { this.piece.x += dx; return true; } return false; }
 
   rotate() {
-    if (this.over) return;
+    if (this.over) return false;
     const r = rotate(this.piece.blocks, this.piece.kind);
     for (const kick of [0, -1, 1, -2, 2]) {
-      if (this.fits(r, this.piece.x + kick, this.piece.y)) { this.piece.blocks = r; this.piece.x += kick; return; }
+      if (this.fits(r, this.piece.x + kick, this.piece.y)) { this.piece.blocks = r; this.piece.x += kick; return true; }
     }
+    return false;
   }
 
   /** Move down one row; lock if it can't. Returns false when it locked. */

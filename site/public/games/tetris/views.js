@@ -2,6 +2,7 @@
 import { esc, nameOf, injectStyles } from '../../js/ui.js';
 import { Tetris, paint, bevel, W, H, COLORS, PREVIEW } from './game.js';
 import { spriteHtml } from '../../js/people.js';
+import { sfx, loadSounds, isMuted, setMuted } from './sound.js';
 
 function styles() {
   injectStyles('tetris', `
@@ -40,6 +41,7 @@ function styles() {
     .tt-phone #tt-me { height: min(56vh, 30rem); width: auto; aspect-ratio: 1 / 2; border-radius: 8px; }
     .tt-phone .tt-side { display: flex; flex-direction: column; gap: .4rem; align-items: center; font: 700 .8rem var(--body); }
     .tt-phone #tt-next { width: 3.6rem; height: 3.6rem; border-radius: 8px; }
+    .tt-mute { background: none; border: 0; font-size: 1.3rem; padding: 0 .2rem; cursor: pointer; }
     .tt-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: .45rem; margin-top: .6rem; }
     .tt-pad button { font: 800 1.6rem/1 var(--display); padding: .9rem 0; border-radius: 14px; border: 0; background: var(--card); color: var(--ink);
       box-shadow: 0 4px 0 var(--card-edge, #cdbf98); touch-action: none; }
@@ -278,9 +280,27 @@ function countdownOverlay(s) {
 }
 
 // ---------------- Phone ----------------
+/** 3, 2, 1 ticks on the phone, then GO. */
+let countdownRound = -1;
+function countdownTicks(s) {
+  if (countdownRound === s.round) return;
+  countdownRound = s.round;
+  loadSounds();
+  let last = 0;
+  const tick = () => {
+    if (countdownRound !== s.round) return;
+    const left = Math.ceil((s.startAt - Date.now()) / 1000);
+    if (left <= 0) { sfx('go'); return; }
+    const n = Math.min(3, left);
+    if (n !== last) { last = n; sfx('tick'); }
+    setTimeout(tick, 100);
+  };
+  tick();
+}
+
 let flashes = [];
 window.__ttGame = () => game; // handy for testing
-let clearedNow = 0, game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
+let justDropped = false, lastWarn = 0, soundKey = '', clearedNow = 0, game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
 let phoneKey = '';
 
 // Held-button repeat timers. Cleared whenever a game stops, so a button held at game over can't
@@ -319,6 +339,8 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
       ${s.bestOf > 1 && !s.solo ? `<p class="tt-wins" style="font-size:1.3rem">Your wins <span style="letter-spacing:.15em">${dots(s, me)}</span></p>` : ''}
       ${s.phase !== 'over' ? '<p class="muted">Watch the TV to see who wins.</p>' : isVip ? `<div class="tt-actions"><button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button></div>` : `<p class="muted">The VIP or the TV can start the ${s.matchOver || s.solo ? 'next game' : 'next battle'}.</p>`}</div>`;
     el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
+    // Winning sounds: you won this game, or the whole match.
+    if (s.phase === 'over' && !s.solo && (s.winner === me || s.champ === me) && soundKey !== key) { soundKey = key; sfx('win'); }
     return;
   }
 
@@ -328,7 +350,7 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
     phoneKey = key;
     stopGame();
     el.innerHTML = `<div class="tt tt-phone">
-      <div class="tt-top"><span id="tt-score">0</span><span class="tt-junk" id="tt-junk"></span><span id="tt-lines">Lines 0</span></div>
+      <div class="tt-top"><span id="tt-score">0</span><span class="tt-junk" id="tt-junk"></span><span id="tt-lines">Lines 0</span><button class="tt-mute" id="tt-mute" aria-label="Sound on or off">${isMuted() ? '🔇' : '🔊'}</button></div>
       <div class="tt-play"><div class="tt-wrap" id="tt-wrap"><canvas id="tt-me" width="${W * 24}" height="${H * 24}"></canvas></div>
         <div class="tt-side">Hold<canvas id="tt-hold" width="96" height="96"></canvas>Next<canvas id="tt-next" width="96" height="96"></canvas><span id="tt-level">Level 1</span></div></div>
       <div class="tt-pad">
@@ -337,24 +359,33 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
         <button class="hold" data-k="hold">Hold</button><button class="wide" data-k="drop">Drop ⤓</button>
       </div></div>`;
     wirePad(el);
+    loadSounds();
+    const mute = el.querySelector('#tt-mute');
+    mute.onclick = () => { setMuted(!isMuted()); mute.textContent = isMuted() ? '🔇' : '🔊'; };
   }
 
-  if (s.phase === 'countdown') return;
+  if (s.phase === 'countdown') { countdownTicks(s); return; }
 
   if (!game || gameRound !== s.round) {
     gameRound = s.round;
     applied = s.junk?.[me] || 0;
     game = new Tetris({
       // Every landed piece is reported, cleared lines or not: that's when waiting junk is decided.
-      onLock: () => { dirty = true; snap(true); send?.('game:placed', { lines: clearedNow }); clearedNow = 0; },
-      onClear: (n, rows, colors) => { clearedNow = n; flashes.push({ rows, n, t: performance.now() }); celebrate(el.querySelector('#tt-wrap'), el.querySelector('#tt-me'), n, rows, colors); },
-      onTopOut: () => { snap(true); send?.('game:topout', { score: game?.score || 0 }); },
+      onLock: () => { if (!justDropped && !clearedNow) sfx('lock'); justDropped = false; dirty = true; snap(true); send?.('game:placed', { lines: clearedNow }); clearedNow = 0; },
+      onClear: (n, rows, colors) => {
+        clearedNow = n;
+        if (n >= 4) sfx('tetris'); else sfx('clear', { rate: [1, 1, 1.15, 1.3][n] });   // the chime climbs with more lines
+        flashes.push({ rows, n, t: performance.now() }); celebrate(el.querySelector('#tt-wrap'), el.querySelector('#tt-me'), n, rows, colors);
+      },
+      onTopOut: () => { sfx('out'); snap(true); send?.('game:topout', { score: game?.score || 0 }); },
     });
     lastDrop = performance.now();
     loop(el);
   }
   // Junk on its way: a warning, so you can clear lines to block it.
   const warn = (s.incoming?.[me] || []).reduce((t, j) => t + j.rows, 0);
+  if (warn > lastWarn) sfx('warn');
+  lastWarn = warn;
   const jEl = el.querySelector('#tt-junk');
   if (jEl && !jEl.dataset.flash) jEl.textContent = warn ? `⚠ ${warn} junk coming! Clear a line with this piece to block it` : '';
   // Junk rows that landed.
@@ -362,6 +393,7 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
   if (owed > 0 && game) {
     applied += owed;
     game.addJunk(owed);
+    sfx('junk');
     const j = el.querySelector('#tt-junk');
     if (j) { j.textContent = `+${owed} junk!`; j.dataset.flash = '1'; setTimeout(() => { j.textContent = ''; delete j.dataset.flash; }, 1500); }
     dirty = true;
@@ -444,12 +476,12 @@ function preview(n, kind) {
 
 function act(k) {
   if (!game || game.over) return;
-  if (k === 'left') game.move(-1);
-  else if (k === 'right') game.move(1);
-  else if (k === 'rotate') game.rotate();
-  else if (k === 'hold') { if (game.hold()) lastDrop = performance.now(); }
+  if (k === 'left') { if (game.move(-1)) sfx('move'); }
+  else if (k === 'right') { if (game.move(1)) sfx('move'); }
+  else if (k === 'rotate') { if (game.rotate()) sfx('rotate'); }
+  else if (k === 'hold') { if (game.hold()) { lastDrop = performance.now(); sfx('hold'); } }
   else if (k === 'down') { if (game.step()) game.score += 1; lastDrop = performance.now(); }
-  else if (k === 'drop') { game.hardDrop(); lastDrop = performance.now(); }
+  else if (k === 'drop') { justDropped = true; sfx('drop'); game.hardDrop(); lastDrop = performance.now(); }
   dirty = true;
 }
 
