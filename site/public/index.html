@@ -17,6 +17,18 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Felt">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>
+    // TV or phone? The Felt TV app adds "FeltTV" to its browser name; TV browsers (LG webOS,
+    // Samsung Tizen, Fire TV, Google TV, Sony) name themselves too. ?tv=1 forces TV mode on this
+    // screen and remembers it (?tv=0 turns it back off).
+    (function () {
+      var q = new URLSearchParams(location.search).get('tv');
+      try { if (q === '1') localStorage.setItem('felt-tv', '1'); if (q === '0') localStorage.removeItem('felt-tv'); } catch (e) {}
+      var tv = /FeltTV|SmartTV|SMART-TV|Web0S|webOS|NetCast|Tizen|\bAFT[A-Z]|Android TV|GoogleTV|BRAVIA|CrKey|HbbTV|; TV\b/i.test(navigator.userAgent);
+      try { tv = tv || localStorage.getItem('felt-tv') === '1'; } catch (e) {}
+      if (tv) document.documentElement.classList.add('is-tv');
+    })();
+  </script>
   <script>document.documentElement.classList.add('m-intro'); setTimeout(() => document.documentElement.classList.remove('m-intro'), 1500);</script>
   <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </head>
@@ -45,8 +57,12 @@
       </form>
     </section>
 
-    <section>
+    <section class="shelf-sec">
       <div class="shelf-head">
+        <div class="tv-head">
+          <h1>What are we playing?</h1>
+          <p class="sub">Pick a game and this screen hosts it. Everyone joins on their phone.</p>
+        </div>
         <h2>On the shelf</h2>
         <div class="filters">
           <input id="search" class="search" type="search" placeholder="Search games" aria-label="Search games">
@@ -85,7 +101,9 @@
       .catch(() => document.documentElement.classList.remove('m-intro'));
 
     // Game shelf
+    const isTV = document.documentElement.classList.contains('is-tv');
     const games = await loadCatalog();
+    let first = true;
     let count = null;
     const counts = [2, 3, 4, 5, 6, 8];
 
@@ -105,19 +123,38 @@
         let start = 0;
         try { start = Math.max(0, list.findIndex((g) => g.id === localStorage.getItem('felt-picker-game'))); } catch { /* private mode */ }
         coverFlow(flowEl, list, {
-          start, autoFocus: false,
-          keysWhen: () => flowEl.contains(document.activeElement),
+          start,
+          // On a TV the remote starts on the games; elsewhere nothing grabs the keys.
+          autoFocus: isTV && first,
+          keysWhen: () => (isTV ? !document.activeElement?.closest('.filters') : flowEl.contains(document.activeElement)),
           onChoose: (g) => { location.href = `host.html?game=${encodeURIComponent(g.id)}`; },
-          extra: (g) => ({ href: `suggest.html?game=${encodeURIComponent(g.id)}`, text: 'Suggest ideas' }),
+          extra: isTV ? undefined : (g) => ({ href: `suggest.html?game=${encodeURIComponent(g.id)}`, text: 'Suggest ideas' }),
         });
+        first = false;
       });
     }
 
     document.querySelector('#search').oninput = render;
     document.querySelector('#counts').onclick = (e) => {
       const n = Number(e.target.dataset.n);
-      if (n) { count = count === n ? null : n; render(); }
+      if (n) { count = count === n ? null : n; render(); if (isTV) document.querySelector(`#counts [data-n="${n}"]`)?.focus(); }
     };
+
+    // TV remote: Up from the games goes to the search box and player counts, Left/Right move
+    // along that row, Down goes back to the games.
+    if (isTV) addEventListener('keydown', (e) => {
+      const row = [document.querySelector('#search'), ...document.querySelectorAll('#counts .token')];
+      const at = row.indexOf(document.activeElement);
+      const play = document.querySelector('.cf-play');
+      if (e.key === 'ArrowUp' && at === -1) { e.preventDefault(); (document.querySelector('#counts .token.active') || row[0]).focus(); }
+      else if (e.key === 'ArrowDown' && at !== -1) { e.preventDefault(); play?.focus({ preventScroll: true }); }
+      else if (at !== -1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const input = row[0];
+        if (at === 0 && (e.key === 'ArrowLeft' || input.selectionStart < input.value.length)) return;   // moving the cursor in the search box
+        e.preventDefault();
+        row[Math.max(0, Math.min(row.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1)))].focus();
+      }
+    });
     render();
   </script>
   <script>try { if (localStorage.getItem('tt-person') === 'Hayden') document.getElementById('admin-link').hidden = false; } catch {}</script>

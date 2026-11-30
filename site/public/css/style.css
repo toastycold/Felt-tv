@@ -360,3 +360,19 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 .cf-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .cf-extra { font-weight: 700; color: var(--cream, #f7f0dc); opacity: .85; }
 .flow-home { margin-top: 1rem; }
+
+/* ---------- The home page on a TV: no joining (the TV always hosts), just the game shelf ---------- */
+.tv-head { display: none; }
+html.is-tv .hero, html.is-tv .topbar nav, html.is-tv .chip-table, html.is-tv .shelf-sec .cf-extra { display: none !important; }
+html.is-tv .tv-head { display: block; }
+html.is-tv .shelf-sec .cf { height: clamp(260px, 44vh, 520px); }
+html.is-tv .shelf-sec .flow-home { margin-top: 0; }
+html.is-tv .shelf-sec .shelf-head { margin-bottom: .5rem; }
+html.is-tv .tv-head h1 { margin: 0; font-size: clamp(1.8rem, 4vh, 2.6rem); }
+html.is-tv .tv-head .sub { margin: .3rem 0 0; }
+html.is-tv .shelf-head h2 { display: none; }
+html.is-tv .filters .token:focus-visible, html.is-tv .search:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+/* The decorative chips are just decoration: no selecting, highlighting or long-press menus. */
+.chip-table, .poker-chip { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html.is-tv body, html.is-tv .page { padding-bottom: 0; margin-bottom: 0; }
+html.is-tv .page { min-height: 0; }

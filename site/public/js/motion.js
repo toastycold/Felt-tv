@@ -658,7 +658,7 @@ function coin() {
 function chips() {
   const hero = document.querySelector('.hero');
   // Phones are too narrow: the chips would sit on top of the title and the Join buttons.
-  if (!hero || lite || innerWidth < 700) return;
+  if (!hero || lite || innerWidth < 700 || document.documentElement.classList.contains('is-tv')) return;
   const wrap = document.createElement('div');
   wrap.className = 'chip-table';
   wrap.setAttribute('aria-hidden', 'true');
