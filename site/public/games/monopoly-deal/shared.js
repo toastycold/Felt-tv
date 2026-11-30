@@ -10,6 +10,7 @@ const split = (a, b) => `linear-gradient(90deg, ${fill(a)} 0 50%, ${fill(b)} 50%
 
 /** One card. size: '' (normal) | 'sm' (on the table) | 'xs' (tiny). */
 export function cardHtml(c, { attrs = '', cls = '' } = {}) {
+  attrs = `data-cid="${c.id}" ${attrs}`;   // lets the phone animate a card from where it was to where it is now
   const v = c.value ? `<span class="md-v">$${c.value}M</span>` : '';
   if (c.type === 'money') return `<div class="md-card money ${cls}" ${attrs}><span class="md-big">$${c.value}M</span>${v}</div>`;
   if (c.type === 'property' || c.type === 'wild') {
@@ -190,6 +191,16 @@ export function phoneStyles() {
     .md-fan .md-card.fan { width: 5.2rem; flex: none; margin-left: calc(-1 * clamp(0rem, (var(--n) * 5.4rem - 22.5rem) / max(var(--n) - 1, 1), 3.9rem)); touch-action: none; }
     .md-fan .md-card.fan:first-child { margin-left: 0; }
     .md-fan .md-card.fan.sel { transform: translateY(-14px); z-index: 2; }
+    .md-bankslot.ready, .md-propzone.ready { box-shadow: 0 0 0 3px var(--gold); cursor: pointer; }
+    .md-bankslot.ready::after { content: 'Tap to bank'; position: absolute; top: -1.1rem; left: 0; right: 0; text-align: center; font: 800 .65rem var(--display); color: var(--gold); }
+    .md-set.tap { cursor: pointer; box-shadow: 0 0 0 3px #8be38b; }
+    .md-set.hot, .fling-hot.md-set { box-shadow: 0 0 0 4px var(--gold); background: rgba(242,194,48,.25); }
+    .fling-target.md-set { box-shadow: 0 0 0 2px rgba(242,194,48,.6); }
+    .md-opp2.tap { cursor: pointer; box-shadow: 0 0 0 3px #8be38b; }
+    [data-playsel] { cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.3), 0 0 0 3px var(--gold); animation: md-breathe 1.6s ease-in-out infinite; }
+    @keyframes md-breathe { 50% { box-shadow: 0 3px 0 rgba(0,0,0,.3), 0 0 0 5px var(--gold), 0 0 18px rgba(242,194,48,.7); } }
+    @media (prefers-reduced-motion: reduce) { [data-playsel] { animation: none; } }
+    .md-hint { max-width: 14rem; }
     .md-log2 { list-style: none; padding: 0; margin: 0; text-align: center; font-size: .78rem; opacity: .8; }
   `);
 }

@@ -40,6 +40,8 @@ function makeThrowable(el, rule, root) {
   Draggable.create(el, {
     type: 'x,y',
     inertia: true,
+    // Land quickly: a throw settles within about a third of a second, not a long glide.
+    minDuration: 0.08, maxDuration: 0.3, overshootTolerance: 0,
     dragClickables: true,          // our cards are <button>s
     minimumMovement: 8,            // smaller than this is a tap, and the tap works like it always did
     allowContextMenu: true,
@@ -140,15 +142,19 @@ const RULES = [
 
   // Splendor: flick a gem up into your gems to pick it. (Market cards stay tap-only: the market
   // is what you swipe on to scroll your phone, and dragging would get in the way of that.)
-  // Monopoly Deal: drag a card from your hand onto your bank (money and actions) or onto your
-  // properties (play it). The drop does what pressing Bank or Play would.
+  // Monopoly Deal: drag a card from your hand onto your bank (money and actions), onto one of
+  // your sets (a wild takes that set's color; rent charges for it; a house builds on it), or
+  // anywhere on your properties to play it. A drop does exactly what tapping there would.
   { item: '.md-fan [data-hand]', when: (root) => !!root.querySelector('#md-propzone.live'),
-    targets: (root, el) => [el.classList.contains('prop') ? null : root.querySelector('#md-bankslot'), root.querySelector('#md-propzone')],
-    radius: 60,
+    targets: (root, el) => [el.classList.contains('prop') ? null : root.querySelector('#md-bankslot'),
+      ...root.querySelectorAll('#md-propzone [data-myset]'), root.querySelector('#md-propzone')],
+    radius: 50,
     drop: (el, t, root) => {
       const h = root.querySelector(`[data-hand="${el.dataset.hand}"]`);
       if (h) { h.dataset.keep = '1'; h.click(); }
-      tap(root, t.id === 'md-bankslot' ? '#md-bank' : '#md-play');
+      if (t.id === 'md-bankslot') return tap(root, '#md-bankslot');
+      if (t.dataset.myset) return tap(root, `[data-myset="${t.dataset.myset}"]`);
+      if (root.querySelector('[data-playsel]')) tap(root, '[data-playsel]'); else tap(root, '#md-propzone');
     } },
 
   { item: '.sp-picker [data-pick]:not(:disabled)',
