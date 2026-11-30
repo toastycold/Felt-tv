@@ -8,7 +8,7 @@
   "players": { "min": 2, "max": 5, "recommended": 4 },
   "averageDurationMinutes": 20,
   "difficultyToLearn": "Easy",
-  "cover": "cover.svg",
+  "cover": "cover.webp",
   "cast": false,
   "suggestions": []
 }

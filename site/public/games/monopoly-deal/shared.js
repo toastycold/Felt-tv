@@ -3,6 +3,7 @@ import { injectStyles, esc } from '../../js/ui.js';
 import { COLORS, ACTIONS, setSize } from './cards.js';
 import { rentOf, isComplete, bankTotal } from './engine.js';
 
+const art = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
 const fill = (c) => COLORS[c]?.fill || '#999';
 const RAINBOW = 'linear-gradient(90deg,#8a5a3b,#9fd4f0,#d9529c,#f08a24,#d8342c,#f3d23a,#2f9a4e,#22489c,#2b2b2b)';
 const split = (a, b) => `linear-gradient(90deg, ${fill(a)} 0 50%, ${fill(b)} 50% 100%)`;
@@ -26,7 +27,7 @@ export function cardHtml(c, { attrs = '', cls = '' } = {}) {
       <small>${c.colors === 'any' ? 'Any color, one player' : `${COLORS[c.colors[0]].name} or ${COLORS[c.colors[1]].name}, everyone`}</small>${v}</div>`;
   }
   const a = ACTIONS[c.action];
-  return `<div class="md-card action ${c.action} ${cls}" ${attrs}><span class="md-act">${esc(a.name)}</span><small>${esc(a.text)}</small>${v}</div>`;
+  return `<div class="md-card action ${c.action} ${cls}" ${attrs}><img class="md-ic" src="${art(c.action)}" alt="" draggable="false"><span class="md-act">${esc(a.name)}</span><small>${esc(a.text)}</small>${v}</div>`;
 }
 
 /** A player's table: bank total and property sets. `tap(card, set)` returns extra attributes for tappable cards. */
@@ -63,6 +64,8 @@ export function dealStyles() {
     .md-card.rent .md-disc span { background: #fff; border-radius: 6px; padding: 0 .25rem; font: 800 .7rem var(--display); }
     .md-card small { font: 600 .55rem/1.2 var(--body); padding: .2rem .3rem 0; }
     .md-card.action { background: linear-gradient(#fff8e6, #f0dfb4); }
+    .md-card .md-ic { width: 62%; height: auto; max-height: 42%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); margin-bottom: .15rem; pointer-events: none; }
+    .md-card.sm .md-ic { width: 78%; max-height: 55%; }
     .md-card.action .md-act { font: 800 .82rem/1.05 var(--display); color: #8b1e1e; padding: 0 .2rem; }
     .md-card.justsayno { background: linear-gradient(#ffe7e3, #f3b3a8); }
     .md-card.dealbreaker { background: linear-gradient(#efe4ff, #cdb7f0); }
@@ -92,16 +95,21 @@ export function dealStyles() {
     .md-tv .md-table:not(.compact) .md-set-cards .md-card.sm + .md-card.sm { margin-left: -2rem; }
     .md-tv .md-table:not(.compact) .md-card.sm .md-band { font-size: .55rem; }
 
+    /* The city skyline behind the TV and phones while Monopoly Deal is on */
+    body:has(.md-tv) { background: #7a2fd6 url(${art('bg-tv')}) center / cover fixed; }
+    body:has(.md-p2) { background: #7a2fd6 url(${art('bg-phone')}) center / cover fixed; }
+    .md-pl, .md-opp2, .md-bankslot, .md-propzone { backdrop-filter: blur(2px); }
+    .md-pl { background: rgba(40, 14, 80, .55); }
     /* TV */
     .md-tv { display: grid; grid-template-columns: 1fr 230px; gap: 1rem; }
     .md-players { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: .6rem; align-content: start; }
-    .md-pl { background: var(--felt-deep); border-radius: 12px; padding: .5rem .7rem; border: 3px solid transparent; }
+    .md-pl { background: rgba(40, 14, 80, .55); border-radius: 12px; padding: .5rem .7rem; border: 3px solid transparent; }
     .md-pl.now { border-color: var(--gold); }
     .md-pl h4 { margin: 0 0 .35rem; display: flex; justify-content: space-between; gap: .5rem; font: 800 1.05rem var(--display); align-items: center; }
     .md-side { display: grid; gap: .6rem; align-content: start; }
     .md-piles { display: flex; gap: .6rem; justify-content: center; }
-    .md-deck { width: 6.2rem; aspect-ratio: 5/7; border-radius: 9px; background: repeating-linear-gradient(45deg, #b8302a 0 10px, #c9443c 10px 20px); border: 3px solid #fff;
-      display: grid; place-items: center; color: #fff; font: 800 1rem var(--display); text-shadow: 0 1px 3px #000; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+    .md-deck { width: 6.2rem; aspect-ratio: 5/7; border-radius: 9px; background: #0d6b2c url(${art('back')}) center / cover; border: 3px solid #fff;
+      display: grid; place-items: end center; padding-bottom: .35rem; color: #fff; font: 800 1rem var(--display); text-shadow: 0 1px 3px #000; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
     .md-log { list-style: none; padding: 0; margin: 0; font-size: .85rem; }
     .md-log li:not(:first-child) { opacity: .7; font-size: .78rem; }
     .md-banner { background: var(--gold); color: var(--ink); border-radius: 12px; padding: .45rem 1rem; font-weight: 700; margin-bottom: .6rem; text-align: center; }
@@ -143,6 +151,7 @@ export function phoneStyles() {
     .md-coin { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #f3d23a; color: #222; font: 800 .62rem var(--display); border: 2px solid #222; flex: none; }
     .md-mid { display: grid; grid-template-columns: 3.3rem minmax(0, 1fr) 4.9rem; align-items: center; gap: .35rem; flex: 1; min-height: 15.5rem; }
     .md-deckcol { display: grid; gap: .4rem; justify-items: center; }
+    .md-deck { place-items: end center; padding-bottom: .3rem; font-size: .8rem; }
     .md-deck.sm { width: 3rem; font-size: .75rem; border-width: 2px; border-radius: 6px; }
     .md-deckcol .md-card.sm { width: 3rem; }
     .md-focus { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; }
