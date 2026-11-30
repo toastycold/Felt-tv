@@ -7,6 +7,11 @@ import { loadGsap } from './gsap-loader.js';
 import { escapeHtml } from './catalog.js';
 
 const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// TV browsers have weak graphics: there the row draws only the boxes near the middle, uses
+// half-size covers, and skips the reflections and the letter-by-letter name animation.
+const lite = typeof document !== 'undefined' && (document.documentElement.classList.contains('is-tv')
+  || /FeltTV|SmartTV|SMART-TV|Web0S|webOS|NetCast|Tizen|\bAFT[A-Z]|Android TV|GoogleTV|BRAVIA|CrKey|HbbTV|; TV\b/i.test(navigator.userAgent));
+const small = (url) => url.replace(/cover\.(webp|png|jpe?g)(\?.*)?$/, 'cover-sm.webp');
 let G = null; // GSAP, once it has loaded
 
 /**
@@ -19,10 +24,10 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
   const N = games.length;
   if (!N) { el.innerHTML = '<p class="empty">No games fit that. Try another player count.</p>'; return; }
   el.innerHTML = `
-    <div class="cf" role="listbox" aria-label="Games" tabindex="-1">
+    <div class="cf ${lite ? 'cf-lite' : ''}" role="listbox" aria-label="Games" tabindex="-1">
       <div class="cf-stage">${games.map((g, i) => `
         <button type="button" class="cf-box" data-i="${i}" role="option" tabindex="-1" aria-label="${escapeHtml(g.name)}">
-          <img src="${g.coverUrl}" alt="" draggable="false"><b>${escapeHtml(g.name)}</b>
+          <img src="${lite ? small(g.coverUrl) : g.coverUrl}" ${lite ? `data-full="${g.coverUrl}" onerror="if(this.dataset.full){this.src=this.dataset.full;this.dataset.full=''}"` : ''} alt="" decoding="async" draggable="false"><b>${escapeHtml(g.name)}</b>
         </button>`).join('')}
       </div>
     </div>
@@ -39,18 +44,27 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
   const measure = () => { w = boxes[0]?.offsetWidth || 260; };
   const clamp = (p) => Math.max(0, Math.min(N - 1, p));
 
+  const last = [];   // what each box was last given, so unchanged boxes aren't touched
+  const FAR = lite ? 4.5 : 8;
   function draw() {
     boxes.forEach((b, i) => {
       const d = i - S.pos, ad = Math.abs(d), sgn = Math.sign(d);
+      if (ad > FAR) {   // off to the side: take it out of the picture entirely
+        if (last[i] !== 'off') { b.style.display = 'none'; last[i] = 'off'; }
+        return;
+      }
+      if (last[i] === 'off') b.style.display = '';
       // The middle box sits flat and a little bigger; neighbours swing to 58° and stack closer together.
       const x = ad < 1 ? d * w * 0.75 : sgn * (w * 0.75 + (ad - 1) * w * 0.3);
       const rot = -Math.max(-1, Math.min(1, d)) * 58;
       const z = -Math.min(ad, 1) * 220 - ad * 14;
       const s = ad < 1 ? 1.12 - 0.12 * ad : 1;
-      b.style.transform = `translate(-50%, -50%) translateX(${x}px) translateZ(${z}px) rotateY(${rot}deg) scale(${s})`;
+      const t = `translate(-50%, -50%) translateX(${x.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${rot.toFixed(1)}deg) scale(${s.toFixed(3)})`;
+      if (last[i] === t) return;
+      last[i] = t;
+      b.style.transform = t;
       b.style.zIndex = String(100 - Math.round(ad * 2));
-      b.style.opacity = ad > 7 ? '0' : String(1 - Math.max(0, ad - 4) * 0.3);
-      b.style.visibility = ad > 8 ? 'hidden' : '';
+      b.style.opacity = lite ? '' : ad > 7 ? '0' : String(1 - Math.max(0, ad - 4) * 0.3);
     });
     facts();
   }
@@ -68,14 +82,14 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
     play.textContent = `Play ${g.name}`;
     const ex = el.querySelector('.cf-extra');
     if (ex && extra) { const { href, text } = extra(g); ex.href = href; ex.textContent = text; }
-    if (G && !reduced) G.gsap.from(name.children, { yPercent: 110, opacity: 0, rotation: 6, duration: 0.45, stagger: 0.05, ease: 'back.out(1.8)', overwrite: true });
+    if (G && !reduced && !lite) G.gsap.from(name.children, { yPercent: 110, opacity: 0, rotation: 6, duration: 0.45, stagger: 0.05, ease: 'back.out(1.8)', overwrite: true });
     try { localStorage.setItem('felt-picker-game', g.id); } catch { /* private mode */ }
   }
 
   function go(i) {
     const to = clamp(i);
     if (!G || reduced) { S.pos = to; draw(); return; }
-    G.gsap.to(S, { pos: to, duration: 0.55, ease: 'power3.out', onUpdate: draw, overwrite: true });
+    G.gsap.to(S, { pos: to, duration: lite ? 0.32 : 0.55, ease: 'power3.out', onUpdate: draw, overwrite: true });
   }
   const choose = () => {
     const g = games[Math.round(S.pos)];
@@ -110,7 +124,7 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
   G = await loadGsap();
   if (!G || !alive || !el.isConnected) return;
   // A little slide-in from the left so it's obvious the row moves.
-  if (!reduced && !el._cfSeen) { const to = S.pos; S.pos = Math.max(0, to - 3); draw(); G.gsap.to(S, { pos: to, duration: 1.1, ease: 'power3.out', onUpdate: draw }); }
+  if (!reduced && !lite && !el._cfSeen) { const to = S.pos; S.pos = Math.max(0, to - 3); draw(); G.gsap.to(S, { pos: to, duration: 1.1, ease: 'power3.out', onUpdate: draw }); }
   el._cfSeen = true;
 
   // Drag and throw: snap only where the throw comes to rest, to the nearest whole box.

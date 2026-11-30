@@ -14,7 +14,10 @@ export function scanForCode() {
     const box = document.createElement('div');
     box.className = 'qr-scan';
     box.innerHTML = `<video playsinline muted></video><div class="qr-frame"></div>
-      <p class="qr-tip">Point at the QR code on the TV</p><button class="btn btn-primary" type="button">Cancel</button>`;
+      <p class="qr-tip">Point at the QR code on the TV</p>
+      <div class="qr-zoom" hidden><button type="button" class="qr-z" data-z="-1" aria-label="Zoom out">−</button>
+        <input type="range" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button type="button" class="qr-z" data-z="1" aria-label="Zoom in">+</button><span class="qr-zv">1×</span></div>
+      <button class="btn btn-primary qr-cancel" type="button">Cancel</button>`;
     document.body.appendChild(box);
     const video = box.querySelector('video');
     let stream = null, done = false, raf = 0;
@@ -26,7 +29,7 @@ export function scanForCode() {
       box.remove();
       resolve(code);
     };
-    box.querySelector('button').onclick = () => finish('');
+    box.querySelector('.qr-cancel').onclick = () => finish('');
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
     } catch {
@@ -35,21 +38,52 @@ export function scanForCode() {
     }
     video.srcObject = stream;
     await video.play().catch(() => {});
+
+    // Zoom: the camera's own zoom when it has one (sharper), otherwise a digital zoom on the
+    // picture. The reader then looks only at the zoomed-in middle, so small or far codes read.
+    const track = stream.getVideoTracks()[0];
+    const caps = track?.getCapabilities?.() || {};
+    const lens = caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null;
+    const zoomBox = box.querySelector('.qr-zoom'), range = zoomBox.querySelector('input'), label = zoomBox.querySelector('.qr-zv');
+    let digital = 1;
+    if (lens) { range.min = lens.min; range.max = Math.min(lens.max, 10); range.step = lens.step || 0.1; range.value = track.getSettings?.().zoom || lens.min; }
+    const setZoom = (z) => {
+      z = Math.max(Number(range.min), Math.min(Number(range.max), z));
+      range.value = z; label.textContent = `${Math.round(z * 10) / 10}×`;
+      if (lens) track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {});
+      else { digital = z; video.style.transform = `scale(${z})`; }
+    };
+    range.oninput = () => setZoom(Number(range.value));
+    zoomBox.querySelectorAll('.qr-z').forEach((b) => (b.onclick = () => setZoom(Number(range.value) + Number(b.dataset.z) * 0.5)));
+    // Pinch with two fingers to zoom too.
+    let pinch = null;
+    box.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), z: Number(range.value) }; }, { passive: true });
+    box.addEventListener('touchmove', (e) => { if (pinch && e.touches.length === 2) setZoom(pinch.z * Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) / pinch.d); }, { passive: true });
+    box.addEventListener('touchend', () => { pinch = null; }, { passive: true });
+    zoomBox.hidden = false;
+    setZoom(Number(range.value));
+
+    // The part of the picture to read: all of it, or just the middle when zoomed digitally.
+    const frame = document.createElement('canvas');
+    const fctx = frame.getContext('2d', { willReadFrequently: true });
+    const grab = () => {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w) return null;
+      const cw = w / digital, ch = h / digital, sc = Math.min(1, 720 / cw);
+      frame.width = cw * sc; frame.height = ch * sc;
+      fctx.drawImage(video, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, frame.width, frame.height);
+      return frame;
+    };
     let detect;
     if ('BarcodeDetector' in window) {
       const d = new window.BarcodeDetector({ formats: ['qr_code'] });
-      detect = async () => (await d.detect(video))[0]?.rawValue || '';
+      detect = async () => { const f = digital > 1 ? grab() : video; return f ? (await d.detect(f))[0]?.rawValue || '' : ''; };
     } else {
       const { default: jsQR } = await import('https://esm.sh/jsqr@1.4.0');
-      const c = document.createElement('canvas');
-      const ctx = c.getContext('2d', { willReadFrequently: true });
       detect = async () => {
-        const w = video.videoWidth, h = video.videoHeight;
-        if (!w) return '';
-        const s = Math.min(1, 640 / w);
-        c.width = w * s; c.height = h * s;
-        ctx.drawImage(video, 0, 0, c.width, c.height);
-        return jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data || '';
+        const f = grab();
+        if (!f) return '';
+        return jsQR(fctx.getImageData(0, 0, f.width, f.height).data, f.width, f.height)?.data || '';
       };
     }
     const tick = async () => {

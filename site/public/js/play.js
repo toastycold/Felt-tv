@@ -59,7 +59,7 @@ function showJoinForm(error = '') {
       ${error ? `<p class="error">${escapeHtml(error)}</p>` : ''}
       <label>Room code</label>
       <div id="tiles">${tileInputHtml()}</div>
-      ${navigator.mediaDevices?.getUserMedia ? '<button type="button" class="btn btn-ghost qr-btn" id="scan-qr">📷 Scan the code on the TV</button>' : ''}
+      ${navigator.mediaDevices?.getUserMedia ? '<button type="button" class="btn btn-primary qr-btn" id="scan-qr">📷 Scan the code on the TV</button>' : ''}
       <label>Who are you?</label>
       <div class="who-grid" id="who">
         ${PEOPLE.map((p) => `<button type="button" data-person="${p}" aria-pressed="${person === p}">${p}</button>`).join('')}
