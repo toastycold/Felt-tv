@@ -48,7 +48,10 @@ export default class MonopolyDealEngine extends BaseGameEngine {
   onGameStart() {
     super.onGameStart();
     const s = this.state;
-    s.seats = shuffle(this.players.slice(0, 5).map((p) => p.id));
+    // Seats stay in join order. The first game starts with a random player; every new game
+    // after that starts with the next player around the table.
+    s.seats = this.players.slice(0, 5).map((p) => p.id);
+    this.first = this.first == null ? Math.floor(Math.random() * s.seats.length) : (this.first + 1) % s.seats.length;
     this.secret = { deck: shuffle(buildDeck()), discard: [], hands: {} };
     s.players = {};
     for (const id of s.seats) {
@@ -56,7 +59,8 @@ export default class MonopolyDealEngine extends BaseGameEngine {
       this.secret.hands[id] = [];
       this.draw(id, 5);
     }
-    Object.assign(s, { phase: 'play', turn: 0, plays: 0, pending: null, discardTop: null, winner: '', log: [], error: null });
+    Object.assign(s, { phase: 'play', turn: this.first, plays: 0, pending: null, discardTop: null, winner: '', log: [], error: null });
+    this.log(`${this.nameOf(s.seats[this.first])} goes first`);
     this.startTurn();
     this.sync();
   }

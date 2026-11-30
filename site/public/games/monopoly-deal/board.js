@@ -1,6 +1,6 @@
 // TV view for Monopoly Deal: everyone's bank and properties, the deck and discard, and what's happening.
 import { esc, nameOf } from '../../js/ui.js';
-import { cardHtml, tableHtml, bankLine, dealStyles } from './shared.js';
+import { cardHtml, tableHtml, bankLine, dealStyles, PLAYER_COLORS } from './shared.js';
 import { PLAYS, SETS_TO_WIN, fullColors } from './engine.js';
 
 export function pendingText(s, players) {
@@ -24,7 +24,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     <div class="md-players">${s.seats.map((id) => {
       const pl = s.players[id];
       return `<div class="md-pl ${id === cur && s.phase !== 'over' ? 'now' : ''}">
-        <h4><span>${esc(nameOf(id, players))}</span><span class="small">${bankLine(pl)} · ✋ ${pl.hand} · ${fullColors(pl).size}/${SETS_TO_WIN} sets</span></h4>
+        <h4 style="background:${PLAYER_COLORS[s.seats.indexOf(id) % PLAYER_COLORS.length]};margin:-.5rem -.7rem .4rem;padding:.35rem .7rem;border-radius:9px 9px 0 0"><span>${esc(nameOf(id, players))}</span><span class="small">${bankLine(pl)} · ✋ ${pl.hand} · ${fullColors(pl).size}/${SETS_TO_WIN} sets</span></h4>
         ${tableHtml(pl, { compact })}</div>`;
     }).join('')}</div>
     <div class="md-side">

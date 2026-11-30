@@ -31,6 +31,7 @@ function makeThrowable(el, rule, root) {
   const { gsap, Draggable } = G;
   let spots = [];     // [{ el, x, y }] where each target sits, measured from this element's home
   let landed = null;  // the target we snapped to
+  let hot = null;     // the spot lit up under the card while dragging
   let moved = false;
   let nativeAt = -1e9, synthetic = false;   // when the browser's own click last arrived
 
@@ -51,6 +52,7 @@ function makeThrowable(el, rule, root) {
         return { el: t, x: x0 + tx - hx, y: y0 + ty - hy, r: Math.max(rule.radius || 0, size * 0.65, 40) };
       });
       landed = null;
+      hot = null;
       moved = false;
     },
     onDragStart() {
@@ -63,20 +65,23 @@ function makeThrowable(el, rule, root) {
     onDrag() {
       // Light up the spot it's heading for (just a hint: nothing snaps until you let go).
       const near = nearest(this.x, this.y);
+      hot = near;
       spots.forEach((s) => s.el.classList.toggle('fling-hot', s === near));
     },
     // Snap happens only at the end of the throw: pick the spot nearest to where momentum would
     // carry it. Too far from every spot means it goes back home.
     snap: {
       points(p) {
-        const near = nearest(p.x, p.y);
+        // Where momentum carries it; failing that, the spot that was lit up when you let go
+        // (a quick flick can carry a card past a small target).
+        const near = nearest(p.x, p.y) || hot;
         landed = near;
         return near ? { x: near.x, y: near.y } : { x: 0, y: 0 };
       },
     },
     onRelease() {
       if (moved) gsap.to(el, { scale: 1, rotation: 0, duration: 0.35, ease: 'back.out(2)' });
-      if (!this.tween) finish(); // no throw (barely moved): settle right away
+      if (!this.tween) { landed = landed || hot; finish(); } // no throw (set down slowly): settle right away
     },
     onThrowComplete: finish,
     // A press without a drag is a tap. Some phones (iPhones) lose the normal click under the
@@ -135,6 +140,17 @@ const RULES = [
 
   // Splendor: flick a gem up into your gems to pick it. (Market cards stay tap-only: the market
   // is what you swipe on to scroll your phone, and dragging would get in the way of that.)
+  // Monopoly Deal: drag a card from your hand onto your bank (money and actions) or onto your
+  // properties (play it). The drop does what pressing Bank or Play would.
+  { item: '.md-fan [data-hand]', when: (root) => !!root.querySelector('#md-propzone.live'),
+    targets: (root, el) => [el.classList.contains('prop') ? null : root.querySelector('#md-bankslot'), root.querySelector('#md-propzone')],
+    radius: 60,
+    drop: (el, t, root) => {
+      const h = root.querySelector(`[data-hand="${el.dataset.hand}"]`);
+      if (h) { h.dataset.keep = '1'; h.click(); }
+      tap(root, t.id === 'md-bankslot' ? '#md-bank' : '#md-play');
+    } },
+
   { item: '.sp-picker [data-pick]:not(:disabled)',
     targets: (root) => [root.querySelector('.sp-me')],
     drop: (el, t, root) => tap(root, `[data-pick="${el.dataset.pick}"]`) },
