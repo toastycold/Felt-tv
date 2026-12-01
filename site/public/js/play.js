@@ -52,6 +52,12 @@ async function main() {
   showJoinForm();
 }
 
+/** The family member a typed name belongs to, ignoring capitals and spaces ('' for guests). */
+function matchPerson(typed) {
+  const t = String(typed || '').trim().toLowerCase();
+  return PEOPLE.find((p) => p.toLowerCase() === t) || '';
+}
+
 function showJoinForm(error = '') {
   $('#app').innerHTML = `
     <form id="join" class="sheet join-form">
@@ -60,15 +66,13 @@ function showJoinForm(error = '') {
       <label>Room code</label>
       <div id="tiles">${tileInputHtml()}</div>
       ${navigator.mediaDevices?.getUserMedia ? '<button type="button" class="btn btn-primary qr-btn" id="scan-qr">📷 Scan the code on the TV</button>' : ''}
-      <label>Who are you?</label>
-      <div class="who-grid" id="who">
-        ${PEOPLE.map((p) => `<button type="button" data-person="${p}" aria-pressed="${person === p}">${p}</button>`).join('')}
-        <button type="button" data-person="" aria-pressed="${!person}">Guest</button>
-      </div>
-      <label for="name">Name on the TV</label>
+      <label for="who-name">Name</label>
       <div class="who-me"><span id="me-sprite">${spriteHtml(person, 'waving', 56)}</span>
-      <input id="name" class="name-input" maxlength="16" required autocomplete="nickname"
-             value="${escapeHtml(localStorage.getItem('tt-name') || person || '')}" placeholder="What should we call you?"></div>
+      <input id="who-name" class="name-input" maxlength="16" required autocomplete="given-name" autocapitalize="words"
+             value="${escapeHtml(localStorage.getItem('tt-realname') || person || '')}" placeholder="Your name"></div>
+      <label for="name">On-screen nickname (optional)</label>
+      <input id="name" class="name-input" maxlength="16" autocomplete="off" autocapitalize="words"
+             value="${escapeHtml(localStorage.getItem('tt-nick') || '')}" placeholder="Leave blank to use your name">
       <button class="btn btn-primary btn-big" id="join-btn">Join</button>
     </form>`;
   motionReady.then(() => motion?.joinForm($('#join')));
@@ -78,29 +82,35 @@ function showJoinForm(error = '') {
     const code = await scanForCode();
     if (!code) return;
     [...$('#tiles').querySelectorAll('input')].forEach((input, i) => { input.value = code[i] || ''; });
-    $('#name').focus();
+    $('#who-name').focus();
   });
   const first = [...$('#tiles').querySelectorAll('input')].find((i) => !i.value);
-  (first || $('#name')).focus();
-  $('#who').onclick = (e) => {
-    const btn = e.target.closest('[data-person]');
-    if (!btn) return;
+  (first || $('#who-name')).focus();
+  // Typing a family name (any capitalization) picks that person's character.
+  const whoEl = $('#who-name');
+  const sync = () => {
     const prev = person;
-    person = btn.dataset.person;
+    person = matchPerson(whoEl.value);
+    if (person === prev) return;
     localStorage.setItem('tt-person', person);
-    $('#who').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-    const nameEl = $('#name');
-    if (!nameEl.value.trim() || nameEl.value.trim() === prev) nameEl.value = person;
     $('#me-sprite').innerHTML = spriteHtml(person, 'waving', 56);
-    motion?.fx.pop($('#me-sprite').firstElementChild);
+    if (person) motion?.fx.pop($('#me-sprite').firstElementChild);
   };
+  whoEl.addEventListener('input', sync);
+  sync();
   $('#join').onsubmit = async (e) => {
     e.preventDefault();
     const code = getCode();
-    const name = $('#name').value.trim();
+    const real = whoEl.value.trim().replace(/\s+/g, ' ');
+    const nick = $('#name').value.trim().replace(/\s+/g, ' ');
     if (code.length !== 4) return showJoinForm('Room codes are 4 letters. Check the TV.');
-    if (!name) return;
-    localStorage.setItem('tt-name', name);
+    if (!real) return;
+    person = matchPerson(real);
+    localStorage.setItem('tt-person', person);
+    localStorage.setItem('tt-realname', person || real);
+    localStorage.setItem('tt-nick', nick);
+    // The TV shows the nickname, or the name (capitalized) when there isn't one.
+    const name = nick || person || real.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
     $('#join-btn').disabled = true;
     try {
       await join(await ensureUser(), code, name);
