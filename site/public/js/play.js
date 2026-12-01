@@ -54,7 +54,7 @@ async function main() {
 
 /** The family member a typed name belongs to, ignoring capitals and spaces ('' for guests). */
 // Other names that count as the same person.
-const ALSO = { kristine: 'Kris' };
+const ALSO = { kristine: 'Kris', matt: 'Matthew', jen: 'Jennifer', jenny: 'Jennifer' };
 function matchPerson(typed) {
   const t = String(typed || '').trim().toLowerCase().replace(/\s+/g, ' ');
   return PEOPLE.find((p) => p.toLowerCase() === t) || ALSO[t] || '';

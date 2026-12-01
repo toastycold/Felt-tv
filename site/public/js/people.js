@@ -3,8 +3,8 @@
 // Rows: 0 idle, 1 thinking, 2 cheering, 3 eliminated, 4 waving.
 
 export const PEOPLE = [
-  'Amy', 'Becca', 'Benton', 'Bob', 'Calvin', 'Davis', 'Gabbie', 'Grace', 'Hayden',
-  'Jacob', 'Kris', 'Lincoln', 'Phil', 'Rhett', 'Sarah', 'Shawn', 'Taya', 'Vera',
+  'Amy', 'Becca', 'Benton', 'Bob', 'Brian', 'Calvin', 'Davis', 'Gabbie', 'Garrett', 'Grace', 'Hayden',
+  'Jacob', 'Jennifer', 'Kris', 'Lincoln', 'Matthew', 'Nora', 'Phil', 'Rhett', 'Sarah', 'Shawn', 'Taya', 'Vera',
 ];
 
 const HAS_SPRITE = new Set(PEOPLE.map((p) => p.toLowerCase()));
