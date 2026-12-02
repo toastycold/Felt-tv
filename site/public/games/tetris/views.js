@@ -52,8 +52,8 @@ function styles() {
     .tt-phone #tt-hold { width: 3.6rem; height: 3.6rem; border-radius: 8px; }
     .tt-phone #tt-hold.used { opacity: .45; }
     .tt-pad .hold { grid-column: span 2; }
-    /* Gap above Hold/Drop so reaching for ▶ never lands on Drop */
-    .tt-pad .hold, .tt-pad .wide { margin-top: 1.4rem; }
+    /* Hold/Drop sit above the arrows with a gap, so reaching for ▶ never lands on Drop */
+    .tt-pad .hold, .tt-pad .wide { margin-bottom: 1.4rem; }
     /* line-clear effects */
     .tt-wrap { position: relative; display: inline-block; line-height: 0; }
     .tt-pop { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; line-height: 1;
@@ -358,9 +358,9 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
       <div class="tt-play"><div class="tt-wrap" id="tt-wrap"><canvas id="tt-me" width="${W * 24}" height="${H * 24}"></canvas></div>
         <div class="tt-side">Hold<canvas id="tt-hold" width="96" height="96"></canvas>Next<canvas id="tt-next" width="96" height="96"></canvas><span id="tt-level">Level 1</span></div></div>
       <div class="tt-pad">
+        <button class="hold" data-k="hold">Hold</button><button class="wide" data-k="drop">Drop ⤓</button>
         <button data-k="left" aria-label="Left">◀</button><button data-k="rotate" aria-label="Rotate">⟳</button>
         <button data-k="down" aria-label="Down">▼</button><button data-k="right" aria-label="Right">▶</button>
-        <button class="hold" data-k="hold">Hold</button><button class="wide" data-k="drop">Drop ⤓</button>
       </div></div>`;
     wirePad(el);
     loadSounds();
