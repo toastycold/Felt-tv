@@ -11,6 +11,7 @@ function styles() {
     /* Everyone in one row, as big as the screen allows; each player's character and name sit under their board. */
     .tt-boards { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: .6rem var(--gap, 1.2rem);
       max-width: calc(var(--per) * (var(--bh) / 2 + var(--gap)) + 1rem); margin: 0 auto; }
+    .tt-boards.one-row { flex-wrap: nowrap; }
     .tt-p { display: flex; flex-direction: column; align-items: center; gap: .15rem; min-width: 0; }
     .tt-p canvas { height: var(--bh, 60vh); width: auto; aspect-ratio: 1 / 2; border-radius: 8px; box-shadow: 0 0 0 3px rgba(255,255,255,.1); display: block; }
     .tt-who { display: flex; align-items: center; justify-content: center; gap: .2rem; margin-top: .15rem; }
@@ -51,6 +52,8 @@ function styles() {
     .tt-phone #tt-hold { width: 3.6rem; height: 3.6rem; border-radius: 8px; }
     .tt-phone #tt-hold.used { opacity: .45; }
     .tt-pad .hold { grid-column: span 2; }
+    /* Gap above Hold/Drop so reaching for ▶ never lands on Drop */
+    .tt-pad .hold, .tt-pad .wide { margin-top: 1.4rem; }
     /* line-clear effects */
     .tt-wrap { position: relative; display: inline-block; line-height: 0; }
     .tt-pop { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; line-height: 1;
@@ -213,7 +216,8 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
   const W0 = el.clientWidth || innerWidth, H0 = innerHeight;
   // Space that isn't board: the top bar, match line, log and button (TOP), plus each row's
   // place label, character, name, wins and stats (ROW).
-  const TOP = 175, ROW = n >= 7 ? 120 : 140;
+  // Small games sit in one row (never wrapped), so they need less room for labels and get bigger boards.
+  const TOP = n <= 3 ? 130 : 175, ROW = n <= 3 ? 90 : n >= 7 ? 120 : 140;
   const fit = (rows) => { const per = Math.ceil(n / rows); return Math.min((H0 - TOP - rows * ROW) / rows, ((W0 - (per - 1) * gap * 16) / per) * 2 - 6); };
   const rows = n >= 4 && fit(2) > fit(1) ? 2 : 1;
   const per = Math.ceil(n / rows);
@@ -224,7 +228,7 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
     el.innerHTML = `<div class="tt" style="--bh:${bh};--gap:${gap}rem;--per:${per}">
       ${s.phase === 'over' && s.matchOver && s.bestOf > 1 ? `<div class="tt-champ">🏆 ${esc(nameOf(s.champ, players))} wins the best of ${s.bestOf}!</div>` : matchLine(s) ? `<div class="tt-match">${matchLine(s)}</div>` : ''}
       <div class="tt-log" id="tt-log"></div>
-      <div class="tt-boards">${ids.map((id) => `<div class="tt-p" data-id="${id}">
+      <div class="tt-boards${n <= 3 ? ' one-row' : ''}">${ids.map((id) => `<div class="tt-p" data-id="${id}">
         <div class="tt-place"></div><div class="tt-wrap"><canvas width="${W * 12}" height="${H * 12}"></canvas></div>
         <div class="tt-who">${spriteHtml(players.find((p) => p.id === id)?.person, s.dead.includes(id) ? 'eliminated' : 'idle', sprite)}<div class="tt-name">${esc(nameOf(id, players))}</div><div class="tt-wins"></div></div>
         <div class="tt-stat"></div></div>`).join('')}</div>
