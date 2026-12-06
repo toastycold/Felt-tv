@@ -1,0 +1,14 @@
+{
+  "id": "patchwork",
+  "name": "Patchwork",
+  "version": "1.0.0",
+  "subtitle": "A cozy two-player quilting race. Buy patches with buttons and fill your quilt.",
+  "description": "Buy oddly shaped patches with buttons, turn and flip them to fit your 9×9 quilt, and watch your time. Patches with buttons on them pay you income as you move along the time track. Skip ahead to earn buttons when you need them. Every empty square costs 2 points at the end; the first to fill a 7×7 square gets a 7-point bonus. 2 players; add a bot to play alone.",
+  "tags": ["Strategy", "Puzzle", "2 player"],
+  "players": { "min": 2, "max": 2, "recommended": 2 },
+  "averageDurationMinutes": 30,
+  "difficultyToLearn": "Medium",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false
+}
