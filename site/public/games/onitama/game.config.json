@@ -1,0 +1,14 @@
+{
+  "id": "onitama",
+  "name": "Onitama",
+  "version": "1.0.0",
+  "subtitle": "A quick martial-arts duel on a 5×5 board. Outthink your opponent's next move.",
+  "description": "Each player has a Master and four Students. Five animal move cards are in play: two each and one on the side. Use a card to move a piece, then that card goes to your opponent. Win by capturing their Master or walking your Master onto their Temple. 2 players; add a bot to play alone.",
+  "tags": ["Strategy", "Abstract", "2 player"],
+  "players": { "min": 2, "max": 2, "recommended": 2 },
+  "averageDurationMinutes": 15,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false
+}
