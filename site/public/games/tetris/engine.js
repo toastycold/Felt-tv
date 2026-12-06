@@ -27,6 +27,7 @@ export default class TetrisEngine extends BaseGameEngine {
     s.boards = Object.fromEntries(ids.map((id) => [id, { cells: '.'.repeat(W * H), score: 0, lines: 0, level: 1 }]));
     s.junk = Object.fromEntries(ids.map((id) => [id, 0]));
     s.incoming = {};
+    s.placedN = {}; s.blocked = null;
     Object.assign(s, { phase: 'countdown', startAt: Date.now() + 3500, dead: [], places: {}, winner: '', solo: ids.length === 1, log: [] });
     clearTimeout(this.timer);
     this.timer = setTimeout(() => { if (s.phase === 'countdown') { s.phase = 'play'; this.sync(); } }, 3500);
@@ -84,21 +85,30 @@ export default class TetrisEngine extends BaseGameEngine {
         const n = Math.min(4, Math.max(0, p.lines | 0));
         if (n) s.fx = { id: me, n, k: (s.fx?.k || 0) + 1 };
         const name = (id) => this.players.find((x) => x.id === id)?.name || 'someone';
-        // Junk waiting on you gets one piece of warning. If this piece cleared lines, that knocks
-        // junk out first; whatever junk is still left lands now.
-        let power = GARBAGE[n];   // a single sends nothing, so it blocks nothing either
-        const waiting = (s.incoming[me] || []).reduce((t, j) => t + j.rows, 0);
-        const cancelled = Math.min(power, waiting);
-        power -= cancelled;
-        const lands = waiting - cancelled;
-        s.incoming[me] = [];
+        // Junk waiting on you gets a full piece of warning: it lands when you place the piece AFTER
+        // the one that was falling when it arrived. Clearing 2+ lines knocks waiting junk out first
+        // (oldest first); a single clears nothing, so it blocks nothing either.
+        s.placedN = s.placedN || {};
+        const count = s.placedN[me] = (s.placedN[me] || 0) + 1;
+        let power = GARBAGE[n];
+        let cancelled = 0, lands = 0;
+        const queue = [];
+        for (const j of s.incoming[me] || []) {
+          const cut = Math.min(power, j.rows);
+          power -= cut; cancelled += cut;
+          const rows = j.rows - cut;
+          if (!rows) continue;
+          if (count >= (j.at ?? 0) + 2) lands += rows; else queue.push({ ...j, rows });
+        }
+        s.incoming[me] = queue;
         if (lands) s.junk[me] = (s.junk[me] || 0) + lands;
         if (cancelled) s.log.unshift(`${name(me)} blocked ${cancelled} junk row${cancelled > 1 ? 's' : ''}!`);
+        if (cancelled) s.blocked = { id: me, rows: cancelled, k: (s.blocked?.k || 0) + 1 };
         // Anything left over goes to everyone still playing, and waits for their next piece.
         const send = GARBAGE[n] ? power : 0;
         const targets = this.alive().filter((id) => id !== me);
         if (send && targets.length) {
-          for (const to of targets) (s.incoming[to] ||= []).push({ rows: send, from: me });
+          for (const to of targets) (s.incoming[to] ||= []).push({ rows: send, from: me, at: s.placedN?.[to] || 0 });
           s.log.unshift(`${name(me)} sent ${send} junk row${send > 1 ? 's' : ''} to everyone${n === 4 ? ' with a TETRIS!' : '!'}`);
         }
         s.log = s.log.slice(0, 3);

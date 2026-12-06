@@ -304,7 +304,7 @@ function countdownTicks(s) {
 
 let flashes = [];
 window.__ttGame = () => game; // handy for testing
-let justDropped = false, lastWarn = 0, soundKey = '', clearedNow = 0, game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
+let justDropped = false, lastWarn = 0, lastBlocked = 0, soundKey = '', clearedNow = 0, game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
 let phoneKey = '';
 
 // Held-button repeat timers. Cleared whenever a game stops, so a button held at game over can't
@@ -391,7 +391,17 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
   if (warn > lastWarn) sfx('warn');
   lastWarn = warn;
   const jEl = el.querySelector('#tt-junk');
-  if (jEl && !jEl.dataset.flash) jEl.textContent = warn ? `⚠ ${warn} junk coming! Clear a line with this piece to block it` : '';
+  if (jEl && !jEl.dataset.flash) {
+    const placed = s.placedN?.[me] || 0;
+    const soon = (s.incoming?.[me] || []).some((j) => placed >= (j.at ?? 0) + 1);
+    jEl.textContent = warn ? `⚠ ${warn} junk coming ${soon ? 'after this piece' : 'after your next piece'}! Clear 2+ lines to block it` : '';
+  }
+  // You blocked some.
+  if (s.blocked?.id === me && s.blocked.k !== lastBlocked) {
+    lastBlocked = s.blocked.k;
+    const j = el.querySelector('#tt-junk');
+    if (j) { j.textContent = `🛡 Blocked ${s.blocked.rows} junk!`; j.dataset.flash = '1'; setTimeout(() => { j.textContent = ''; delete j.dataset.flash; }, 1500); }
+  }
   // Junk rows that landed.
   const owed = (s.junk?.[me] || 0) - applied;
   if (owed > 0 && game) {
