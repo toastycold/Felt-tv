@@ -16,7 +16,7 @@ const rc = (pos) => [Math.floor(pos / SIZE), pos % SIZE];
 export const colorOf = (card) => (card.color === 'joker' ? card.as : card.color);
 
 /** What a player would pay for a card, or null if they can't afford it.
- *  A gold only pays for the reserved card it came with (`card.gold`). */
+ *  A gold only pays for the reserved card it came with (`card.gold`), and always does. */
 export function paymentFor(pl, card) {
   const pay = zero(TOKENS);
   let short = 0;
@@ -28,6 +28,12 @@ export function paymentFor(pl, card) {
   const goldOk = card.gold ? Math.min(1, pl.tokens[GOLD]) : 0;
   if (short > goldOk) return null;
   pay[GOLD] = short;
+  // House rule: the gold you reserved this card with always goes toward it, even if you could
+  // pay without it. It replaces a pearl first (the scarcest), otherwise the color you pay most of.
+  if (goldOk && !short) {
+    const swap = pay[PEARL] > 0 ? PEARL : COLORS.filter((c) => pay[c] > 0).sort((a, b) => pay[b] - pay[a])[0];
+    if (swap) { pay[swap] -= 1; pay[GOLD] = 1; }
+  }
   return pay;
 }
 
