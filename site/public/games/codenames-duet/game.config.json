@@ -1,0 +1,34 @@
+{
+  "id": "codenames-duet",
+  "name": "Codenames Duet",
+  "version": "1.0.0",
+  "subtitle": "Codenames for two, working together. Find all 15 agents before time runs out.",
+  "description": "A cooperative Codenames. Each of you sees your own side of the key on your phone. Take turns giving one-word clues for your agents while your partner guesses. Bystanders end the turn, assassins end the game. Find all 15 agents in 9 turns. Best with 2; more players split into two sides.",
+  "tags": [
+    "Word",
+    "Co-op",
+    "2 player"
+  ],
+  "players": {
+    "min": 2,
+    "max": 8,
+    "recommended": 2
+  },
+  "averageDurationMinutes": 20,
+  "difficultyToLearn": "Medium",
+  "cover": "cover.webp",
+  "suggestions": [
+    {
+      "kind": "word",
+      "label": "A board word",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Word (one word)",
+          "placeholder": "Comet"
+        }
+      ]
+    }
+  ],
+  "cast": false
+}

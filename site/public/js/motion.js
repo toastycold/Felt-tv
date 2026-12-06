@@ -539,7 +539,8 @@ function moments(r, fresh) {
   r.pose = pose;
   if (fresh) return;
 
-  if (WIN_PHASES.test(phase) && !WIN_PHASES.test(was.phase || '')) {
+  // Co-op games that were lost (win === false) get no confetti.
+  if (WIN_PHASES.test(phase) && !WIN_PHASES.test(was.phase || '') && s.win !== false) {
     if (!me) setTimeout(() => celebrate('big'), 350);
     else if (pose === 'cheering') { setTimeout(() => celebrate('big'), 250); buzz([30, 60, 30, 60, 80]); }
   }
