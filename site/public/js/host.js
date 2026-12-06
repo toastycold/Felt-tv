@@ -7,6 +7,7 @@ import { buildRoster, seatToReclaim } from './roster.js';
 import { guardBack } from './nav-guard.js';
 import { keepAwake } from './wake.js';
 import { loadCatalog, loadGame, escapeHtml } from './catalog.js';
+import { hasHowTo, openHowTo } from './howto.js';
 import { groupApproved } from './suggestions.js';
 import { spriteHtml, castHtml } from './people.js';
 
@@ -240,6 +241,7 @@ function runRoom({ code, game, user, resume }) {
       <div class="lobby-side">
         <h1>${escapeHtml(game.config.name)}</h1>
         <p class="muted">${escapeHtml(game.config.subtitle || '')}</p>
+        ${hasHowTo(game.config) ? '<button class="btn btn-ghost howto-btn" data-howto>How to play</button>' : ''}
         <h3>At the table <span id="count" class="muted"></span></h3>
         <ul id="player-list" class="player-list"></ul>
         <button id="start" class="btn btn-primary btn-big">Start the game</button>
@@ -254,6 +256,7 @@ function runRoom({ code, game, user, resume }) {
       <div class="game-bar">
         <span>${escapeHtml(game.config.name)} · room <strong>${code}</strong></span>
         <span id="awake" class="muted small"></span>
+        ${hasHowTo(game.config) ? '<button class="btn btn-ghost" data-howto>How to play</button>' : ''}
         <button id="end" class="btn btn-ghost">End game</button>
       </div>
       <div id="board"></div>
@@ -312,6 +315,7 @@ function runRoom({ code, game, user, resume }) {
     botHolder.innerHTML = '';
   };
   $('#phone-test').onclick = () => startPhoneTest(code);
+  document.querySelectorAll('[data-howto]').forEach((b) => (b.onclick = () => openHowTo(game.config, { tv: true })));
   $('#player-list').onclick = (e) => {
     const id = e.target.closest('[data-kick]')?.dataset.kick;
     if (id) remove(ref(db, `${roomPath}/players/${id}`));

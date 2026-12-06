@@ -386,3 +386,16 @@ html.is-tv .filters .token:focus-visible, html.is-tv .search:focus-visible { out
 .chip-table, .poker-chip { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 html.is-tv body, html.is-tv .page { padding-bottom: 0; margin-bottom: 0; }
 html.is-tv .page { min-height: 0; }
+
+/* How to play */
+.howto { position: fixed; inset: 0; z-index: 3000; background: rgba(10,14,12,.78); display: grid; place-items: center; padding: 1rem; }
+.howto-box { background: var(--card); color: var(--ink); border-radius: 18px; padding: 1.4rem 1.6rem; max-width: 62rem; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.5); line-height: 1.4; }
+.howto-box h2 { font: 800 1.6em var(--display); margin: 0 0 .5rem; }
+.howto-box ol { margin: .6rem 0; padding-left: 1.4em; display: grid; gap: .35em; }
+.howto-box p { margin: .5rem 0; }
+.howto-box .btn { display: block; margin: .9rem auto 0; }
+.howto.tv .howto-box { columns: 1; }
+.howto.phone { place-items: start center; overflow-y: auto; }
+.howto.phone .howto-box { font-size: .98rem; padding: 1.1rem 1.2rem; margin: .5rem 0 2rem; }
+.howto-btn { margin-top: .4rem; }
+.howto-phone { display: block; margin: 1.2rem auto 0; }

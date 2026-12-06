@@ -1,4 +1,5 @@
 // Player (phone) page: join a room by code, then show the game's controller UI.
+import { hasHowTo, openHowTo } from './howto.js';
 import {
   db, ref, get, set, update, push, onValue, onDisconnect, serverTimestamp,
   ensureUser, warnIfNotConfigured,
@@ -165,7 +166,9 @@ async function join(user, code, name) {
     <div class="phone-bar"><span>${escapeHtml(name)}</span><span>${escapeHtml(game.config.name)} <span class="room">${code}</span></span></div>
     <div id="notice" class="banner" hidden></div>
     <div id="controller" class="controller"></div>
+    ${hasHowTo(game.config) ? '<button class="btn btn-ghost howto-phone" data-howto>How to play</button>' : ''}
     <a class="suggest-link" href="suggest.html?game=${encodeURIComponent(meta.gameId)}" target="_blank">Suggest something for ${escapeHtml(game.config.name)}</a>`;
+  $('#app [data-howto]')?.addEventListener('click', () => openHowTo(game.config));
 
   onValue(ref(db, `${roomPath}/meta`), (snap) => {
     roomMeta = snap.val() || { status: 'closed' };

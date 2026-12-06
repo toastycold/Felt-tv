@@ -30,5 +30,22 @@
       ]
     }
   ],
-  "cast": false
+  "cast": false,
+  "howTo": {
+    "goal": "Work together to find all 15 agents (green) before you run out of turns. Don’t touch an assassin.",
+    "steps": [
+      "You and your partner each see a different side of the secret key. Your phone outlines YOUR agents in green and marks your assassins with ☠.",
+      "Take turns giving a one-word clue and a number, like “OCEAN 2”. The clue can’t be a word on the board.",
+      "Your partner taps words. Each guess is checked against the clue-giver’s key.",
+      "Agent: it flips over and they can keep guessing (as many as they like). They must guess at least one before they can stop.",
+      "Bystander: the turn ends. It’s marked with a tourist in your color, but it might still be an agent for your partner.",
+      "Assassin: you both lose.",
+      "Every turn uses one of 9 turn tokens (or 11 on the easier setting). When they run out it’s sudden death: no more clues, take turns picking words you think are agents for your partner, and any miss loses."
+    ],
+    "phone": "Clue-giver: type your word and choose a number. Guesser: tap a word, then tap it again to guess. Tap Stop guessing to end your turn.",
+    "tips": [
+      "Some agents are agents on both sides: 3 words are green for both of you.",
+      "A word that was a bystander for your partner can still be your agent, and vice versa."
+    ]
+  }
 }

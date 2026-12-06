@@ -4,11 +4,35 @@
   "version": "1.0.0",
   "subtitle": "A quick martial-arts duel on a 5×5 board. Outthink your opponent's next move.",
   "description": "Each player has a Master and four Students. Five animal move cards are in play: two each and one on the side. Use a card to move a piece, then that card goes to your opponent. Win by capturing their Master or walking your Master onto their Temple. 2 players; add a bot to play alone.",
-  "tags": ["Strategy", "Abstract", "2 player"],
-  "players": { "min": 2, "max": 2, "recommended": 2 },
+  "tags": [
+    "Strategy",
+    "Abstract",
+    "2 player"
+  ],
+  "players": {
+    "min": 2,
+    "max": 2,
+    "recommended": 2
+  },
   "averageDurationMinutes": 15,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
   "suggestions": [],
-  "cast": false
+  "cast": false,
+  "howTo": {
+    "goal": "Capture your opponent’s Master (the tall piece), or walk your own Master onto their Temple square (the middle of their back row).",
+    "steps": [
+      "Each side has a Master in the middle and four Students. Red starts at the bottom of the TV, Blue at the top.",
+      "Five move cards are in play: two for each player and one waiting on the side. Every card is public.",
+      "On your turn, use one of your two cards to move one of your pieces. The black square on the card is your piece; the colored squares are where it can go, from your side of the board.",
+      "Land on an opponent’s piece to capture it. You can’t land on your own piece.",
+      "The card you used goes to the side, and you take the card that was waiting there. So the card you just used will be your opponent’s next turn.",
+      "If no piece can move, you still swap a card (you pass)."
+    ],
+    "phone": "Tap one of your pieces: squares light up gold for your left card and teal for your right card. Tap a square to move. If both cards reach it, you’ll pick which card to use.",
+    "tips": [
+      "Always check which card you’re handing your opponent.",
+      "Students can trap or block the enemy Master."
+    ]
+  }
 }

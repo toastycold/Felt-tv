@@ -4,11 +4,37 @@
   "version": "1.0.0",
   "subtitle": "A cozy two-player quilting race. Buy patches with buttons and fill your quilt.",
   "description": "Buy oddly shaped patches with buttons, turn and flip them to fit your 9×9 quilt, and watch your time. Patches with buttons on them pay you income as you move along the time track. Skip ahead to earn buttons when you need them. Every empty square costs 2 points at the end; the first to fill a 7×7 square gets a 7-point bonus. 2 players; add a bot to play alone.",
-  "tags": ["Strategy", "Puzzle", "2 player"],
-  "players": { "min": 2, "max": 2, "recommended": 2 },
+  "tags": [
+    "Strategy",
+    "Puzzle",
+    "2 player"
+  ],
+  "players": {
+    "min": 2,
+    "max": 2,
+    "recommended": 2
+  },
   "averageDurationMinutes": 30,
   "difficultyToLearn": "Medium",
   "cover": "cover.webp",
   "suggestions": [],
-  "cast": false
+  "cast": false,
+  "howTo": {
+    "goal": "Sew the best quilt. At the end you score your buttons, minus 2 for every empty square on your 9×9 quilt, plus 7 if you were first to fill a 7×7 square.",
+    "steps": [
+      "You each start with 5 buttons and a spool at the start of the time track. Whoever is furthest BEHIND on the time track takes the next turn (sometimes that’s you several times in a row).",
+      "On your turn, either buy a patch or skip ahead.",
+      "Buy: choose one of the 3 patches right after the marker, pay its buttons, sew it anywhere on your quilt (turned or flipped any way), and move your spool forward by its time ⏳.",
+      "Skip ahead: move your spool to just past your opponent and take 1 button for every space you moved.",
+      "Patches with buttons on them are income: every time you pass a button space on the time track, you collect one button for each button sewn into your quilt.",
+      "The first to pass each leather space on the track gets a free 1×1 leather patch to sew on right away (great for filling holes).",
+      "When both spools reach the end, add up the scores. A tie goes to whoever got to the end first."
+    ],
+    "phone": "Tap a patch, then tap your quilt where it should go. Use Turn to rotate or flip it. Red means it doesn’t fit. Tap Sew it on when it looks right.",
+    "tips": [
+      "Buy income patches early; they pay you all game.",
+      "Cheap, quick patches can be worth it just to fill space.",
+      "Leave room for big patches, and avoid single-square holes."
+    ]
+  }
 }
