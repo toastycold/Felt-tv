@@ -32,6 +32,7 @@ export async function loadGame(id) {
     Engine: engineMod.default,
     renderBoard: boardMod.renderBoard,
     renderPlayer: playerMod.renderPlayer,
+    botMove: playerMod.botMove,
   };
 }
 

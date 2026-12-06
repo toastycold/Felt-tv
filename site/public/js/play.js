@@ -225,6 +225,8 @@ async function join(user, code, name) {
       return;
     }
     game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive });
+    // Test bots: games that know how to play well get to decide the bot's moves.
+    if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };
     // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a
     // finger still mashing game controls can't open it by accident.
     const screenKey = `${state?.phase}|${state?.round}`;

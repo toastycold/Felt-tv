@@ -8,7 +8,7 @@
 // point in your turn: right and you win, wrong and you're out (you still show cards).
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { shuffle } from '../../js/ui.js';
-import { SUSPECTS, WEAPONS, ROOMS, PASSAGES, KIND, NAME, startSteps, stepsFrom, walkToward } from './cards.js';
+import { SUSPECTS, WEAPONS, ROOMS, PASSAGES, KIND, NAME, startPos, stepsFrom, walk } from './cards.js';
 
 const roll1 = () => 1 + Math.floor(Math.random() * 6);
 
@@ -45,7 +45,7 @@ export default class ClueEngine extends BaseGameEngine {
     s.faceUp = rest.slice(each * n);
     this.secret.hands = Object.fromEntries(s.seats.map((id, i) => [id, rest.slice(i * each, (i + 1) * each)]));
     this.secret.shown = Object.fromEntries(s.seats.map((id) => [id, []]));
-    s.pos = Object.fromEntries(SUSPECTS.map((x) => [x.id, { hall: startSteps(x.id), near: null, start: true }]));
+    s.pos = Object.fromEntries(SUSPECTS.map((x) => [x.id, startPos(x.id)]));
     const rooms = shuffle(ROOMS.map((r) => r.id));
     s.weapons = Object.fromEntries(WEAPONS.map((w, i) => [w.id, rooms[i]]));
     Object.assign(s, { phase: 'play', turn: 0, step: 'move', dice: null, rollN: 0, reach: {}, pulled: {}, out: [], suggestion: null, history: [], winner: '', answer: null, accusation: null, log: [], error: null });
@@ -85,7 +85,7 @@ export default class ClueEngine extends BaseGameEngine {
       case 'game:roll': this.roll(me); break;
       case 'game:passage': this.passage(me); break;
       case 'game:stay': this.stay(me); break;
-      case 'game:walk': this.walk(me, p.room); break;
+      case 'game:walk': this.walkTo(me, p.room); break;
       case 'game:suggest': this.suggest(me, p.suspect, p.weapon); break;
       case 'game:no-suggest': if (s.step === 'suggest') s.step = 'after'; break;
       case 'game:accuse': this.accuse(me, p); break;
@@ -109,18 +109,17 @@ export default class ClueEngine extends BaseGameEngine {
     this.log(`${this.nameOf(me)} rolled ${total}`);
   }
 
-  walk(me, room) {
+  walkTo(me, room) {
     const s = this.state;
     if (s.step !== 'walk' || !(room in s.reach)) return;
     const total = s.dice[0] + s.dice[1];
-    const pos = s.pos[s.as[me]];
-    if (s.reach[room] <= total) {
-      s.pos[s.as[me]] = { room };
-      this.log(`${this.nameOf(me)} walked into the ${NAME[room]}`);
+    const to = walk(s.pos[s.as[me]], room, total);
+    s.pos[s.as[me]] = to;
+    if (to.room) {
+      this.log(`${this.nameOf(me)} walked into the ${NAME[to.room]}`);
       s.step = 'suggest';
     } else {
-      s.pos[s.as[me]] = walkToward(pos, room, total);
-      this.log(`${this.nameOf(me)} is heading for the ${NAME[room]} (${s.reach[room] - total} more steps)`);
+      this.log(`${this.nameOf(me)} is heading for the ${NAME[room]} (${stepsFrom(to)[room]} more steps)`);
       s.step = 'after';
     }
     s.reach = {};

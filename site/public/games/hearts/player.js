@@ -95,3 +95,23 @@ export function renderPlayer(el, ctx) {
   el.querySelectorAll('[data-target]').forEach((b) => (b.onclick = () => sendAction('game:target', { target: Number(b.dataset.target) })));
 }
 
+
+// ---------- test bots ----------
+// A bot phone plays real Hearts instead of tapping at random.
+import { choosePass, choosePlay } from './ai.js';
+let botSent = '';
+export function botMove({ state: s, priv = {}, me, sendAction }) {
+  if (!s.seats?.includes(me)) return true;
+  const hand = priv.hand || [];
+  if (s.phase === 'pass' && !s.passed.includes(me) && hand.length) {
+    const key = `pass${s.hand}`;
+    if (botSent !== key) { botSent = key; sendAction('game:pass', { cards: choosePass(hand) }); }
+    return true;
+  }
+  if (s.phase === 'play' && s.turn >= 0 && s.seats[s.turn] === me && hand.length) {
+    const key = `play${s.hand}|${hand.length}|${s.trick.length}`;
+    if (botSent !== key) { botSent = key; sendAction('game:play', { card: choosePlay(hand, s, me) }); }
+    return true;
+  }
+  return true;   // waiting, or between hands (the people press Next)
+}

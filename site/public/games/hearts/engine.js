@@ -64,7 +64,7 @@ export default class HeartsEngine extends BaseGameEngine {
     this.state = {
       phase: 'lobby',   // lobby | pass | play | handover | over
       seats: [], target: 100, hand: 0, dealer: 0,
-      turn: 0, leader: 0, trick: [], lastTrick: null, firstTrick: true, broken: false,
+      turn: 0, leader: 0, trick: [], lastTrick: null, firstTrick: true, broken: false, played: [],
       passed: [], counts: {}, taken: {}, handPts: {}, scores: {}, history: [],
       moon: '', winner: [], log: [], error: null,
     };
@@ -108,7 +108,7 @@ export default class HeartsEngine extends BaseGameEngine {
     // With 2 players some cards stay out, so "shooting the moon" means taking every point card that was dealt.
     this.secret.inPlay = s.seats.reduce((t, id) => t + this.secret.hands[id].reduce((a, c) => a + points(c), 0), 0);
     Object.assign(s, {
-      trick: [], lastTrick: null, firstTrick: true, broken: false, passed: [], moon: '',
+      trick: [], lastTrick: null, firstTrick: true, broken: false, passed: [], moon: '', played: [],
       taken: Object.fromEntries(s.seats.map((id) => [id, 0])), handPts: Object.fromEntries(s.seats.map((id) => [id, 0])),
     });
     s.phase = passOffset(n, s.hand) ? 'pass' : 'play';
@@ -192,6 +192,7 @@ export default class HeartsEngine extends BaseGameEngine {
     this.secret.hands[me] = hand.filter((x) => x !== c);
     if (s.passed.length) { s.passed = []; this.secret.passes = {}; }   // stop showing what was passed once play starts
     s.trick.push({ id: me, card: c });
+    s.played.push({ id: me, card: c, led: s.trick[0].card[0] });
     if (suitOf(c) === 'H' && !s.broken) { s.broken = true; this.log(`${this.nameOf(me)} broke hearts! 💔`); }
     if (s.trick.length < this.n) {
       s.turn = (s.turn + 1) % this.n;

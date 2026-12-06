@@ -99,6 +99,12 @@ function step() {
   const root = document.querySelector('#controller');
   if (!root) return;
 
+  // Games with a real strategy (Hearts) play their own moves instead of random tapping.
+  const fb = window.__feltBot;
+  if (fb?.game?.botMove) {
+    try { if (fb.game.botMove(fb.ctx) !== false) return; } catch (err) { console.warn('bot move', err); }
+  }
+
   // 1. Draw on any blank canvas meant for drawing.
   const canvas = [...root.querySelectorAll('canvas')].find((c) => visible(c) && !c.dataset.botDrew && c.width > 150 && !c.closest('.tt-phone'));
   if (canvas && Math.random() < 0.7) { scribble(canvas); return; }
