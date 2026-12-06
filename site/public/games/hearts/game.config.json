@@ -1,0 +1,14 @@
+{
+  "id": "hearts",
+  "name": "Hearts",
+  "version": "1.0.0",
+  "subtitle": "The classic trick-taking card game. Dodge the hearts and the Queen of Spades.",
+  "description": "Pass three cards, then take turns playing to tricks. Every heart you take is a point and the Queen of Spades is 13, so you want as few as possible. Take them all and you shoot the moon: everyone else gets 26. Lowest score when someone reaches 100 (or 50) wins. 2 to 6 players; 4 is the classic game. Cards by Kenney (CC0).",
+  "tags": ["Card game", "Classic", "Strategy"],
+  "players": { "min": 2, "max": 6, "recommended": 4 },
+  "averageDurationMinutes": 30,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false
+}

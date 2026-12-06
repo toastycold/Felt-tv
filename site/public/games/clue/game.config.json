@@ -1,0 +1,14 @@
+{
+  "id": "clue",
+  "name": "Clue",
+  "version": "1.0.0",
+  "subtitle": "Who did it, with what, and where? Solve the mystery before everyone else.",
+  "description": "One suspect, one weapon and one room are sealed in the envelope. Roll and walk the mansion, make suggestions in rooms, and other players secretly show you cards on their phones to prove you wrong. Your phone keeps a detective notepad that crosses off what you've seen. Accuse when you're sure: right and you win, wrong and you're out. 2 to 6 players.",
+  "tags": ["Mystery", "Deduction", "Classic", "Family"],
+  "players": { "min": 2, "max": 6, "recommended": 4 },
+  "averageDurationMinutes": 45,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false
+}
