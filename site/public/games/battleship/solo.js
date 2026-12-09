@@ -1,7 +1,6 @@
 // Battleship bots for solo play.
 // Easy fires mostly at random. Medium hunts on a checkerboard and, after a hit, follows the ship.
-// Hard keeps a heat map of every place each remaining ship could still be (ships never touch,
-// not even at corners, so the squares around a sunk ship and diagonal to a hit are ruled out).
+// Hard keeps a heat map of every place each remaining ship could still be.
 import { N, FLEET } from './engine.js';
 
 const other = (t) => (t === 'red' ? 'blue' : 'red');
@@ -26,11 +25,9 @@ function pickTarget(s, team, level) {
   const tried = new Set(shots.map((x) => x.i));
   const sunkCells = new Set((s.sunk[enemy] || []).flatMap((sh) => sh.cells));
   const open = Array.from({ length: N * N }, (_, i) => i).filter((i) => !tried.has(i));
-  // Squares that can't hold a ship: around sunk ships, and diagonal to any hit.
+  // Ships can touch, so no square is ruled out just for being next to one.
   const blocked = new Set();
-  for (const i of sunkCells) ring(i).forEach((k) => blocked.add(k));
   const hits = shots.filter((x) => x.hit && !sunkCells.has(x.i)).map((x) => x.i);
-  for (const h of hits) ring(h).filter((k) => !nbrs(h).includes(k)).forEach((k) => blocked.add(k));
   const fresh = open.filter((i) => !blocked.has(i));
   const pool = fresh.length ? fresh : open;
 

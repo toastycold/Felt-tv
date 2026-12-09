@@ -41,7 +41,7 @@ export function placeFleet(random = Math.random) {
   }
 }
 
-/** A straight line of `size` squares on the board, not on or next to any of the other ships. */
+/** A straight line of `size` squares on the board, not on top of another ship. */
 export function validSpot(cells, size, others) {
   if (cells.length !== size || cells.some((i) => !Number.isInteger(i) || i < 0 || i >= N * N)) return false;
   const sorted = [...cells].sort((a, b) => a - b);
@@ -49,15 +49,8 @@ export function validSpot(cells, size, others) {
   const across = sorted.every((i, k) => i === sorted[0] + k && Math.floor(i / N) === r0);
   const down = sorted.every((i, k) => i === sorted[0] + k * N);
   if (!across && !down) return false;
-  const near = new Set();
-  for (const sh of others) for (const i of sh.cells) {
-    const r = Math.floor(i / N), c = i % N;
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-      const a = r + dr, b = c + dc;
-      if (a >= 0 && a < N && b >= 0 && b < N) near.add(a * N + b);
-    }
-  }
-  return cells.every((i) => !near.has(i));
+  const taken = new Set(others.flatMap((sh) => sh.cells));   // ships may touch, just not overlap
+  return cells.every((i) => !taken.has(i));
 }
 
 export default class BattleshipEngine extends BaseGameEngine {
@@ -170,7 +163,7 @@ export default class BattleshipEngine extends BaseGameEngine {
         const fleet = this.secret.fleets[myTeam];
         const ship = fleet.find((sh) => sh.name === p.name);
         const cells = Array.isArray(p.cells) ? p.cells.map(Number) : [];
-        if (!ship || !validSpot(cells, ship.size, fleet.filter((sh) => sh !== ship))) { s.error = "Ships can't overlap or touch, even at the corners."; break; }
+        if (!ship || !validSpot(cells, ship.size, fleet.filter((sh) => sh !== ship))) { s.error = "Ships can't sit on top of each other."; break; }
         ship.cells = cells;
         break;
       }
