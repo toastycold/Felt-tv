@@ -390,6 +390,8 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive, p
   }
 
   curState = s;
+  // No TV (solo, or hosted from a phone): show the big 3, 2, 1 here too.
+  if (peekFn) countdownOverlay(s);
   if (s.phase === 'countdown') { countdownTicks(s); return; }
 
   if (!game || gameRound !== s.round) {
