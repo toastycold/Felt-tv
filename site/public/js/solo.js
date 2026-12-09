@@ -121,8 +121,8 @@ function play({ name, person, robots, level }) {
     <div class="solo-bar"><button id="quit">✕</button><span class="grow">${escapeHtml(cfg.name)}</span>
       ${table === 'button' ? '<button id="see-table">📺 Table</button>' : ''}
       ${hasHowTo(cfg) ? '<button data-howto>How to play</button>' : ''}</div>
-    <div class="solo-table" id="table" ${table === 'button' ? 'style="display:none"' : ''}>
-      <button class="grow-btn" id="grow">⤢ Bigger</button></div>
+    ${table === 'none' ? '' : `<div class="solo-table" id="table" ${table === 'button' ? 'style="display:none"' : ''}>
+      <button class="grow-btn" id="grow">⤢ Bigger</button></div>`}
     <div id="controller" class="controller"></div>`;
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
   let quitAsk = 0;
@@ -171,9 +171,9 @@ function play({ name, person, robots, level }) {
     ensureTable().then(size);
     size();
   };
-  $('#grow').onclick = () => setBig(!document.body.classList.contains('table-big'));
+  if ($('#grow')) $('#grow').onclick = () => setBig(!document.body.classList.contains('table-big'));
   $('#see-table')?.addEventListener('click', () => setBig(true));
-  if (table !== 'button') ensureTable();
+  if (table === 'top') ensureTable();
 
   // Drawing, at most once a frame.
   function schedule() {
@@ -188,6 +188,7 @@ function play({ name, person, robots, level }) {
     game.renderPlayer(el, {
       state, priv: clone(engine.private.me) || {}, me: 'me', players, sendAction: mine, media,
       setLive: (d) => { live.me = d; pushLive(); },
+      peek: () => live,   // the robots' boards, for games that show them on your phone (Tetris)
     });
     motion?.scan(el, { state, me: 'me' });
     if (frame?.contentWindow?.__soloTable && (table !== 'button' || document.body.classList.contains('table-big'))) {

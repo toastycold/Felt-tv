@@ -36,6 +36,12 @@ function styles() {
     .sheet .tt-champ { color: #a8740a; font-size: 1.7rem; line-height: 1.1; }
     .sheet .tt-wins { color: #a8740a; letter-spacing: .05em; }
     /* phone */
+    .tt-opps { display: flex; justify-content: center; gap: .35rem; margin-bottom: .25rem; }
+    .tt-opp { display: flex; flex-direction: column; align-items: center; font: 700 .62rem var(--body); position: relative; }
+    .tt-opp canvas { width: 30px; height: 60px; border-radius: 3px; }
+    .tt-opp .sprite { position: absolute; top: -4px; left: -10px; z-index: 1; }
+    .tt-opp.dead canvas { opacity: .3; }
+    .tt-opp span { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tt-phone { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
     .tt-phone .tt-top { display: flex; justify-content: space-between; align-items: center; font: 700 .95rem var(--body); margin-bottom: .3rem; }
     .tt-phone .tt-play { display: flex; justify-content: center; gap: .6rem; align-items: flex-start; }
@@ -313,10 +319,12 @@ const holds = new Set();
 function releaseAll() { holds.forEach((t) => clearTimeout(t)); holds.clear(); }
 function stopGame() { cancelAnimationFrame(raf); raf = 0; game = null; releaseAll(); }
 
-export function renderPlayer(el, { state: s, me, players, sendAction, setLive }) {
+let peekFn = null, oppIds = [];
+export function renderPlayer(el, { state: s, me, players, sendAction, setLive, peek }) {
   styles();
   send = sendAction;
   live = setLive ? (d) => setLive({ ...d, r: s.round }) : null;
+  peekFn = peek || null;   // solo: the robots' boards, drawn small above yours
   if (!s.boards || s.phase === 'lobby') { el.innerHTML = '<p class="center muted">Stacking blocks…</p>'; return; }
   const mine = s.boards[me];
   const isVip = players[0]?.id === me;
@@ -353,7 +361,9 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
   if (phoneKey !== key || !el.querySelector('#tt-me')) {
     phoneKey = key;
     stopGame();
+    oppIds = peekFn ? Object.keys(s.boards).filter((id) => id !== me) : [];
     el.innerHTML = `<div class="tt tt-phone">
+      ${oppIds.length ? `<div class="tt-opps">${oppIds.map((id) => `<div class="tt-opp" data-id="${id}">${spriteHtml(players.find((p) => p.id === id)?.person, 'idle', 26)}<canvas width="${W * 4}" height="${H * 4}"></canvas><span>${esc(nameOf(id, players))}</span></div>`).join('')}</div>` : ''}
       <div class="tt-top"><span id="tt-score">0</span><span class="tt-junk" id="tt-junk"></span><span id="tt-lines">Lines 0</span><button class="tt-mute" id="tt-mute" aria-label="Sound on or off">${isMuted() ? '🔇' : '🔊'}</button></div>
       <div class="tt-play"><div class="tt-wrap" id="tt-wrap"><canvas id="tt-me" width="${W * 24}" height="${H * 24}"></canvas></div>
         <div class="tt-side">Hold<canvas id="tt-hold" width="96" height="96"></canvas>Next<canvas id="tt-next" width="96" height="96"></canvas><span id="tt-level">Level 1</span></div></div>
@@ -363,11 +373,13 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive })
         <button data-k="down" aria-label="Down">▼</button><button data-k="right" aria-label="Right">▶</button>
       </div></div>`;
     wirePad(el);
+    fitPhone(el);
     loadSounds();
     const mute = el.querySelector('#tt-mute');
     mute.onclick = () => { setMuted(!isMuted()); mute.textContent = isMuted() ? '🔇' : '🔊'; };
   }
 
+  curState = s;
   if (s.phase === 'countdown') { countdownTicks(s); return; }
 
   if (!game || gameRound !== s.round) {
@@ -455,6 +467,35 @@ function draw(el) {
   const h = el.querySelector('#tt-hold');
   preview(h, game.held);
   h.classList.toggle('used', !game.canHold);
+  if (peekFn && oppIds.length && performance.now() - lastOpp > 150) {
+    lastOpp = performance.now();
+    const all = peekFn() || {};
+    for (const id of oppIds) {
+      const box = el.querySelector(`.tt-opp[data-id="${id}"]`), b = all[id];
+      if (!box) continue;
+      if (b?.cells) paint(box.querySelector('canvas'), b.cells);
+      box.classList.toggle('dead', !!curState?.dead?.includes(id));
+    }
+  }
+}
+let lastOpp = 0, curState = null;
+
+/** Size your board so the whole controller fits the screen without scrolling. */
+function fitPhone(el) {
+  const c = el.querySelector('#tt-me'), box = el.querySelector('.tt-phone');
+  if (!c || !box) return;
+  const doFit = () => {
+    if (!c.isConnected) { removeEventListener('resize', onR); return; }
+    c.style.height = '';
+    const cur = c.getBoundingClientRect().height;
+    const bottom = box.getBoundingClientRect().bottom;
+    const below = Math.max(0, document.scrollingElement.scrollHeight - (bottom + scrollY));   // page padding, links under us
+    const room = innerHeight - 4 - bottom - below;
+    c.style.height = `${Math.max(180, Math.min(cur + room, (innerWidth - 110) * 2))}px`;
+  };
+  const onR = () => doFit();
+  addEventListener('resize', onR);
+  requestAnimationFrame(doFit);
 }
 
 /** Cleared rows burst white and shrink away; a Tetris flashes the whole board in rainbow colors. */
