@@ -7,6 +7,23 @@ import { hasHowTo, openHowTo } from './howto.js';
 import { spriteHtml, matchPerson, pickRobots, personName } from './people.js';
 import { guardBack } from './nav-guard.js';
 
+// Arcade (Tetris): just you, no robots, and a high-score table everyone shares.
+const ARCADE = params_has('arcade');
+function params_has(k) { return new URLSearchParams(location.search).has(k); }
+let fb = null;
+const firebase = () => (fb ||= import('./firebase.js').then(async (m) => { const user = await m.ensureUser(); return { ...m, uid: user.uid }; }));
+async function topScores(gameId, n = 10) {
+  const m = await firebase();
+  const snap = await m.get(m.query(m.ref(m.db, `leaderboards/${gameId}`), m.orderByChild('score'), m.limitToLast(n)));
+  const rows = [];
+  snap.forEach((c) => { rows.push({ id: c.key, ...c.val() }); });
+  return rows.sort((a, b) => b.score - a.score);
+}
+function boardHtml(rows, mark = '') {
+  if (!rows.length) return '<p class="muted center">No scores yet. Be the first!</p>';
+  return `<ol class="arcade-list">${rows.map((r, i) => `<li class="${r.id === mark ? 'me' : ''}"><span class="rk">${i + 1}</span>${spriteHtml(r.person, i === 0 ? 'cheering' : 'idle', 30)}<span class="nm">${escapeHtml(r.name)}</span><b>${Number(r.score).toLocaleString()}</b></li>`).join('')}</ol>`;
+}
+
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const gameId = params.get('game') || '';
@@ -43,15 +60,16 @@ function showSetup() {
   $('#app').innerHTML = `
     <div class="solo-setup">
       <a href="index.html" class="muted small">← All games</a>
-      <h1>${escapeHtml(cfg.name)}</h1>
-      <p class="muted">Just you and some robots, on this phone.</p>
+      <h1>${escapeHtml(cfg.name)}${ARCADE ? ': Arcade' : ''}</h1>
+      <p class="muted">${ARCADE ? 'Just you. Go for the high score.' : 'Just you and some robots, on this phone.'}</p>
       <div class="solo-cast" id="cast"></div>
       <div class="field"><label for="solo-name">Your name</label>
         <input id="solo-name" class="name-input" autocomplete="off" maxlength="16" autocapitalize="words" placeholder="Your name" value="${escapeHtml(localStorage.getItem('tt-realname') || personName(person))}"></div>
-      ${maxBots > minBots ? `<div class="field"><label>Robots</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
-      <div class="field"><label>Difficulty</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>
+      ${ARCADE ? '' : maxBots > minBots ? `<div class="field"><label>Robots</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
+      ${ARCADE ? '<div class="field"><label>High scores</label><div id="arcade-top"><p class="muted center">Loading…</p></div></div>' : `<div class="field"><label>Difficulty</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>`}
       <button class="btn btn-primary btn-big" id="go" style="width:100%">Start</button>
-      ${cfg.solo.party ? `<a class="btn btn-ghost btn-big" style="width:100%;margin-top:.6rem" href="host.html?game=${encodeURIComponent(cfg.id)}&phone=1" id="party">👥 Play with someone nearby</a>
+      ${cfg.solo.arcade && !ARCADE ? `<a class="btn btn-ghost btn-big" style="width:100%;margin-top:.6rem" href="solo.html?game=${encodeURIComponent(cfg.id)}&arcade=1">🕹 Arcade: just you, high scores</a>` : ''}
+      ${cfg.solo.party && !ARCADE ? `<a class="btn btn-ghost btn-big" style="width:100%;margin-top:.6rem" href="host.html?game=${encodeURIComponent(cfg.id)}&phone=1" id="party">👥 Play with someone nearby</a>
         <p class="muted small" style="text-align:center;margin:.4rem 0 0">They scan a code on your phone. No TV needed.</p>` : ''}
       ${hasHowTo(cfg) ? '<button class="btn btn-ghost" data-howto style="width:100%;margin-top:.6rem">How to play</button>' : ''}
     </div>`;
@@ -67,12 +85,13 @@ function showSetup() {
     $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', sz) || `<div style="font-size:${sz * 0.6}px">🙂</div>`}<figcaption>${escapeHtml(personName(person) || nameEl.value.trim() || 'You')}</figcaption></figure>
       <span class="vs">vs</span>${foes.slice(0, bots).map((r) => `<figure>${spriteHtml(r.person, 'idle', sz)}<figcaption>${r.name}</figcaption></figure>`).join('')}`;
     document.querySelectorAll('#solo-bots button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === bots)));
+    if (ARCADE) { $('#cast').innerHTML = $('#cast').innerHTML.replace(/<span class="vs">vs<\/span>[\s\S]*$/, ''); }
     document.querySelectorAll('#level button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
     motion?.scan($('#cast'));
   };
   nameEl.addEventListener('input', draw);
   $('#solo-bots')?.addEventListener('click', (e) => { const n = +e.target.closest('[data-n]')?.dataset.n; if (n) { bots = n; draw(); } });
-  $('#level').addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { level = v; draw(); } });
+  $('#level')?.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { level = v; draw(); } });
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
   $('#party')?.addEventListener('click', () => {
     const real = nameEl.value.trim().replace(/\s+/g, ' ');
@@ -81,6 +100,8 @@ function showSetup() {
     save({ ...load(), level });
   });
   draw();
+  if (ARCADE) topScores(cfg.id).then((rows) => { $('#arcade-top') && ($('#arcade-top').innerHTML = boardHtml(rows)); })
+    .catch(() => { $('#arcade-top') && ($('#arcade-top').innerHTML = '<p class="muted center">High scores need the internet.</p>'); });
   $('#go').onclick = () => {
     const real = nameEl.value.trim().replace(/\s+/g, ' ');
     person = matchPerson(real);
@@ -88,7 +109,7 @@ function showSetup() {
     const s = load();
     save({ ...s, level, bots: { ...(s.bots || {}), [cfg.id]: bots } });
     const name = personName(person) || (real ? real.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : 'You');
-    play({ name, person, robots: robots.filter((r) => r.person !== person).slice(0, bots), level });
+    play({ name, person, robots: ARCADE ? [] : robots.filter((r) => r.person !== person).slice(0, bots), level });
   };
 }
 
@@ -132,6 +153,7 @@ function play({ name, person, robots, level }) {
       ${hasHowTo(cfg) ? '<button data-howto>How to play</button>' : ''}</div>
     ${table === 'none' ? '' : `<div class="solo-table" id="table" ${table === 'button' ? 'style="display:none"' : ''}>
       <button class="grow-btn" id="grow">⤢ Bigger</button></div>`}
+    ${ARCADE ? '<div class="arcade-end" id="arcade-end" hidden></div>' : ''}
     <div class="solo-diff" id="solo-diff" hidden><span>Robots</span><div class="seg">${LEVELS.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div>
     <div id="controller" class="controller"></div>`;
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
@@ -205,8 +227,9 @@ function play({ name, person, robots, level }) {
     if (!el) return;
     // Between games: change how hard the robots are for the next one.
     const diff = $('#solo-diff');
+    if (ARCADE) arcadeEnd(state);
     if (diff) {
-      diff.hidden = state.phase !== 'over';
+      diff.hidden = ARCADE || state.phase !== 'over';
       diff.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
     }
     game.renderPlayer(el, {
@@ -220,6 +243,28 @@ function play({ name, person, robots, level }) {
     }
     think();
     for (const h of handles) h.update(state);
+  }
+
+  // ---- Arcade: save the score when you top out, then show where it landed ----
+  let savedRound = -1;
+  function arcadeEnd(st) {
+    const box = $('#arcade-end');
+    if (!box) return;
+    if (st.phase !== 'over') { box.hidden = true; return; }
+    if (savedRound === st.round) return;
+    savedRound = st.round;
+    const b = st.boards?.me || {};
+    box.hidden = false;
+    box.innerHTML = '<p class="muted center">Saving your score…</p>';
+    firebase().then(async (m) => {
+      const entry = { uid: m.uid, name: name.slice(0, 16), person: (person || '').slice(0, 16), score: b.score || 0, lines: b.lines || 0, level: b.level || 1, at: m.serverTimestamp() };
+      const r = m.push(m.ref(m.db, `leaderboards/${cfg.id}`));
+      await m.set(r, entry);
+      const rows = await topScores(cfg.id);
+      const rank = rows.findIndex((x) => x.id === r.key);
+      box.innerHTML = `<h3>${rank === 0 ? '🏆 New high score!' : rank > 0 ? `You made the board: #${rank + 1}` : `${(b.score || 0).toLocaleString()} points`}</h3>${boardHtml(rows, r.key)}`;
+      if (rank === 0) motion?.fx?.confetti?.(box);
+    }).catch(() => { box.innerHTML = `<p class="muted center">${(b.score || 0).toLocaleString()} points. Couldn't save it (no internet?).</p>`; });
   }
 
   // ---- Bots ----

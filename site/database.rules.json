@@ -99,6 +99,42 @@
     "content": {
       ".read": "auth != null",
       ".write": "auth != null && auth.token.email === 'ouderkirkh10@gmail.com' && auth.token.email_verified === true"
+    },
+    "leaderboards": {
+      "$game": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "score"
+        ],
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && $game.matches(/^[a-z0-9-]{1,40}$/)",
+          ".validate": "newData.hasChildren(['uid', 'name', 'score', 'at'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+          },
+          "person": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "score": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999999"
+          },
+          "lines": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+          },
+          "level": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "uid": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

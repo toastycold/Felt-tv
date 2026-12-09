@@ -21,7 +21,8 @@
   "solo": {
     "max": 6,
     "table": "none",
-    "party": true
+    "party": true,
+    "arcade": true
   },
   "party": true,
   "hideSuggestWhilePlaying": true

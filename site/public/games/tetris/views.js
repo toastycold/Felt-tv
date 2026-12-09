@@ -360,7 +360,7 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive, p
       ${s.bestOf > 1 && !s.solo ? `<p class="tt-wins" style="font-size:1.3rem">Your wins <span style="letter-spacing:.15em">${dots(s, me)}</span></p>` : ''}
       ${s.phase !== 'over' ? '<p class="muted">Watch the TV to see who wins.</p>' : isVip ? `<div class="tt-actions"><button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button></div>` : `<p class="muted">The VIP or the TV can start the ${s.matchOver || s.solo ? 'next game' : 'next battle'}.</p>`}</div>`;
     el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
-    if (peekFn && s.phase === 'over') finalBoards(el, s, me, players);
+    if (peekFn && s.phase === 'over' && !s.solo) finalBoards(el, s, me, players);
     // Winning sounds: you won this game, or the whole match.
     if (s.phase === 'over' && !s.solo && (s.winner === me || s.champ === me) && soundKey !== key) { soundKey = key; sfx('win'); }
     return;

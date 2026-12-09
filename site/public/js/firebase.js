@@ -30,8 +30,7 @@ import {
   orderByValue,
   orderByChild,
   endAt,
-  limitToFirst,
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+  limitToFirst, limitToLast } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { firebaseConfig, ADMIN_EMAIL } from './firebase-config.js';
 
 export const isConfigured = !firebaseConfig.apiKey.startsWith('YOUR_');
@@ -45,12 +44,12 @@ const app = initializeApp(firebaseConfig);
 const isBot = /[?&](bot|solo)=/.test(location.search); // bots and the phone-test controller
 // Phones remember who you are even after the app closes, so you can jump back into the same game.
 // (The TV and admin page keep using one sign-in per tab.)
-const isPlayer = /\/play\.html$/.test(location.pathname) || /\/suggest\.html$/.test(location.pathname);
+const isPlayer = /\/(play|suggest|solo)\.html$/.test(location.pathname);   // keep the same sign-in (solo: your arcade scores)
 export const auth = initializeAuth(app, { persistence: isBot ? inMemoryPersistence : isPlayer ? browserLocalPersistence : browserSessionPersistence });
 export const db = getDatabase(app);
 
 export { ref, get, set, update, remove, push, onValue, onChildAdded, onDisconnect, serverTimestamp };
-export { query, orderByValue, orderByChild, endAt, limitToFirst };
+export { query, orderByValue, orderByChild, endAt, limitToFirst, limitToLast };
 export { ADMIN_EMAIL };
 
 /** Admin sign-in with Google (admin.html only). Resolves with the signed-in user. */

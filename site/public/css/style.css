@@ -488,3 +488,17 @@ html.is-phone .nearby .sub { margin: .2rem 0 .6rem; font-size: 1rem; }
 .nearby-game { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; color: inherit; background: rgba(0,0,0,.2); border-radius: 14px; padding: .45rem; font: 800 .95rem var(--display); }
 .nearby-game img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px; }
 .bar-end { margin-left: .5rem; padding: .15rem .6rem; border-radius: 999px; border: 0; background: rgba(0,0,0,.3); color: #fff; font: 700 .75rem system-ui, sans-serif; }
+
+/* Arcade high scores */
+.arcade-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .25rem; }
+.arcade-list li { display: flex; align-items: center; gap: .45rem; padding: .25rem .5rem; border-radius: 10px; background: rgba(0,0,0,.18); font-weight: 700; }
+.arcade-list li .rk { width: 1.4rem; text-align: center; opacity: .75; }
+.arcade-list li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arcade-list li b { font: 800 1.05rem var(--display); color: var(--gold); }
+.arcade-list li.me { background: var(--gold); color: #1d2a24; }
+.arcade-list li.me b { color: #1d2a24; }
+.arcade-list li:first-child .rk::before { content: '🏆'; }
+.arcade-list li:first-child .rk { font-size: 0; } .arcade-list li:first-child .rk::before { font-size: 1rem; }
+.arcade-end { margin: 0 0 .5rem; }
+.arcade-end[hidden] { display: none; }
+.arcade-end h3 { margin: .2rem 0 .4rem; text-align: center; }
