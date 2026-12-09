@@ -16,7 +16,7 @@ function styles() {
     .pw-patch { display: inline-grid; gap: 0; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
     .pw-patch i { width: var(--u, 18px); height: var(--u, 18px); }
     .pw-patch i.on { background: var(--fab) center / calc(var(--u, 18px) * 3); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); border-radius: 2px; position: relative; }
-    .pw-patch i.btn::after, .pw-quilt i.btn::after { content: ''; position: absolute; inset: 18%; background: url(${art('button')}) center / contain no-repeat; }
+    .pw-patch i.bt::after, .pw-quilt i.bt::after { content: ''; position: absolute; inset: 18%; background: url(${art('button')}) center / contain no-repeat; }
     .pw-offer { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .5rem .6rem; border-radius: 12px; background: rgba(246,238,219,.92); color: #3b2a1a; min-width: 6rem; }
     .pw-offer .tags { font: 800 .9rem var(--body); display: flex; gap: .5rem; }
     .pw-offer.pick { cursor: pointer; } .pw-offer.sel { box-shadow: 0 0 0 4px var(--gold), 0 0 16px var(--gold); }
@@ -66,6 +66,34 @@ function styles() {
     .pw-phone .row { display: flex; gap: .45rem; justify-content: center; flex-wrap: wrap; margin: .4rem 0; }
     .pw-phone .hint { text-align: center; font: 600 .9rem var(--body); margin: .2rem 0; }
     .pw-phone .opp { text-align: center; font: 700 .85rem var(--body); opacity: .85; }
+    .pw-news { background: rgba(246,238,219,.95); color: #3b2a1a; border-radius: 14px; padding: .55rem .75rem; margin: .4rem 0 .6rem; min-height: 3.2rem; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+    .pw-news li { list-style: none; display: flex; align-items: center; gap: .5rem; font: 700 .95rem var(--body); margin: .15rem 0; }
+    .pw-news ul { margin: 0; padding: 0; }
+    .pw-news .pw-patch { --u: 9px; flex: none; }
+    .pw-news.fresh li { animation: pw-line .45s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(var(--n) * .55s); }
+    @keyframes pw-line { from { opacity: 0; transform: translateX(-18px) scale(.96); } }
+    .pw-news .lead { font: 800 .72rem var(--body); letter-spacing: .02em; opacity: .6; margin-bottom: .1rem; }
+    .pw-duo { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .3rem 0; align-items: start; }
+    .pw-card { background: rgba(0,0,0,.22); border-radius: 12px; padding: .45rem .5rem; text-align: center; position: relative; border: 2px solid transparent; }
+    .pw-card.now { border-color: var(--gold); box-shadow: 0 0 12px rgba(242,194,48,.5); }
+    .pw-card h4 { margin: 0 0 .25rem; font: 800 .95rem var(--display); display: flex; justify-content: center; align-items: center; gap: .3rem; }
+    .pw-card .money { font: 800 1.6rem var(--display); display: inline-flex; align-items: center; gap: .3rem; }
+    .pw-card .money img { width: 1.4rem; }
+    .pw-card .sub { font: 600 .78rem var(--body); opacity: .9; }
+    .pw-card .pw-quilt { --qw: 92px; padding: 3px; gap: 0; margin: .3rem auto 0; box-shadow: 0 0 0 2px #b68f55; border-radius: 6px; }
+    .pw-card .pw-quilt i.f { border-width: 1px !important; }
+    .pw-card .pw-quilt i.bt::after { inset: 8%; }
+    .pw-float { position: absolute; left: 50%; top: 1.6rem; transform: translateX(-50%); font: 800 1.4rem var(--display); pointer-events: none; animation: pw-float 1.6s ease-out forwards; text-shadow: 0 2px 4px #000; }
+    .pw-float.up { color: #8fe39f; } .pw-float.down { color: #ffb37a; }
+    @keyframes pw-float { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
+    .pw-bar { position: relative; height: 34px; margin: .9rem .5rem .2rem; }
+    .pw-bar .line { position: absolute; left: 0; right: 0; top: 15px; height: 5px; border-radius: 3px; background: rgba(246,238,219,.35); }
+    .pw-bar .m { position: absolute; top: 8px; width: 18px; height: 18px; transform: translateX(-50%); background: center / contain no-repeat; }
+    .pw-bar .tok { position: absolute; top: -6px; transform: translateX(-50%); transition: left .9s cubic-bezier(.3,1.3,.5,1); display: flex; flex-direction: column; align-items: center; font: 800 .62rem var(--body); z-index: 2; }
+    .pw-bar .tok b { width: 16px; height: 16px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+    .pw-bar .tok.lo { top: 14px; flex-direction: column-reverse; }
+    .pw-bar .fin { position: absolute; right: -6px; top: 6px; font-size: 1.1rem; }
+    .pw-why { font: 600 .8rem var(--body); text-align: center; opacity: .85; margin: .1rem 0 .4rem; }
   `);
 }
 
@@ -77,7 +105,7 @@ export function patchHtml(id, cls = '', attrs = '') {
   let html = '';
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const i = on.get(r * 10 + c);
-    html += i === undefined ? '<i></i>' : `<i class="on ${i < btn ? 'btn' : ''}"></i>`;
+    html += i === undefined ? '<i></i>' : `<i class="on ${i < btn ? 'bt' : ''}"></i>`;
   }
   return `<div class="pw-patch ${cls}" style="grid-template-columns:repeat(${w},var(--u,18px));--fab:url(${fabric(id)})" ${attrs}>${html}</div>`;
 }
@@ -96,7 +124,7 @@ function quiltHtml(q, { ghost = null, bad = false, tap = false, newCells = [] } 
     if (id) {
       const r = Math.floor(i / N), c = i % N, same = (rr, cc) => rr >= 0 && rr < N && cc >= 0 && cc < N && q[rr * N + cc] === id && id !== -1;
       const edge = `${same(r - 1, c) ? '' : 'et'} ${same(r, c + 1) ? '' : 'er'} ${same(r + 1, c) ? '' : 'eb'} ${same(r, c - 1) ? '' : 'el'}`;
-      return `<i class="f ${id === -1 ? 'lea' : ''} ${edge} ${btnCell.has(i) ? 'btn' : ''} ${nw.has(i) ? 'new' : ''}" style="--fab:url(${fabric(id)})" ${tap ? `data-cell="${i}"` : ''}></i>`;
+      return `<i class="f ${id === -1 ? 'lea' : ''} ${edge} ${btnCell.has(i) ? 'bt' : ''} ${nw.has(i) ? 'new' : ''}" style="--fab:url(${fabric(id)})" ${tap ? `data-cell="${i}"` : ''}></i>`;
     }
     return `<i class="${tap ? 'tap' : ''}" data-cell="${i}"></i>`;
   }).join('')}</div>`;
@@ -142,6 +170,26 @@ export function renderBoard(el, { state: s, players, sendAction }) {
 
 // ---------------- phone ----------------
 let ui = { key: '', pick: null, o: 0, at: null };
+let seenNews = -1, seenSew = -1, seenMoney = {};
+
+/** The "what just happened" box: the last move, in plain words. */
+function newsHtml(s, who, fresh) {
+  const items = (s.news?.items || []).filter((e) => e.t !== 'end');
+  const lines = items.map((e) => {
+    const n = (x) => `${x} ${BTN()}`;
+    switch (e.t) {
+      case 'buy': return `${patchHtml(e.patch)}<span>${who(e.id)} bought a patch for ${n(e.cost)} and sewed it on${e.plus ? `. It has ${e.plus} button${e.plus > 1 ? 's' : ''} on it: +${e.plus} income at every payday` : ''}.</span>`;
+      case 'advance': return `<span>⏩ ${who(e.id)} skipped ahead ${e.spaces} space${e.spaces > 1 ? 's' : ''} and got ${n(e.n)} (one per space).</span>`;
+      case 'income': return `<span>💰 Payday! ${who(e.id)} passed a button on the track and collected ${n(e.n)}.</span>`;
+      case 'leather': return `<span>🟫 ${who(e.id)} passed a leather square: a free 1×1 patch.</span>`;
+      case 'sewleather': return `<span>🪡 ${who(e.id)} sewed on the leather square.</span>`;
+      case 'bonus': return `<span>🏅 ${who(e.id)} filled a full 7×7 square: +7 points!</span>`;
+      default: return '';
+    }
+  }).filter(Boolean);
+  if (!lines.length) return `<div class="pw-news"><div class="lead">What's happening</div><ul><li><span>Buy patches with buttons and sew them on your quilt. The bigger the patch, the fewer empty squares at the end.</span></li></ul></div>`;
+  return `<div class="pw-news ${fresh ? 'fresh' : ''}"><div class="lead">Just now</div><ul>${lines.map((l, i) => `<li style="--n:${i}">${l}</li>`).join('')}</ul></div>`;
+}
 export function renderPlayer(el, ctx) {
   const { state: s, me, players, sendAction } = ctx;
   styles();
@@ -189,12 +237,45 @@ export function renderPlayer(el, ctx) {
     attrs: myTurn && BY_ID[id].cost <= pl.buttons ? `data-pick="${id}"` : '',
   })).join('');
   const err = s.error?.to === me ? s.error.text : '';
-  el.innerHTML = `<div class="pw pw-phone"><h2>${head}</h2>${statHtml(pl)}
-    <p class="opp">${opp ? `${esc(nameOf(oppId, players))}: ${BTN()} ${opp.buttons} · +${opp.income} income · space ${opp.pos}` : ''}</p>
+  // What just happened (animated in, one line at a time, the first time it shows).
+  const fresh = s.news && s.news.k !== seenNews;
+  const mineNew = s.last && s.last.id === me && s.last.k !== seenSew ? s.last.cells || [] : [];
+  const theirNew = s.last && s.last.id === oppId && s.last.k !== seenSew ? s.last.cells || [] : [];
+  const who = (id) => (id === me ? 'You' : esc(nameOf(id, players)));
+  const card = (id, i) => {
+    const p = s.p[id], mineCard = id === me, now = (s.phase === 'play' && s.turn === id) || s.leatherFor === id;
+    return `<div class="pw-card ${now ? 'now' : ''}" data-who="${mineCard ? 'me' : 'them'}" style="--c:${SEAT_COLOR[i]}">
+      <h4><span style="width:.7rem;height:.7rem;border-radius:50%;background:${SEAT_COLOR[i]};display:inline-block"></span>${mineCard ? 'You' : esc(nameOf(id, players))}${p.bonus ? ' 🏅' : ''}</h4>
+      <div class="money"><img src="${art('button')}" alt="buttons">${p.buttons}</div>
+      <div class="sub">+${p.income} income · score if it ended now: ${score(p)}</div>
+      ${mineCard ? '' : quiltHtml(p.quilt, { newCells: theirNew })}</div>`;
+  };
+  const pct = (pos) => `${(pos / END) * 100}%`;
+  const bar = `<div class="pw-bar"><div class="line"></div>
+    ${INCOME_AT.map((x) => `<span class="m" style="left:${pct(x)};background-image:url(${art('button')})" title="Payday"></span>`).join('')}
+    ${s.leathersLeft.map((x) => `<span class="m" style="left:${pct(x)};background-image:url(${art('leather')})" title="Leather patch"></span>`).join('')}
+    <span class="fin">🏁</span>
+    ${s.seats.map((id, i) => `<span class="tok ${i ? 'lo' : ''}" style="left:${pct(s.p[id].pos)};--c:${SEAT_COLOR[i]}"><span>${id === me ? 'You' : esc(nameOf(id, players))}</span><b></b></span>`).join('')}</div>`;
+  el.innerHTML = `<div class="pw pw-phone"><h2>${head}</h2>
+    ${newsHtml(s, who, fresh)}
+    <div class="pw-duo">${s.seats.map((id, i) => card(id, i)).join('')}</div>
+    ${bar}
+    <p class="pw-why">Buttons buy patches and are your points at the end. Each empty square costs 2. Whoever is behind on the track goes next.</p>
     ${s.phase !== 'over' ? `<div class="row">${offers}</div>` : ''}
     <p class="hint">${hint}</p><div class="pw-err">${esc(err)}</div>
-    ${quiltHtml(pl.quilt, { ghost, bad, tap: (myTurn && !!ui.pick) || sewingLeather })}
+    ${quiltHtml(pl.quilt, { ghost, bad, tap: (myTurn && !!ui.pick) || sewingLeather, newCells: mineNew })}
     <div class="row">${acts}</div></div>`;
+  // Buttons going up or down float over the counter.
+  for (const id of s.seats) {
+    const was = seenMoney[id], nowB = s.p[id].buttons;
+    if (was !== undefined && was !== nowB) {
+      const c = el.querySelector(`.pw-card[data-who="${id === me ? 'me' : 'them'}"]`);
+      if (c) { const f = document.createElement('span'); f.className = `pw-float ${nowB > was ? 'up' : 'down'}`; f.textContent = `${nowB > was ? '+' : '−'}${Math.abs(nowB - was)}`; c.appendChild(f); }
+    }
+    seenMoney[id] = nowB;
+  }
+  if (s.news) seenNews = s.news.k;
+  if (s.last) seenSew = s.last.k;
 
   el.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { const id = Number(b.dataset.pick); ui.pick = ui.pick === id ? null : id; ui.o = 0; ui.at = null; rerender(); }));
   el.querySelectorAll('[data-cell]').forEach((d) => (d.onclick = () => {

@@ -30,6 +30,13 @@ export default class PatchworkEngine extends BaseGameEngine {
   }
 
   nameOf(id) { return this.players.find((p) => p.id === id)?.name || 'Someone'; }
+  /** Something that just happened, for the "what just happened" feed on the phones and TV. */
+  ev(e) { (this.events ||= []).push(e); }
+  sync() {
+    const s = this.state;
+    if (this.events?.length) { s.news = { k: (s.news?.k || 0) + 1, items: this.events }; this.events = []; }
+    super.sync();
+  }
   log(t) { this.state.log.unshift(t); this.state.log.length = Math.min(this.state.log.length, 4); }
   other(id) { return this.state.seats.find((x) => x !== id); }
 
@@ -45,17 +52,17 @@ export default class PatchworkEngine extends BaseGameEngine {
   moveTo(id, to) {
     const s = this.state, me = s.p[id], from = me.pos;
     to = Math.min(END, to);
-    for (const at of INCOME_AT) if (at > from && at <= to && me.income) { me.buttons += me.income; this.log(`${this.nameOf(id)} collected ${me.income} button${me.income === 1 ? '' : 's'} of income`); }
+    for (const at of INCOME_AT) if (at > from && at <= to && me.income) { me.buttons += me.income; this.ev({ t: 'income', id, n: me.income }); this.log(`${this.nameOf(id)} collected ${me.income} button${me.income === 1 ? '' : 's'} of income`); }
     let leathers = 0;
     s.leathersLeft = s.leathersLeft.filter((at) => { if (at > from && at <= to) { leathers++; return false; } return true; });
     me.pos = to;
     s.top = id;
-    if (leathers) { s.phase = 'leather'; s.leatherFor = id; s.leatherN = leathers; this.log(`${this.nameOf(id)} got a leather patch to sew on`); }
+    if (leathers) { this.ev({ t: 'leather', id }); s.phase = 'leather'; s.leatherFor = id; s.leatherN = leathers; this.log(`${this.nameOf(id)} got a leather patch to sew on`); }
   }
 
   afterSew(id) {
     const s = this.state, me = s.p[id];
-    if (!s.bonusBy && has7x7(me.quilt)) { s.bonusBy = id; me.bonus = true; this.log(`${this.nameOf(id)} finished a 7×7 square: +7 bonus! 🏅`); }
+    if (!s.bonusBy && has7x7(me.quilt)) { s.bonusBy = id; me.bonus = true; this.ev({ t: 'bonus', id }); this.log(`${this.nameOf(id)} finished a 7×7 square: +7 bonus! 🏅`); }
   }
 
   endTurn() {
@@ -67,6 +74,7 @@ export default class PatchworkEngine extends BaseGameEngine {
       const [a, b] = s.seats;
       // Ties go to whoever reached the end first (that's the one NOT on top).
       s.winner = !b ? a : s.final[a] > s.final[b] ? a : s.final[b] > s.final[a] ? b : this.other(s.top);
+      this.ev({ t: 'end' });
       this.log(`${this.nameOf(s.winner)} wins with ${s.final[s.winner]} points! 🧵`);
       this.sync(); return;
     }
@@ -86,6 +94,7 @@ export default class PatchworkEngine extends BaseGameEngine {
       const [r, c] = p.cell || [];
       if (!fits(pl.quilt, [[r, c]])) return fail('Pick an empty square.');
       pl.quilt[r * N + c] = -1;
+      this.ev({ t: 'sewleather', id: me });
       s.last = { id: me, cells: [[r, c]], patch: -1, k: ++s.k };
       s.leatherN -= 1;
       this.afterSew(me);
@@ -100,6 +109,7 @@ export default class PatchworkEngine extends BaseGameEngine {
       const gain = to - pl.pos;
       if (gain <= 0) return;
       pl.buttons += gain;
+      this.ev({ t: 'advance', id: me, n: gain, spaces: to - pl.pos });
       this.log(`${this.nameOf(me)} skipped ahead and took ${gain} button${gain === 1 ? '' : 's'}`);
       s.last = { id: me, advance: gain, k: ++s.k };
       this.moveTo(me, to);
@@ -115,6 +125,7 @@ export default class PatchworkEngine extends BaseGameEngine {
       if (cells.length !== patch.cells.length || !matchesShape(id, cells) || !fits(pl.quilt, cells)) return fail('It doesn’t fit there.');
       pl.buttons -= patch.cost;
       pl.income += patch.buttons;
+      this.ev({ t: 'buy', id: me, patch: id, cost: patch.cost, time: patch.time, plus: patch.buttons });
       for (const [r, c] of cells) pl.quilt[r * N + c] = id;
       const idx = s.ring.indexOf(id);
       s.ring.splice(idx, 1);

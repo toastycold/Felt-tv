@@ -39,6 +39,10 @@
   },
   "solo": {
     "max": 2,
-    "table": "button"
+    "table": "button",
+    "pace": [
+      1700,
+      2500
+    ]
   }
 }

@@ -209,7 +209,7 @@ function play({ name, person, robots, level }) {
       let mv;
       try { mv = game.soloMove(ctxFor(b)); } catch (err) { console.error('[bot]', err); continue; }
       if (!mv) continue;
-      const [lo, hi] = pace[level] || pace.medium;
+      const [lo, hi] = (!params.has('fast') && cfg.solo.pace) || pace[level] || pace.medium;   // some games want bots slower, to follow along
       const wait = params.has('fast') ? lo : mv[2] ?? lo + Math.random() * (hi - lo);
       timers[b.id] = setTimeout(() => {
         timers[b.id] = 0;
