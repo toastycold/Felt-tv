@@ -458,3 +458,7 @@ html.is-phone #browse { width: 100%; }
 .shelf-sec { overflow-x: clip; }
 /* Things sliding in from the side (the room-code card's entrance) must not widen the page on a phone. */
 html.is-phone, html.is-phone body, .hero { overflow-x: clip; }
+/* Phone home: the scroller is only as tall as its cards, so no big gaps above or below. */
+html.is-phone .shelf-sec .cf { height: 250px; }
+html.is-phone .shelf-sec .cf-foot { margin-top: .5rem; }
+html.is-phone .phone-head { margin-bottom: .2rem; }

@@ -47,7 +47,8 @@ export function skyjoStyles() {
     .sk-center .sk-card { width: 4.4rem; font-size: 2rem; }
     .sk-pile { text-align: center; font-size: .85rem; opacity: .85; }
     .sk-pile .sk-card { margin-bottom: .3rem; }
-    .sk-hand { outline: 4px solid var(--gold); }
+    .sk-hand { outline: 4px solid var(--gold); animation: sk-draw .45s cubic-bezier(.2,1.5,.4,1); }
+    @keyframes sk-draw { from { transform: translateY(-18px) scale(.6); opacity: 0; } }
     .sk-status { text-align: center; margin-bottom: .75rem; }
     .sk-log { list-style: none; padding: 0; margin: .5rem 0 0; opacity: .8; font-size: .9rem; text-align: center; }
     .sk-totals th, .sk-totals td { padding: .35rem .8rem; text-align: right; }
@@ -67,7 +68,9 @@ export function skyjoStyles() {
     .sk-opps { display: flex; justify-content: center; gap: .25rem; flex-wrap: wrap; }
     .sk-opp { padding: .2rem .25rem; border-radius: 8px; border: 2px solid transparent; background: rgba(0,0,0,.18); }
     .sk-opp.now { border-color: var(--gold); box-shadow: 0 0 8px rgba(242,194,48,.5); }
-    .sk-opp-name { display: flex; justify-content: space-between; gap: .3rem; font: 700 .65rem var(--body); margin-bottom: 2px; max-width: 52px; white-space: nowrap; overflow: hidden; }
+    .sk-opp-name { display: flex; justify-content: space-between; gap: .2rem; font: 700 .65rem var(--body); margin-bottom: 2px; width: 50px; white-space: nowrap; }
+    .sk-opp-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .sk-opp-name b { flex: none; }
     .sk-opp-name b { color: var(--gold); }
     .sk-opp .sk-grid.small { width: 50px; gap: 2px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .sk-opp .sk-grid.small .sk-card { font-size: .58rem; border-radius: 2px; box-shadow: none; }

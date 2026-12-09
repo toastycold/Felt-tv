@@ -48,7 +48,7 @@ export function renderPlayer(el, ctx) {
   const name = (id) => (id === me ? 'You' : esc(nameOf(id, players)));
   const opps = solo ? s.seats.filter((id) => id !== me) : [];
   const strip = opps.length ? `<div class="sk-opps">${opps.map((id) => `<div class="sk-opp ${s.phase === 'play' && s.seats[s.turn] === id ? 'now' : ''}">
-      <div class="sk-opp-name">${name(id)}<b>${gridSum(s.grids[id])}</b></div>${gridHtml(s.grids[id], { small: true, owner: id })}</div>`).join('')}</div>` : '';
+      <div class="sk-opp-name"><span>${name(id)}</span><b>${gridSum(s.grids[id])}</b></div>${gridHtml(s.grids[id], { small: true, owner: id })}</div>`).join('')}</div>` : '';
   // The last move, so you can see what got tossed.
   const m = s.move;
   const fresh = m && m.k !== seenMove;
