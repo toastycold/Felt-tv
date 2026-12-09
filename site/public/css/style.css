@@ -169,7 +169,7 @@ body.phone .page { max-width: 480px; padding: .75rem 1rem 2rem; }
 .join-form { margin-top: 1.5rem; }
 .join-form h1 { font-size: 2.2rem; }
 .join-form label { display: block; font-weight: 700; margin-bottom: .35rem; }
-.join-form .name-input {
+.join-form .name-input, .solo-setup .name-input {
   width: 100%; padding: .85rem 1rem; font: 700 1.3rem var(--body); border-radius: 12px;
   border: 2px solid var(--card-edge); background: #fffaf0; color: var(--ink); margin-bottom: 1.25rem;
 }
@@ -402,7 +402,9 @@ html.is-tv .page { min-height: 0; }
 .cf-solo { background: var(--cream, #f7f0dc); color: #1d2a24; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
 
 /* ---------- Solo: one phone against bots ---------- */
-body.solo { overscroll-behavior: none; }
+body.solo { overscroll-behavior: none; overflow-x: hidden; }
+html:has(body.solo) { overflow-x: hidden; }
+.solo-setup { overflow-x: clip; }
 .solo-setup { max-width: 460px; margin: 0 auto; }
 .solo-setup h1 { margin: .2rem 0 .1rem; }
 .solo-setup .field { margin: 1.1rem 0; }
@@ -412,9 +414,12 @@ body.solo { overscroll-behavior: none; }
   background: #fff; color: #1d2a24; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--gold); border-color: #1d2a24; box-shadow: 0 3px 0 #1d2a24; }
 .seg small { display: block; font: 400 .75rem var(--body, system-ui); opacity: .75; }
-.solo-cast { display: flex; justify-content: center; align-items: flex-end; gap: .2rem; flex-wrap: wrap; min-height: 100px; margin: .6rem 0; }
-.solo-cast figure { margin: 0; text-align: center; font-weight: 700; font-size: .85rem; }
-.solo-cast .vs { align-self: center; font: 800 1.2rem var(--display); opacity: .7; margin: 0 .4rem; }
+.solo-cast { contain: inline-size; width: 100%; display: flex; justify-content: center; align-items: flex-end; gap: .2rem; flex-wrap: nowrap; height: 118px; margin: .6rem 0; overflow: hidden; }
+.solo-cast figure { margin: 0; text-align: center; font-weight: 700; font-size: .78rem; width: var(--cell, 84px); flex: none; display: flex; flex-direction: column; align-items: center; }
+.solo-cast figure .sprite { margin: 0 -40px; }
+.solo-cast figcaption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(var(--cell, 84px) + 6px); }
+.solo-setup { scrollbar-gutter: stable; }
+.solo-cast .vs { align-self: center; flex: none; font: 800 1.2rem var(--display); opacity: .7; margin: 0 .4rem; }
 .solo-bar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; margin: -.5rem -.5rem .4rem;
   background: var(--felt-deep, #173d2e); color: #fff; font-weight: 700; }
 .solo-bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -425,4 +430,3 @@ body.table-big .solo-table { position: fixed; inset: 0; z-index: 2500; border-ra
 .solo-table .grow-btn { position: absolute; right: .4rem; bottom: .4rem; z-index: 2; font: 700 .8rem system-ui, sans-serif; padding: .3rem .6rem; border-radius: 999px; border: 0;
   background: rgba(0,0,0,.55); color: #fff; }
 body.table-big .solo-table .grow-btn { font-size: 1rem; padding: .5rem 1rem; right: 1rem; bottom: 1rem; }
-.solo-setup .name-input { width: 100%; }

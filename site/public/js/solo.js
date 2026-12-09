@@ -56,8 +56,13 @@ function showSetup() {
   const nameEl = $('#solo-name');
   const draw = () => {
     person = matchPerson(nameEl.value);
-    $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', 84) || '<div style="font-size:3rem">🙂</div>'}<figcaption>${escapeHtml(person || nameEl.value.trim() || 'You')}</figcaption></figure>
-      <span class="vs">vs</span>${robots.slice(0, bots).map((r) => `<figure>${spriteHtml(r.person, 'idle', 84)}<figcaption>${r.name}</figcaption></figure>`).join('')}`;
+    // Everyone fits on one row at the same height, however many robots there are, so nothing jumps.
+    const w = Math.max(240, $('#cast').clientWidth || 340);
+    const cell = Math.floor((w - 64) / (bots + 1));
+    const sz = Math.min(84, Math.round(cell * 1.4));   // the pictures have empty space around them, so they can overlap a bit
+    $('#cast').style.setProperty('--cell', `${Math.min(cell, 90)}px`);
+    $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', sz) || `<div style="font-size:${sz * 0.6}px">🙂</div>`}<figcaption>${escapeHtml(person || nameEl.value.trim() || 'You')}</figcaption></figure>
+      <span class="vs">vs</span>${robots.slice(0, bots).map((r) => `<figure>${spriteHtml(r.person, 'idle', sz)}<figcaption>${r.name}</figcaption></figure>`).join('')}`;
     document.querySelectorAll('#solo-bots button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === bots)));
     document.querySelectorAll('#level button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
     motion?.scan($('#cast'));
