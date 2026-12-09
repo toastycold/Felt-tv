@@ -1,7 +1,7 @@
 // Cover flow game picker for the TV: one game box faces you, the rest fan out at an angle on
 // both sides. Left/right on the remote (or arrow keys) slides to the next box, OK/Enter starts it.
-// With a mouse or touchscreen you can drag and throw the row (GSAP Draggable + Inertia): it glides
-// with your throw and settles on whichever box it stops nearest to. Tap a side box to bring it to
+// With a mouse or touchscreen you can swipe and throw the row: it glides with your throw and
+// settles on whichever box it stops nearest to. Tap a side box to bring it to
 // the middle; tap the middle box (or Play) to start.
 import { loadGsap } from './gsap-loader.js';
 import { escapeHtml } from './catalog.js';
@@ -10,7 +10,8 @@ const reduced = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 // TV browsers have weak graphics: there the row draws only the boxes near the middle, uses
 // half-size covers, and skips the reflections and the letter-by-letter name animation.
 const lite = typeof document !== 'undefined' && (document.documentElement.classList.contains('is-tv')
-  || /FeltTV|SmartTV|SMART-TV|Web0S|webOS|NetCast|Tizen|\bAFT[A-Z]|Android TV|GoogleTV|BRAVIA|CrKey|HbbTV|; TV\b/i.test(navigator.userAgent));
+  || /FeltTV|SmartTV|SMART-TV|Web0S|webOS|NetCast|Tizen|\bAFT[A-Z]|Android TV|GoogleTV|BRAVIA|CrKey|HbbTV|; TV\b/i.test(navigator.userAgent)
+  || !!globalThis.matchMedia?.('(pointer: coarse) and (max-width: 900px)').matches);   // phones too: smoother
 const small = (url) => url.replace(/cover\.(webp|png|jpe?g)(\?.*)?$/, 'cover-sm.webp');
 let G = null; // GSAP, once it has loaded
 
@@ -118,32 +119,61 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
   if (autoFocus) play.focus({ preventScroll: true });
   const onResize = () => { measure(); draw(); };
   addEventListener('resize', onResize);
-  let drag = null;
-  el._cfStop = () => { alive = false; removeEventListener('keydown', onKey); removeEventListener('resize', onResize); drag?.kill(); };
+
+  // Swipe and throw (mouse or finger). We decide early whether a touch is sideways (we move the
+  // row) or up/down (the page scrolls as normal), so the row never gets stuck halfway.
+  const area = el.querySelector('.cf');
+  area.style.touchAction = 'pan-y';
+  const spacing = () => w * 0.42;
+  let tr = null, justDragged = 0;
+  const down = (e) => {
+    if (e.button > 0) return;
+    G?.gsap.killTweensOf(S);
+    tr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: S.pos, lastX: e.clientX, lastT: performance.now(), v: 0, side: null };
+  };
+  const move = (e) => {
+    if (!tr || e.pointerId !== tr.id) return;
+    const dx = e.clientX - tr.x0, dy = e.clientY - tr.y0;
+    if (tr.side === null) {
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+      tr.side = Math.abs(dx) > Math.abs(dy);
+      if (!tr.side) { tr = null; return; }               // up/down: let the page scroll
+      try { area.setPointerCapture(e.pointerId); } catch { /* fine */ }
+      el.classList.add('grabbing');
+    }
+    e.preventDefault();
+    const now = performance.now(), dt = Math.max(1, now - tr.lastT);
+    tr.v = 0.75 * ((e.clientX - tr.lastX) / dt) + 0.25 * tr.v;   // px per ms, smoothed
+    tr.lastX = e.clientX; tr.lastT = now;
+    S.pos = clamp(tr.p0 - dx / spacing());
+    draw();
+  };
+  const up = (e) => {
+    if (!tr || e.pointerId !== tr.id) { tr = null; return; }
+    const t = tr; tr = null;
+    el.classList.remove('grabbing');
+    if (!t.side) return;
+    justDragged = performance.now();
+    // Throw: carry on in the direction of the flick, then settle on the nearest whole box.
+    const fling = performance.now() - t.lastT > 120 ? 0 : t.v * 260 / spacing();
+    go(Math.round(clamp(S.pos - fling)));
+  };
+  area.addEventListener('pointerdown', down);
+  area.addEventListener('pointermove', move, { passive: false });
+  area.addEventListener('pointerup', up);
+  area.addEventListener('pointercancel', up);
+  area.addEventListener('click', (e) => {
+    if (performance.now() - justDragged < 250) { e.preventDefault(); e.stopPropagation(); return; }
+    const b = e.target.closest('.cf-box');
+    if (!b) return;
+    const i = +b.dataset.i;
+    if (i === Math.round(S.pos)) choose(); else go(i);
+  }, true);
+  el._cfStop = () => { alive = false; removeEventListener('keydown', onKey); removeEventListener('resize', onResize); };
 
   G = await loadGsap();
   if (!G || !alive || !el.isConnected) return;
   // A little slide-in from the left so it's obvious the row moves.
   if (!reduced && !lite && !el._cfSeen) { const to = S.pos; S.pos = Math.max(0, to - 3); draw(); G.gsap.to(S, { pos: to, duration: 1.1, ease: 'power3.out', onUpdate: draw }); }
   el._cfSeen = true;
-
-  // Drag and throw: snap only where the throw comes to rest, to the nearest whole box.
-  const proxy = document.createElement('div');
-  let from = 0;
-  const spacing = () => w * 0.42;
-  [drag] = G.Draggable.create(proxy, {
-    trigger: el.querySelector('.cf'),
-    type: 'x', inertia: true, minimumMovement: 6, allowNativeTouchScrolling: true, dragClickables: true,
-    onPress() { G.gsap.killTweensOf(S); from = S.pos + this.x / spacing(); el.classList.add('grabbing'); },
-    onDrag() { S.pos = clamp(from - this.x / spacing()); draw(); },
-    onThrowUpdate() { S.pos = clamp(from - this.x / spacing()); draw(); },
-    snap: { x: (v) => (from - Math.round(clamp(from - v / spacing()))) * spacing() },
-    onRelease() { el.classList.remove('grabbing'); },
-    onClick(e) {
-      const b = e.target.closest('.cf-box');
-      if (!b) return;
-      const i = +b.dataset.i;
-      if (i === Math.round(S.pos)) choose(); else go(i);
-    },
-  });
 }
