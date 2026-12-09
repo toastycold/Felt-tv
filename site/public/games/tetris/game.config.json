@@ -17,5 +17,9 @@
   "averageDurationMinutes": 5,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
-  "cast": false
+  "cast": false,
+  "solo": {
+    "max": 6,
+    "table": "top"
+  }
 }

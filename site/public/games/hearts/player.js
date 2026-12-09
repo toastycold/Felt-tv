@@ -115,3 +115,4 @@ export function botMove({ state: s, priv = {}, me, sendAction }) {
   }
   return true;   // waiting, or between hands (the people press Next)
 }
+export { soloMove } from './solo.js';

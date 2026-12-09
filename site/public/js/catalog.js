@@ -33,6 +33,8 @@ export async function loadGame(id) {
     renderBoard: boardMod.renderBoard,
     renderPlayer: playerMod.renderPlayer,
     botMove: playerMod.botMove,
+    soloMove: playerMod.soloMove,   // solo games: a bot's next move, or nothing
+    startBot: playerMod.startBot,   // solo real-time games (Tetris): a bot that runs itself
   };
 }
 

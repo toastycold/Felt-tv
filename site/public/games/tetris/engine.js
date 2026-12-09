@@ -58,7 +58,14 @@ export default class TetrisEngine extends BaseGameEngine {
     s.dead.push(id);
     s.places[id] = this.alive().length + 1;
     const left = this.alive();
-    if (s.solo ? left.length === 0 : left.length <= 1) {
+    // Solo against bots: once every person is out, the robots' places go by score and it's over.
+    const isBot = (x) => this.players.find((p) => p.id === x)?.bot;
+    if (!s.solo && left.length > 1 && left.every(isBot) && Object.keys(s.boards).some((x) => !isBot(x))) {
+      const rank = [...left].sort((a, b) => (s.boards[b]?.score || 0) - (s.boards[a]?.score || 0));
+      rank.slice(1).reverse().forEach((x) => { s.dead.push(x); s.places[x] = this.alive().length + 1; });
+    }
+    if (s.solo ? left.length === 0 : this.alive().length <= 1) {
+      const left = this.alive();
       s.phase = 'over';
       if (s.solo) s.winner = id;
       else {

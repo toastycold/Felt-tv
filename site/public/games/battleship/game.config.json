@@ -16,5 +16,9 @@
   },
   "averageDurationMinutes": 20,
   "difficultyToLearn": "Easy",
-  "cover": "cover.webp"
+  "cover": "cover.webp",
+  "solo": {
+    "max": 2,
+    "table": "button"
+  }
 }

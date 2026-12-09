@@ -36,5 +36,9 @@
       "Cheap, quick patches can be worth it just to fill space.",
       "Leave room for big patches, and avoid single-square holes."
     ]
+  },
+  "solo": {
+    "max": 2,
+    "table": "button"
   }
 }

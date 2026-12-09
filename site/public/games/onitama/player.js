@@ -100,3 +100,4 @@ export function botMove({ state: s, me, sendAction }) {
   sendAction('game:move', chooseMove(s, color, 5));
   return true;
 }
+export { soloMove } from './solo.js';

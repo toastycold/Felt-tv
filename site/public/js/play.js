@@ -8,13 +8,13 @@ import { buildRoster } from './roster.js';
 import { guardBack } from './nav-guard.js';
 import { loadGame, escapeHtml } from './catalog.js';
 import { wireTileInput, tileInputHtml } from './ui.js';
-import { PEOPLE, spriteHtml } from './people.js';
+import { spriteHtml, matchPerson } from './people.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const BOT = params.has('bot');
 const SOLO = params.has('solo'); // your own controller inside the TV page (phone test mode)
-let person = BOT ? '' : localStorage.getItem('tt-person') || '';
+let person = BOT ? params.get('person') || '' : localStorage.getItem('tt-person') || '';
 // Animations load on the side (never for test bots). If they fail, the controller still works.
 let motion = null;
 const motionReady = BOT ? Promise.resolve() : import('./motion.js').then((m) => (motion = m)).catch((err) => console.warn('[motion] off:', err.message));
@@ -53,13 +53,6 @@ async function main() {
   showJoinForm();
 }
 
-/** The family member a typed name belongs to, ignoring capitals and spaces ('' for guests). */
-// Other names that count as the same person.
-const ALSO = { kristine: 'Kris', matt: 'Matthew', jen: 'Jennifer', jenny: 'Jennifer' };
-function matchPerson(typed) {
-  const t = String(typed || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  return PEOPLE.find((p) => p.toLowerCase() === t) || ALSO[t] || '';
-}
 
 function showJoinForm(error = '') {
   $('#app').innerHTML = `

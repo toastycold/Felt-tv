@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1f4d3a">
   <link rel="icon" type="image/png" href="icons/favicon.png">
@@ -128,6 +128,8 @@
           autoFocus: isTV && first,
           keysWhen: () => (isTV ? !document.activeElement?.closest('.filters') : flowEl.contains(document.activeElement)),
           onChoose: (g) => { location.href = `host.html?game=${encodeURIComponent(g.id)}`; },
+          // Some games also play on one phone against bots, no TV needed.
+          solo: isTV ? undefined : (g) => (g.solo ? `solo.html?game=${encodeURIComponent(g.id)}` : ''),
           extra: isTV ? undefined : (g) => ({ href: `suggest.html?game=${encodeURIComponent(g.id)}`, text: 'Suggest ideas' }),
         });
         first = false;

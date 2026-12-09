@@ -40,3 +40,4 @@ export function renderPlayer(el, { state, me, players, sendAction }) {
   const rematch = el.querySelector('#ttt-rematch');
   if (rematch) rematch.onclick = () => sendAction('game:rematch');
 }
+export { soloMove } from './solo.js';

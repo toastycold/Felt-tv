@@ -7,7 +7,36 @@ export const PEOPLE = [
   'Jacob', 'Jennifer', 'Kris', 'Lincoln', 'Matthew', 'Nora', 'Phil', 'Rhett', 'Sarah', 'Shawn', 'Taya', 'Vera',
 ];
 
-const HAS_SPRITE = new Set(PEOPLE.map((p) => p.toLowerCase()));
+// Bot characters. Each bot that joins gets one of these at random.
+export const ROBOTS = [
+  { name: 'Bolt', person: 'robot-bolt' },
+  { name: 'Sprocket', person: 'robot-sprocket' },
+  { name: 'Pixel', person: 'robot-pixel' },
+  { name: 'Gizmo', person: 'robot-gizmo' },
+  { name: 'Rusty', person: 'robot-rusty' },
+  // Extra names for big games (the looks repeat after five).
+  { name: 'Cog', person: 'robot-bolt' }, { name: 'Ziggy', person: 'robot-sprocket' }, { name: 'Widget', person: 'robot-pixel' },
+  { name: 'Dynamo', person: 'robot-gizmo' }, { name: 'Rivet', person: 'robot-rusty' }, { name: 'Chip', person: 'robot-bolt' },
+  { name: 'Beep', person: 'robot-sprocket' },
+];
+const FIRST_FIVE = new Set(['Bolt', 'Sprocket', 'Pixel', 'Gizmo', 'Rusty']);
+/** n different robots in random order (names never repeat; looks only repeat past 5). */
+export function pickRobots(n, taken = []) {
+  const pool = ROBOTS.filter((r) => !taken.includes(r.name));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  // Use the five different looks first.
+  pool.sort((a, b) => FIRST_FIVE.has(b.name) - FIRST_FIVE.has(a.name));
+  return pool.slice(0, n);
+}
+
+/** The family member a typed name belongs to, ignoring capitals and spaces ('' for guests). */
+const ALSO = { kristine: 'Kris', matt: 'Matthew', jen: 'Jennifer', jenny: 'Jennifer' };
+export function matchPerson(typed) {
+  const t = String(typed || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return PEOPLE.find((p) => p.toLowerCase() === t) || ALSO[t] || '';
+}
+
+const HAS_SPRITE = new Set([...PEOPLE.map((p) => p.toLowerCase()), ...ROBOTS.map((r) => r.person)]);
 const ROW = { idle: 0, thinking: 1, cheering: 2, eliminated: 3, waving: 4 };
 
 export const personId = (name) => String(name || '').trim().toLowerCase();

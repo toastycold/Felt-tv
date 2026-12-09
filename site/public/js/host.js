@@ -9,7 +9,7 @@ import { keepAwake } from './wake.js';
 import { loadCatalog, loadGame, escapeHtml } from './catalog.js';
 import { hasHowTo, openHowTo } from './howto.js';
 import { groupApproved } from './suggestions.js';
-import { spriteHtml, castHtml } from './people.js';
+import { spriteHtml, castHtml, pickRobots } from './people.js';
 
 const $ = (s) => document.querySelector(s);
 // Animations load on the side: if they ever fail, the games still work, just without the bounce.
@@ -297,17 +297,17 @@ function runRoom({ code, game, user, resume }) {
   });
   keepAwake($('#awake'));   // hosting on a computer or tablet: don't let the screen sleep mid-game
   // Test bots: hidden phones that join and tap around, so one person can try any game.
-  const BOT_NAMES = ['Bot Ada', 'Bot Max', 'Bot Pip', 'Bot Zed', 'Bot Lou', 'Bot Ivy', 'Bot Gus', 'Bot Bea', 'Bot Rex', 'Bot Kit', 'Bot Moe', 'Bot Dot'];
   let botHolder = document.querySelector('#bots');
   if (!botHolder) { botHolder = document.createElement('div'); botHolder.id = 'bots'; document.body.appendChild(botHolder); }
   $('#add-bot').onclick = () => {
-    const used = new Set(players.map((p) => p.name));
-    const name = BOT_NAMES.find((n) => !used.has(n) && !botHolder.querySelector(`[data-bot="${n}"]`));
-    if (!name || players.length >= game.config.players.max) return;
+    const taken = [...players.map((p) => p.name), ...[...botHolder.querySelectorAll('[data-bot]')].map((f) => f.dataset.bot)];
+    const bot = pickRobots(1, taken)[0];
+    if (!bot || players.length >= game.config.players.max) return;
+    const name = bot.name;
     const f = document.createElement('iframe');
     f.dataset.bot = name;
     f.title = name;
-    f.src = `play.html?bot=1&code=${code}&name=${encodeURIComponent(name)}`;
+    f.src = `play.html?bot=1&code=${code}&name=${encodeURIComponent(name)}&person=${bot.person}`;
     botHolder.appendChild(f);
   };
   $('#clear-bots').onclick = () => {

@@ -19,7 +19,7 @@ let G = null; // GSAP, once it has loaded
  * Draws the picker into el. games: catalog entries (id, name, coverUrl, players, averageDurationMinutes, description).
  * onChoose(game) runs when someone picks one.
  */
-export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = true, keysWhen = () => true, extra } = {}) {
+export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = true, keysWhen = () => true, extra, solo } = {}) {
   el._cfStop?.();               // drawing again into the same spot (e.g. a new filter): retire the old one
   let alive = true;
   const N = games.length;
@@ -34,7 +34,7 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
     </div>
     <div class="cf-foot">
       <div class="cf-facts" aria-live="polite"><h2 class="cf-name"></h2><p class="cf-meta"></p><p class="cf-blurb"></p></div>
-      <div class="cf-actions"><button type="button" class="btn btn-primary btn-big cf-play">Play this</button>${extra ? '<a class="cf-extra"></a>' : ''}</div>
+      <div class="cf-actions"><button type="button" class="btn btn-primary btn-big cf-play">Play this</button>${solo ? '<a class="btn btn-big cf-solo" hidden></a>' : ''}${extra ? '<a class="cf-extra"></a>' : ''}</div>
     </div>`;
   const stage = el.querySelector('.cf-stage');
   const boxes = [...stage.children];
@@ -81,6 +81,8 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
     el.querySelector('.cf-meta').textContent = `${g.players.min}–${g.players.max} players · about ${g.averageDurationMinutes} min`;
     el.querySelector('.cf-blurb').textContent = g.description || '';
     play.textContent = `Play ${g.name}`;
+    const so = el.querySelector('.cf-solo');
+    if (so) { const href = solo(g); so.hidden = !href; if (href) { so.href = href; so.textContent = '📱 Play solo vs. bots'; } }
     const ex = el.querySelector('.cf-extra');
     if (ex && extra) { const { href, text } = extra(g); ex.href = href; ex.textContent = text; }
     if (G && !reduced && !lite) G.gsap.from(name.children, { yPercent: 110, opacity: 0, rotation: 6, duration: 0.45, stagger: 0.05, ease: 'back.out(1.8)', overwrite: true });

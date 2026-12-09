@@ -34,5 +34,9 @@
       "Always check which card you’re handing your opponent.",
       "Students can trap or block the enemy Master."
     ]
+  },
+  "solo": {
+    "max": 2,
+    "table": "button"
   }
 }

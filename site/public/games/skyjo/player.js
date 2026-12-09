@@ -58,3 +58,4 @@ export function renderPlayer(el, ctx) {
   el.querySelector('#sk-next')?.addEventListener('click', () => sendAction('game:next-round'));
   el.querySelector('#sk-again')?.addEventListener('click', () => sendAction('game:play-again'));
 }
+export { soloMove } from './solo.js';
