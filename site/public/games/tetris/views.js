@@ -42,6 +42,7 @@ function styles() {
     .tt-fb.win canvas { box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(242,194,48,.6); }
     .tt-fb.lost canvas { filter: grayscale(1) brightness(.6); }
     .tt-fb.lost { opacity: .8; }
+    .tt-fb-wins { color: var(--gold); letter-spacing: .12em; font-size: .85rem; line-height: 1; }
     .tt-fb-top { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
     .tt-fb.win .tt-fb-top { color: var(--gold); }
     .tt-opps { display: flex; justify-content: center; gap: .35rem; margin-bottom: .25rem; }
@@ -500,7 +501,8 @@ function finalBoards(el, s, me, players) {
     const who = id === me ? 'You' : esc(nameOf(id, players));
     return `<div class="tt-fb ${win ? 'win' : 'lost'}" data-id="${id}">
       <div class="tt-fb-top">${spriteHtml(players.find((p) => p.id === id)?.person, win ? 'cheering' : 'eliminated', 34)}<span>${win ? '🏆 ' : `#${s.places[id] || '?'} `}${who}</span></div>
-      <canvas width="${W * 8}" height="${H * 8}"></canvas><small>${(s.boards[id]?.score || 0).toLocaleString()} pts</small></div>`;
+      <canvas width="${W * 8}" height="${H * 8}"></canvas><small>${(s.boards[id]?.score || 0).toLocaleString()} pts</small>
+      ${s.bestOf > 1 && !s.solo ? `<span class="tt-fb-wins" title="Battles won">${dots(s, id)}</span>` : ''}</div>`;
   }).join('');
   el.querySelector('.tt-phone').after(wrap);
   for (const id of ids) {
