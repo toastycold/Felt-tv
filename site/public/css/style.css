@@ -430,3 +430,31 @@ body.table-big .solo-table { position: fixed; inset: 0; z-index: 2500; border-ra
 .solo-table .grow-btn { position: absolute; right: .4rem; bottom: .4rem; z-index: 2; font: 700 .8rem system-ui, sans-serif; padding: .3rem .6rem; border-radius: 999px; border: 0;
   background: rgba(0,0,0,.55); color: #fff; }
 body.table-big .solo-table .grow-btn { font-size: 1rem; padding: .5rem 1rem; right: 1rem; bottom: 1rem; }
+
+/* ---------- The home page on a phone: join a room, or play solo. Hosting is in the menu. ---------- */
+.phone-head, .all-sec { display: none; }
+html.is-phone .hero { display: block; padding-top: .5rem; }
+html.is-phone .hero > div:not(.join-card), html.is-phone .hero .chip-table { display: none; }
+html.is-phone .join-card { max-width: none; margin: 0; }
+html.is-phone .shelf-head { display: none; }
+html.is-phone .phone-head { display: block; margin-top: 1.6rem; }
+html.is-phone .phone-head h2 { margin: 0; }
+html.is-phone .phone-head .sub { margin: .2rem 0 0; font-size: 1rem; }
+html.is-phone .all-sec { display: block; margin: 1.4rem 0 2rem; position: relative; z-index: 5; }
+html.is-phone #browse { width: 100%; }
+.all-games { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-direction: column; gap: .6rem; }
+.all-games li { display: grid; grid-template-columns: 76px 1fr; gap: .4rem .7rem; align-items: center; background: rgba(0,0,0,.2); border-radius: 14px; padding: .55rem; }
+.all-games img { width: 76px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; grid-row: span 2; }
+.ag-info b { font: 800 1.05rem var(--display); display: block; }
+.ag-info small { opacity: .85; }
+.ag-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+.tag { font: 700 .72rem var(--body); padding: .15rem .45rem; border-radius: 999px; }
+.tag.solo { background: var(--gold); color: #1d2a24; }
+.tag.host { background: rgba(255,255,255,.14); }
+.ag-acts { display: flex; align-items: center; gap: .8rem; }
+.ag-acts .btn { padding: .35rem .9rem; font-size: .9rem; }
+.ag-host { font: 700 .85rem var(--body); color: var(--cream, #f7f0dc); opacity: .8; }
+/* The side cards of the game scroller must never make the page wider than the screen. */
+.shelf-sec { overflow-x: clip; }
+/* Things sliding in from the side (the room-code card's entrance) must not widen the page on a phone. */
+html.is-phone, html.is-phone body, .hero { overflow-x: clip; }

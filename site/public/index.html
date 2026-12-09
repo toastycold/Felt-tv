@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=23">
+  <link rel="stylesheet" href="css/style.css?v=28">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1f4d3a">
   <link rel="icon" type="image/png" href="icons/favicon.png">
@@ -27,6 +27,8 @@
       var tv = /FeltTV|SmartTV|SMART-TV|Web0S|webOS|NetCast|Tizen|\bAFT[A-Z]|Android TV|GoogleTV|BRAVIA|CrKey|HbbTV|; TV\b/i.test(navigator.userAgent);
       try { tv = tv || localStorage.getItem('felt-tv') === '1'; } catch (e) {}
       if (tv) document.documentElement.classList.add('is-tv');
+      // Phones: join a room or play solo. Hosting is still possible, just not up front.
+      else if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('is-phone');
     })();
   </script>
   <script>document.documentElement.classList.add('m-intro'); setTimeout(() => document.documentElement.classList.remove('m-intro'), 1500);</script>
@@ -69,7 +71,13 @@
           <div class="counts" id="counts"></div>
         </div>
       </div>
+      <div class="phone-head"><h2>Play solo on this phone</h2><p class="sub">No TV needed. Just you against the robots.</p></div>
       <div id="games" class="flow-home"></div>
+    </section>
+
+    <section class="all-sec">
+      <button type="button" class="btn btn-ghost btn-big" id="browse" aria-expanded="false">Browse all games</button>
+      <ul id="all-games" class="all-games" hidden></ul>
     </section>
   </main>
 
@@ -107,9 +115,23 @@
     let count = null;
     const counts = [2, 3, 4, 5, 6, 8];
 
+    const isPhone = document.documentElement.classList.contains('is-phone');
+    // Every game, with what it needs. Most games need a host screen (a TV or computer everyone can see).
+    document.querySelector('#all-games').innerHTML = games.map((g) => `<li>
+      <img src="${g.coverUrl.replace(/cover\.webp$/, 'cover-sm.webp')}" onerror="this.onerror=null;this.src='${g.coverUrl}'" alt="" loading="lazy">
+      <div class="ag-info"><b>${escapeHtml(g.name)}</b><small>${g.players.min}–${g.players.max} players · ${g.averageDurationMinutes} min</small>
+        <span class="ag-tags">${g.solo ? '<span class="tag solo">📱 Solo on your phone</span>' : ''}<span class="tag host">📺 Needs a host screen${g.solo ? ' for group play' : ''}</span></span></div>
+      <div class="ag-acts">${g.solo ? `<a class="btn btn-primary" href="solo.html?game=${encodeURIComponent(g.id)}">Play solo</a>` : ''}
+        <a class="ag-host" href="host.html?game=${encodeURIComponent(g.id)}">Host it here</a></div></li>`).join('');
+    document.querySelector('#browse').onclick = (e) => {
+      const ul = document.querySelector('#all-games'), open = ul.hidden;
+      ul.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
+      e.currentTarget.textContent = open ? 'Hide the list' : 'Browse all games';
+    };
+
     function render() {
       const q = document.querySelector('#search').value.trim().toLowerCase();
-      const list = games.filter((g) =>
+      const list = isPhone ? games.filter((g) => g.solo) : games.filter((g) =>
         (!q || (g.name + ' ' + (g.tags || []).join(' ')).toLowerCase().includes(q)) &&
         (!count || (g.players.min <= count && g.players.max >= count)));
 
@@ -127,9 +149,9 @@
           // On a TV the remote starts on the games; elsewhere nothing grabs the keys.
           autoFocus: isTV && first,
           keysWhen: () => (isTV ? !document.activeElement?.closest('.filters') : flowEl.contains(document.activeElement)),
-          onChoose: (g) => { location.href = `host.html?game=${encodeURIComponent(g.id)}`; },
+          onChoose: (g) => { location.href = isPhone ? `solo.html?game=${encodeURIComponent(g.id)}` : `host.html?game=${encodeURIComponent(g.id)}`; },
           // Some games also play on one phone against bots, no TV needed.
-          solo: isTV ? undefined : (g) => (g.solo ? `solo.html?game=${encodeURIComponent(g.id)}` : ''),
+          solo: isTV || isPhone ? undefined : (g) => (g.solo ? `solo.html?game=${encodeURIComponent(g.id)}` : ''),
           extra: isTV ? undefined : (g) => ({ href: `suggest.html?game=${encodeURIComponent(g.id)}`, text: 'Suggest ideas' }),
         });
         first = false;
