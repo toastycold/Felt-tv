@@ -1,9 +1,11 @@
 // Phone view for Hearts: your hand. Tap a card to pick it, tap it again to play it.
 import { esc, nameOf } from '../../js/ui.js';
-import { cardImg, heartsStyles, cardName } from './shared.js';
+import { cardImg, backImg, heartsStyles, cardName } from './shared.js';
+import { spriteHtml } from '../../js/people.js';
 import { legalPlays, passWord, TARGETS, sortHand } from './engine.js';
 
 let ui = { key: '', sel: [] };
+let bigScores = false;
 
 export function renderPlayer(el, ctx) {
   const { state: s, priv = {}, me, players, sendAction } = ctx;
@@ -70,15 +72,57 @@ export function renderPlayer(el, ctx) {
   const mine = s.phase === 'play' || s.phase === 'pass' ? `<div class="ht-mine"><span>This hand: ${s.handPts[me] || 0} pts</span><span>Total: ${s.scores[me]}</span></div>` : '';
   const err = s.error?.to === me ? s.error.text : '';
 
-  el.innerHTML = `<div class="ht ht-phone">
+  // No TV (solo or hosted from a phone): a little table with everyone around you, and the scores.
+  const noTv = !!ctx.peek;
+  let table = '', scores = '';
+  if (noTv) {
+    const mi = s.seats.indexOf(me);
+    const pos = (id) => { const rel = (s.seats.indexOf(id) - mi + n) % n, a = Math.PI / 2 + (rel * 2 * Math.PI) / n; return [Math.cos(a), Math.sin(a)]; };
+    const seatsHtml = s.seats.filter((id) => id !== me).map((id) => {
+      const [x, y] = pos(id), person = players.find((p) => p.id === id)?.person;
+      const ready = s.phase === 'pass' ? (s.passed.includes(id) ? '✔ passed' : 'choosing…') : s.handPts[id] ? `${s.handPts[id]} pts` : '';
+      return `<div class="hs-seat ${id === cur ? 'now' : ''}" style="left:${50 + 40 * x}%;top:${50 + 38 * y}%">
+        ${spriteHtml(person, id === cur ? 'thinking' : 'idle', 40)}<b>${name(id)}</b>
+        <span class="hs-backs">${backImg()}<i>${s.counts[id] ?? 0}</i></span><small>${ready}</small></div>`;
+    }).join('');
+    const tc = s.trick.length ? s.trick : s.phase === 'play' && s.lastTrick ? s.lastTrick.cards : [];
+    const mid = tc.map((t) => { const [x, y] = pos(t.id); return `<div class="hs-play ${t.id === winId ? 'win' : ''}" style="left:${50 + 17 * x}%;top:${50 + 17 * y}%">${cardImg(t.card)}</div>`; }).join('');
+    const center = s.phase === 'pass' ? `<div class="hs-msg">Pass 3 cards ${passWord(n, s.hand)}</div>`
+      : s.phase === 'handover' || s.phase === 'over' ? `<div class="hs-msg">${s.seats.map((id) => `${name(id)} +${(s.history[s.history.length - 1] || {})[id] ?? 0}`).join('<br>')}</div>` : '';
+    table = `<div class="hs-table">${seatsHtml}${mid}${center}</div>`;
+    const order = [...s.seats].sort((a, b) => s.scores[a] - s.scores[b]);
+    scores = `<button class="hs-scores" id="hs-scores" aria-label="Show the scoreboard">${order.map((id) => `<span class="${id === me ? 'me' : ''}">${name(id)} <b>${s.scores[id]}</b></span>`).join('')}<small>to ${s.target} ⤢</small></button>`;
+    if (bigScores) {
+      const hist = s.history || [];
+      scores += `<div class="hs-board" id="hs-board"><div class="hs-board-card"><h3>Scoreboard</h3>
+        <table><thead><tr><th></th>${s.seats.map((id) => `<th>${name(id)}</th>`).join('')}</tr></thead><tbody>
+        ${hist.map((h, k) => `<tr><td>Hand ${k + 1}</td>${s.seats.map((id) => `<td>${h[id] ?? 0}</td>`).join('')}</tr>`).join('')}
+        ${s.phase === 'play' || s.phase === 'pass' ? `<tr class="now"><td>This hand</td>${s.seats.map((id) => `<td>${s.handPts[id] || 0}</td>`).join('')}</tr>` : ''}
+        <tr class="tot"><td>Total</td>${s.seats.map((id) => `<td>${s.scores[id]}</td>`).join('')}</tr></tbody></table>
+        <p class="small">Lowest score wins. The game ends when someone reaches ${s.target}. ${s.broken ? '💔 Hearts are broken.' : '♥ Hearts not broken yet.'}</p>
+        <button class="btn btn-primary" id="hs-close">Close</button></div></div>`;
+    }
+  }
+
+  el.innerHTML = `<div class="ht ht-phone ${noTv ? 'hs' : ''}">
+    ${scores}
     <div class="ht-banner">${banner}</div>
-    ${mine}
-    <div class="ht-trick">${trickHtml}</div>
+    ${noTv ? table : `${mine}<div class="ht-trick">${trickHtml}</div>`}
     <div class="ht-err">${esc(err)}</div>
     <p class="ht-hint">${hint}</p>
     <div class="ht-hand">${handHtml}</div>
     <div class="ht-acts">${acts}</div></div>`;
 
+  if (noTv) {
+    // Fit the screen: the table takes whatever room is left above your hand.
+    const box = el.querySelector('.ht-phone');
+    box.style.height = `${Math.max(420, innerHeight - box.getBoundingClientRect().top - 6)}px`;
+    const extra = document.scrollingElement.scrollHeight - innerHeight;
+    if (extra > 0) box.style.height = `${Math.max(420, box.offsetHeight - extra)}px`;
+    el.querySelector('#hs-scores').onclick = () => { bigScores = true; rerender(); };
+    el.querySelector('#hs-close')?.addEventListener('click', () => { bigScores = false; rerender(); });
+    el.querySelector('#hs-board')?.addEventListener('click', (e) => { if (e.target.id === 'hs-board') { bigScores = false; rerender(); } });
+  }
   el.querySelectorAll('[data-card]').forEach((b) => (b.onclick = () => {
     const c = b.dataset.card;
     if (passing) {

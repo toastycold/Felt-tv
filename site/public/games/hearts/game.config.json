@@ -21,10 +21,6 @@
   "cast": false,
   "solo": {
     "max": 4,
-    "table": "top",
-    "tv": [
-      860,
-      540
-    ]
+    "table": "none"
   }
 }
