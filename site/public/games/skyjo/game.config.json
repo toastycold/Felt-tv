@@ -20,6 +20,10 @@
   "suggestions": [],
   "solo": {
     "max": 6,
-    "table": "top"
+    "table": "none",
+    "pace": [
+      1500,
+      2300
+    ]
   }
 }

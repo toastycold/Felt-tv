@@ -9,16 +9,17 @@ export function cardColor(v) {
   return 'high';
 }
 
-export function cardHtml(v, { attrs = '', cls = '' } = {}) {
+export function cardHtml(v, { attrs = '', cls = '', k = '' } = {}) {
   const c = cardColor(v);
-  return `<div class="sk-card sk-${c} ${cls}" ${attrs}>${v === null || v === undefined ? '' : v}</div>`;
+  return `<div class="sk-card sk-${c} ${cls}" ${k ? `data-k="${k}"` : ''} ${attrs}>${v === null || v === undefined ? '' : v}</div>`;
 }
 
-export function gridHtml(grid, { tappable = () => false, small = false } = {}) {
+export function gridHtml(grid, { tappable = () => false, small = false, owner = '' } = {}) {
+  const k = (i) => (owner ? `data-k="${owner}:${i}"` : '');
   return `<div class="sk-grid ${small ? 'small' : ''}">${grid.map((c, i) =>
-    c.gone ? '<div class="sk-card sk-gone"></div>'
-      : tappable(c, i) ? `<button class="sk-card sk-${cardColor(c.v)} tap" data-i="${i}">${c.v ?? ''}</button>`
-        : cardHtml(c.v)).join('')}</div>`;
+    c.gone ? `<div class="sk-card sk-gone" ${k(i)}></div>`
+      : tappable(c, i) ? `<button class="sk-card sk-${cardColor(c.v)} tap" data-i="${i}" ${k(i)}>${c.v ?? ''}</button>`
+        : cardHtml(c.v, { attrs: k(i) })).join('')}</div>`;
 }
 
 export const gridSum = (grid) => grid.reduce((a, c) => a + (c.gone || c.v === null ? 0 : c.v), 0);
@@ -52,6 +53,36 @@ export function skyjoStyles() {
     .sk-totals th, .sk-totals td { padding: .35rem .8rem; text-align: right; }
     .sk-totals th:first-child, .sk-totals td:first-child { text-align: left; }
     .sk-totals { margin: 0 auto 1rem; border-collapse: collapse; font-size: 1.1rem; }
+    .sk-phone { display: flex; flex-direction: column; gap: .35rem; overflow: hidden; }
+    .sk-phone .game-head { margin: 0; }
+    .sk-phone .sk-status { text-align: center; font: 800 1.35rem var(--display); margin: 0; }
+    .sk-phone .sk-center { margin: 0; gap: .6rem; }
+    .sk-phone .sk-center .sk-card { width: 3.2rem; font-size: 1.6rem; }
+    .sk-phone .sk-totals { margin: 0 auto; font-size: .95rem; }
+    .sk-phone .sk-totals th, .sk-phone .sk-totals td { padding: .2rem .6rem; }
+    .sk-phone .row-center { margin: .2rem 0; }
+    .sk-mine { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+    .sk-mine .sk-grid { width: min(100cqw - 8px, 100cqh - 8px); gap: 2.5cqmin; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sk-mine .sk-card { font-size: min(9cqw, 9cqh); border-radius: 2.5cqmin; }
+    .sk-opps { display: flex; justify-content: center; gap: .25rem; flex-wrap: wrap; }
+    .sk-opp { padding: .2rem .25rem; border-radius: 8px; border: 2px solid transparent; background: rgba(0,0,0,.18); }
+    .sk-opp.now { border-color: var(--gold); box-shadow: 0 0 8px rgba(242,194,48,.5); }
+    .sk-opp-name { display: flex; justify-content: space-between; gap: .3rem; font: 700 .65rem var(--body); margin-bottom: 2px; max-width: 52px; white-space: nowrap; overflow: hidden; }
+    .sk-opp-name b { color: var(--gold); }
+    .sk-opp .sk-grid.small { width: 50px; gap: 2px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sk-opp .sk-grid.small .sk-card { font-size: .58rem; border-radius: 2px; box-shadow: none; }
+    .sk-opp .sk-gone { border-width: 1px; }
+    .sk-piles { display: flex; align-items: center; gap: .5rem; justify-content: center; }
+    .sk-piles .sk-pile { font-size: .7rem; display: flex; flex-direction: column; align-items: center; }
+    .sk-piles .sk-pile .sk-card { width: 2.4rem; font-size: 1.2rem; margin: 0; }
+    .sk-last { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; font: 700 .8rem var(--body); background: rgba(0,0,0,.22); border-radius: 10px; padding: .3rem .5rem; max-width: 13rem; }
+    .sk-last > span { width: 100%; font-weight: 800; }
+    .sk-chip { display: inline-grid; width: 1.6rem; font-size: .85rem !important; border-radius: 5px; box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+    .sk-chip.tossed { outline: 2px solid #fff; }
+    .sk-last.fresh { animation: sk-pop .5s cubic-bezier(.2,1.5,.4,1); }
+    .sk-last.fresh .tossed { animation: sk-toss 1.2s ease-out; }
+    @keyframes sk-pop { from { transform: scale(.85); opacity: .3; } }
+    @keyframes sk-toss { 0% { transform: translateY(-14px) rotate(-20deg) scale(1.4); } 40% { transform: translateY(0) rotate(6deg) scale(1.15); } 100% { transform: none; } }
     .sk-totals tr + tr { border-top: 1px solid var(--felt-line); }
   `);
 }

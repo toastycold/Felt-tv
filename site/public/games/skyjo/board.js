@@ -19,14 +19,14 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     <div class="display-l center">${status}</div>
     ${end ? totalsTable(s, players, nameOf) : `
       <div class="sk-center">
-        <div class="sk-pile">${cardHtml(null)}${s.deckCount} in deck</div>
-        <div class="sk-pile">${s.discard.length ? cardHtml(s.discard[s.discard.length - 1]) : '<div class="sk-card sk-gone"></div>'}Discard</div>
-        ${s.drawn !== null ? `<div class="sk-pile">${cardHtml(s.drawn, { cls: 'sk-hand' })}In hand</div>` : ''}
+        <div class="sk-pile">${cardHtml(null, { k: 'deck' })}${s.deckCount} in deck</div>
+        <div class="sk-pile">${s.discard.length ? cardHtml(s.discard[s.discard.length - 1], { k: 'discard' }) : '<div class="sk-card sk-gone"></div>'}Discard</div>
+        ${s.drawn !== null ? `<div class="sk-pile">${cardHtml(s.drawn, { cls: 'sk-hand', k: 'hand' })}In hand</div>` : ''}
       </div>`}
     <div class="sk-table">
       ${s.seats.map((id) => `<div class="sk-seat ${s.phase === 'play' && id === current ? 'now' : ''}">
         <h4><span>${esc(nameOf(id, players))}</span><span>${end ? s.roundScores[id] : `showing ${gridSum(s.grids[id])}`}</span></h4>
-        ${gridHtml(s.grids[id], { small: true })}
+        ${gridHtml(s.grids[id], { small: true, owner: id })}
       </div>`).join('')}
     </div>
     <ul class="sk-log">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>

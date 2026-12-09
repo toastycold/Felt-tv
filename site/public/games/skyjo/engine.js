@@ -167,6 +167,7 @@ export default class SkyjoEngine extends BaseGameEngine {
         grid[i].v = s.drawn;
         s.discard.push(old);
         this.log(`${this.nameOf(me)} swapped in a ${s.drawn}, tossed a ${old}`);
+        s.move = { k: (s.move?.k || 0) + 1, id: me, kind: 'swap', got: s.drawn, tossed: old, i, from: s.step };
         this.endTurn(me);
         break;
       }
@@ -175,6 +176,7 @@ export default class SkyjoEngine extends BaseGameEngine {
         s.discard.push(s.drawn);
         const v = this.flipCell(me, p.index);
         this.log(`${this.nameOf(me)} tossed a ${s.drawn} and flipped a ${v}`);
+        s.move = { k: (s.move?.k || 0) + 1, id: me, kind: 'toss', tossed: s.drawn, flipped: v, i: p.index };
         this.endTurn(me);
         break;
       }

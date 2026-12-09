@@ -385,7 +385,8 @@ const RULES = [
       wins.forEach((it, i) => setTimeout(() => { fx.tick(it.el); burstAt(it.el, { count: 14 }); }, 450 + i * 160));
     } },
 
-  { name: 'skyjo', sel: '.sk-card', sig: (el) => cls(el) + textOf(el),
+  // Cards are matched by who owns them and where (data-k), so a pile card appearing doesn't make every board flip.
+  { name: 'skyjo', sel: '.sk-card', key: (el, i) => el.dataset.k || `n${i}`, sig: (el) => cls(el).replace(/\btap\b/, '').trim() + textOf(el),
     run: (r) => {
       if (dealt(r)) { move(r.items.map((it) => it.el), { y: [-50, 0], r: () => [rand(-30, 30), 0], o: [0, 1] }, { delay: stagger(25), ease: bouncy(0.45) }); return; }
       r.changed.forEach((it) => (/sk-gone/.test(it.sig) ? fx.shake(it.el, 6) : fx.flipX(it.el)));
