@@ -17,6 +17,7 @@ export const ROBOTS = [
   { name: 'WALL•E', person: 'robot-walle' },
   { name: 'Nimbus', person: 'robot-nimbus' },
   { name: 'Tinker', person: 'robot-tinker' },
+  { name: 'EVE', person: 'robot-eve' },
   // Special guests: they show up less often than the rest.
   { name: 'Fender', person: 'robot-fender', rare: true },
   { name: 'Rodney', person: 'robot-rodney', rare: true },
