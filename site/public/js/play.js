@@ -247,6 +247,9 @@ async function join(user, code, name) {
     if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };
     // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a
     // finger still mashing game controls can't open it by accident.
+    // Fast games (Tetris): no Suggest link mid-game, where a thumb can hit it by accident.
+    const sl = $('#app > .suggest-link');
+    if (sl && game.config.hideSuggestWhilePlaying) sl.hidden = !['lobby', 'over'].includes(state?.phase);
     const screenKey = `${state?.phase}|${state?.round}`;
     if (screenKey !== lastScreen) {
       lastScreen = screenKey;

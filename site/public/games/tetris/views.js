@@ -574,8 +574,8 @@ function preview(n, kind) {
 
 function act(k) {
   if (!game || game.over) return;
-  if (k === 'left') { if (game.move(-1)) sfx('move'); }
-  else if (k === 'right') { if (game.move(1)) sfx('move'); }
+  if (k === 'left') game.move(-1);
+  else if (k === 'right') game.move(1);   // no sound for sliding: it gets old fast
   else if (k === 'rotate') { if (game.rotate()) sfx('rotate'); }
   else if (k === 'hold') { if (game.hold()) { lastDrop = performance.now(); sfx('hold'); } }
   else if (k === 'down') { if (game.step()) game.score += 1; lastDrop = performance.now(); }

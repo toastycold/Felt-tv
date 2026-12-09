@@ -23,5 +23,6 @@
     "table": "none",
     "party": true
   },
-  "party": true
+  "party": true,
+  "hideSuggestWhilePlaying": true
 }
