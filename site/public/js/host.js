@@ -304,7 +304,8 @@ function runRoom({ code, game, user, resume }) {
   if (!botHolder) { botHolder = document.createElement('div'); botHolder.id = 'bots'; document.body.appendChild(botHolder); }
   $('#add-bot').onclick = () => {
     const taken = [...players.map((p) => p.name), ...[...botHolder.querySelectorAll('[data-bot]')].map((f) => f.dataset.bot)];
-    const bot = pickRobots(1, taken)[0];
+    const used = players.map((p) => p.person);   // someone playing as a robot: don't add that robot again
+    const bot = pickRobots(20, taken).find((r) => !used.includes(r.person));
     if (!bot || players.length >= game.config.players.max) return;
     const name = bot.name;
     const f = document.createElement('iframe');

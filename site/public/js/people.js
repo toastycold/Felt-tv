@@ -33,10 +33,14 @@ export function pickRobots(n, taken = []) {
 
 /** The family member a typed name belongs to, ignoring capitals and spaces ('' for guests). */
 const ALSO = { kristine: 'Kris', matt: 'Matthew', jen: 'Jennifer', jenny: 'Jennifer' };
+// Robots can be typed too ("wall-e", "Aunt Fanny"): letters and numbers only, any capitals.
+const squash = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 export function matchPerson(typed) {
   const t = String(typed || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  return PEOPLE.find((p) => p.toLowerCase() === t) || ALSO[t] || '';
+  return PEOPLE.find((p) => p.toLowerCase() === t) || ALSO[t] || ROBOTS.find((r) => squash(r.name) === squash(t))?.person || '';
 }
+/** The name to show for a character: family members are their own name, robots have one. */
+export const personName = (p) => ROBOTS.find((r) => r.person === p)?.name || p || '';
 
 const HAS_SPRITE = new Set([...PEOPLE.map((p) => p.toLowerCase()), ...ROBOTS.map((r) => r.person)]);
 const ROW = { idle: 0, thinking: 1, cheering: 2, eliminated: 3, waving: 4 };

@@ -8,7 +8,7 @@ import { buildRoster } from './roster.js';
 import { guardBack } from './nav-guard.js';
 import { loadGame, escapeHtml } from './catalog.js';
 import { wireTileInput, tileInputHtml } from './ui.js';
-import { spriteHtml, matchPerson } from './people.js';
+import { spriteHtml, matchPerson, personName } from './people.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -42,7 +42,7 @@ async function main() {
   if (SOLO && params.has('auto')) {
     const nick = localStorage.getItem('tt-nick') || '', real = localStorage.getItem('tt-realname') || '';
     person = localStorage.getItem('tt-person') || '';
-    return join(user, (params.get('code') || '').toUpperCase(), nick || person || real || 'Host');
+    return join(user, (params.get('code') || '').toUpperCase(), nick || personName(person) || real || 'Host');
   }
 
   // Rejoin automatically after a refresh in the same tab.
@@ -72,7 +72,7 @@ function showJoinForm(error = '') {
       <label for="who-name">Name</label>
       <div class="who-me"><span id="me-sprite">${spriteHtml(person, 'waving', 56)}</span>
       <input id="who-name" class="name-input" maxlength="16" required autocomplete="given-name" autocapitalize="words"
-             value="${escapeHtml(localStorage.getItem('tt-realname') || person || '')}" placeholder="Your name"></div>
+             value="${escapeHtml(localStorage.getItem('tt-realname') || personName(person))}" placeholder="Your name"></div>
       <label for="name">On-screen nickname (optional)</label>
       <input id="name" class="name-input" maxlength="16" autocomplete="off" autocapitalize="words"
              value="${escapeHtml(localStorage.getItem('tt-nick') || '')}" placeholder="Leave blank to use your name">
@@ -110,10 +110,10 @@ function showJoinForm(error = '') {
     if (!real) return;
     person = matchPerson(real);
     localStorage.setItem('tt-person', person);
-    localStorage.setItem('tt-realname', person || real);
+    localStorage.setItem('tt-realname', personName(person) || real);
     localStorage.setItem('tt-nick', nick);
     // The TV shows the nickname, or the name (capitalized) when there isn't one.
-    const name = nick || person || real.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+    const name = nick || personName(person) || real.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
     $('#join-btn').disabled = true;
     try {
       await join(await ensureUser(), code, name);

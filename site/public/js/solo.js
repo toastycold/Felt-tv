@@ -4,7 +4,7 @@
 // shows everything). Bots are robots, picked at random, and play at the difficulty you choose.
 import { loadGame, escapeHtml } from './catalog.js';
 import { hasHowTo, openHowTo } from './howto.js';
-import { spriteHtml, matchPerson, pickRobots } from './people.js';
+import { spriteHtml, matchPerson, pickRobots, personName } from './people.js';
 import { guardBack } from './nav-guard.js';
 
 const $ = (s) => document.querySelector(s);
@@ -38,7 +38,7 @@ function showSetup() {
   const maxBots = cfg.solo.max - 1, minBots = Math.max(1, cfg.players.min - 1);
   let bots = Math.min(maxBots, Math.max(minBots, saved.bots?.[cfg.id] ?? Math.min(maxBots, Math.max(minBots, (cfg.players.recommended || 2) - 1))));
   let level = saved.level || 'medium';
-  let robots = pickRobots(maxBots);   // the order they'd join in; you see the first `bots` of them
+  let robots = pickRobots(maxBots + 1);   // the order they'd join in; you see the first `bots` of them (minus yours)
   let person = localStorage.getItem('tt-person') || '';
   $('#app').innerHTML = `
     <div class="solo-setup">
@@ -47,7 +47,7 @@ function showSetup() {
       <p class="muted">Just you and some robots, on this phone.</p>
       <div class="solo-cast" id="cast"></div>
       <div class="field"><label for="solo-name">Your name</label>
-        <input id="solo-name" class="name-input" autocomplete="off" maxlength="16" autocapitalize="words" placeholder="Your name" value="${escapeHtml(localStorage.getItem('tt-realname') || person)}"></div>
+        <input id="solo-name" class="name-input" autocomplete="off" maxlength="16" autocapitalize="words" placeholder="Your name" value="${escapeHtml(localStorage.getItem('tt-realname') || personName(person))}"></div>
       ${maxBots > minBots ? `<div class="field"><label>Robots</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
       <div class="field"><label>Difficulty</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>
       <button class="btn btn-primary btn-big" id="go" style="width:100%">Start</button>
@@ -58,13 +58,14 @@ function showSetup() {
   const nameEl = $('#solo-name');
   const draw = () => {
     person = matchPerson(nameEl.value);
+    const foes = robots.filter((r) => r.person !== person);   // if you're playing as a robot, it isn't also an opponent
     // Everyone fits on one row at the same height, however many robots there are, so nothing jumps.
     const w = Math.max(240, $('#cast').clientWidth || 340);
     const cell = Math.floor((w - 64) / (bots + 1));
     const sz = Math.min(84, Math.round(cell * 1.4));   // the pictures have empty space around them, so they can overlap a bit
     $('#cast').style.setProperty('--cell', `${Math.min(cell, 90)}px`);
-    $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', sz) || `<div style="font-size:${sz * 0.6}px">🙂</div>`}<figcaption>${escapeHtml(person || nameEl.value.trim() || 'You')}</figcaption></figure>
-      <span class="vs">vs</span>${robots.slice(0, bots).map((r) => `<figure>${spriteHtml(r.person, 'idle', sz)}<figcaption>${r.name}</figcaption></figure>`).join('')}`;
+    $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', sz) || `<div style="font-size:${sz * 0.6}px">🙂</div>`}<figcaption>${escapeHtml(personName(person) || nameEl.value.trim() || 'You')}</figcaption></figure>
+      <span class="vs">vs</span>${foes.slice(0, bots).map((r) => `<figure>${spriteHtml(r.person, 'idle', sz)}<figcaption>${r.name}</figcaption></figure>`).join('')}`;
     document.querySelectorAll('#solo-bots button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === bots)));
     document.querySelectorAll('#level button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
     motion?.scan($('#cast'));
@@ -83,11 +84,11 @@ function showSetup() {
   $('#go').onclick = () => {
     const real = nameEl.value.trim().replace(/\s+/g, ' ');
     person = matchPerson(real);
-    if (real) { localStorage.setItem('tt-person', person); localStorage.setItem('tt-realname', person || real); }
+    if (real) { localStorage.setItem('tt-person', person); localStorage.setItem('tt-realname', personName(person) || real); }
     const s = load();
     save({ ...s, level, bots: { ...(s.bots || {}), [cfg.id]: bots } });
-    const name = person || (real ? real.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : 'You');
-    play({ name, person, robots: robots.slice(0, bots), level });
+    const name = personName(person) || (real ? real.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : 'You');
+    play({ name, person, robots: robots.filter((r) => r.person !== person).slice(0, bots), level });
   };
 }
 
