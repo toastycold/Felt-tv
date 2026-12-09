@@ -20,6 +20,7 @@
   "cast": false,
   "solo": {
     "max": 6,
-    "table": "none"
+    "table": "none",
+    "party": true
   }
 }

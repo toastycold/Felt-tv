@@ -16,6 +16,7 @@ const $ = (s) => document.querySelector(s);
 let motion = null;
 const motionReady = import('./motion.js').then((m) => (motion = m)).catch((err) => console.warn('[motion] off:', err.message));
 const params = new URLSearchParams(location.search);
+const PHONE = params.has('phone');   // hosting from a phone: no TV, the host plays on this same phone
 const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels = no accidental words
 
 main().catch((err) => {
@@ -66,7 +67,8 @@ async function main() {
   const game = await loadGame(gameId);
   if (!resume) {
     code = await createRoom(gameId, user.uid);
-    history.replaceState(history.state, '', `?room=${code}`);
+    history.replaceState(history.state, '', `?room=${code}${PHONE ? '&phone=1' : ''}`);
+    if (PHONE) await update(ref(db, `rooms/${code}/meta`), { phoneHost: true });   // phones show each other's boards
   }
   runRoom({ code, game, user, resume });
 }
@@ -272,6 +274,7 @@ function runRoom({ code, game, user, resume }) {
     await update(ref(db, `${roomPath}/meta`), { status: 'playing' });
     safely(() => engine.onGameStart());
     render();
+    if (PHONE) document.body.classList.add('show-me');
   };
   // End game: ask on the page itself (TV apps handle pop-up dialogs badly), then go back to picking a game.
   $('#end').onclick = () => {
@@ -307,7 +310,9 @@ function runRoom({ code, game, user, resume }) {
     const f = document.createElement('iframe');
     f.dataset.bot = name;
     f.title = name;
-    f.src = `play.html?bot=1&code=${code}&name=${encodeURIComponent(name)}&person=${bot.person}`;
+    let level = 'medium';
+    try { level = JSON.parse(localStorage.getItem('felt-solo') || '{}').level || 'medium'; } catch { /* default */ }
+    f.src = `play.html?bot=1&code=${code}&name=${encodeURIComponent(name)}&person=${bot.person}&level=${level}`;
     botHolder.appendChild(f);
   };
   $('#clear-bots').onclick = () => {
@@ -315,6 +320,7 @@ function runRoom({ code, game, user, resume }) {
     botHolder.innerHTML = '';
   };
   $('#phone-test').onclick = () => startPhoneTest(code);
+  if (PHONE) startPhoneHost(code, status !== 'lobby');
   document.querySelectorAll('[data-howto]').forEach((b) => (b.onclick = () => openHowTo(game.config, { tv: true })));
   $('#player-list').onclick = (e) => {
     const id = e.target.closest('[data-kick]')?.dataset.kick;
@@ -359,6 +365,24 @@ function runRoom({ code, game, user, resume }) {
     }
   }
   render();
+}
+
+/**
+ * Hosting from a phone (no TV): this page runs the game, and your own controller fills the screen
+ * once the game starts. Before that you see the room code and QR so someone nearby can join.
+ */
+function startPhoneHost(code, playing) {
+  document.body.classList.add('phone-host');
+  $('#add-bot').textContent = 'Add a robot';
+  $('#clear-bots').textContent = 'Remove robots';
+  $('.lobby-join .how').textContent = 'Have them scan this, or type the code on their phone';
+  const wrap = document.createElement('div');
+  wrap.id = 'me-wrap';
+  wrap.innerHTML = `<iframe id="me-frame" title="Your controller" src="play.html?solo=1&auto=1&code=${code}"></iframe>
+    <button id="me-end" class="me-end">End game</button>`;
+  document.body.append(wrap);
+  wrap.querySelector('#me-end').onclick = () => $('#end').click();
+  if (playing) document.body.classList.add('show-me');
 }
 
 /**

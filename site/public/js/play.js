@@ -38,6 +38,13 @@ async function main() {
     return;
   }
 
+  // The host's own controller when hosting from a phone: join right away with the saved name.
+  if (SOLO && params.has('auto')) {
+    const nick = localStorage.getItem('tt-nick') || '', real = localStorage.getItem('tt-realname') || '';
+    person = localStorage.getItem('tt-person') || '';
+    return join(user, (params.get('code') || '').toUpperCase(), nick || person || real || 'Host');
+  }
+
   // Rejoin automatically after a refresh in the same tab.
   let saved = null;
   try { saved = SOLO ? null : JSON.parse(localStorage.getItem('tt-room') || 'null'); } catch { /* none */ }
@@ -151,6 +158,7 @@ async function join(user, code, name) {
   let removed = false;
   let greeted = false;
   let lastScreen = '', coolTimer = 0;
+  let botHandle = null, liveOn = false, liveAll = {};
 
   const sendAction = (type, payload = {}) =>
     push(ref(db, `${roomPath}/actions`), { uid: user.uid, type, payload, ts: serverTimestamp() });
@@ -220,7 +228,19 @@ async function join(user, code, name) {
       if (motion && !greeted) { greeted = true; motion.celebrate('small'); motion.buzz(25); }
       return;
     }
-    game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive });
+    // Robots in games with a real-time bot (Tetris) run that instead of tapping the screen.
+    if (BOT && game.startBot) {
+      window.__feltSmart = true;
+      botHandle ||= game.startBot({ me, level: params.get('level') || 'medium', send: sendAction, setLive });
+      botHandle.update(state);
+      return;
+    }
+    // No TV (hosted from a phone): phones show each other's boards themselves.
+    if (roomMeta.phoneHost && !liveOn) {
+      liveOn = true;
+      onValue(ref(db, `${roomPath}/live`), (snap) => { liveAll = snap.val() || {}; });
+    }
+    game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
     // Test bots: games that know how to play well get to decide the bot's moves.
     if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };
     // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a

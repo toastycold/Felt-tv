@@ -96,6 +96,7 @@ function fill(input) {
 }
 
 function step() {
+  if (window.__feltSmart) return;   // this game's robot plays for real (see play.js)
   const root = document.querySelector('#controller');
   if (!root) return;
 

@@ -51,6 +51,8 @@ function showSetup() {
       ${maxBots > minBots ? `<div class="field"><label>Robots</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
       <div class="field"><label>Difficulty</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>
       <button class="btn btn-primary btn-big" id="go" style="width:100%">Start</button>
+      ${cfg.solo.party ? `<a class="btn btn-ghost btn-big" style="width:100%;margin-top:.6rem" href="host.html?game=${encodeURIComponent(cfg.id)}&phone=1" id="party">👥 Play with someone nearby</a>
+        <p class="muted small" style="text-align:center;margin:.4rem 0 0">They scan a code on your phone. No TV needed.</p>` : ''}
       ${hasHowTo(cfg) ? '<button class="btn btn-ghost" data-howto style="width:100%;margin-top:.6rem">How to play</button>' : ''}
     </div>`;
   const nameEl = $('#solo-name');
@@ -71,6 +73,12 @@ function showSetup() {
   $('#solo-bots')?.addEventListener('click', (e) => { const n = +e.target.closest('[data-n]')?.dataset.n; if (n) { bots = n; draw(); } });
   $('#level').addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { level = v; draw(); } });
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
+  $('#party')?.addEventListener('click', () => {
+    const real = nameEl.value.trim().replace(/\s+/g, ' ');
+    const who = matchPerson(real);
+    if (real) { localStorage.setItem('tt-person', who); localStorage.setItem('tt-realname', who || real); }
+    save({ ...load(), level });
+  });
   draw();
   $('#go').onclick = () => {
     const real = nameEl.value.trim().replace(/\s+/g, ' ');

@@ -469,3 +469,13 @@ html.is-phone .phone-head { margin-bottom: .2rem; }
 .solo-diff .seg { flex: 1; }
 .solo-diff .seg button { padding: .4rem .3rem; font-size: .9rem; }
 html.is-phone .phone-head { margin-top: calc(1.6rem - 33px); }   /* half the old gap under the room-code card */
+
+/* ---------- Hosting from a phone (no TV) ---------- */
+body.phone-host .topbar nav, body.phone-host .bot-tools > span, body.phone-host #phone-test, body.phone-host #game, body.phone-host .join-url { display: none !important; }
+body.phone-host .lobby { grid-template-columns: 1fr; gap: 1rem; padding-top: 0; }
+body.phone-host .lobby-join { order: 0; }
+body.phone-host .qr-wrap canvas { width: 200px; height: 200px; }
+body.phone-host #me-wrap { background: var(--felt, #1f4d3a); }
+body.phone-host #me-wrap iframe { width: 100%; height: 100%; transform: none; }
+.me-end { position: absolute; left: .5rem; bottom: .5rem; z-index: 2; padding: .3rem .7rem; border-radius: 999px; border: 0; background: rgba(0,0,0,.35); color: #fff; font: 700 .8rem system-ui, sans-serif; }
+#me-wrap:not(:has(.me-end)) .me-end { display: none; }
