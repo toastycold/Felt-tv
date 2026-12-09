@@ -36,6 +36,14 @@ function styles() {
     .sheet .tt-champ { color: #a8740a; font-size: 1.7rem; line-height: 1.1; }
     .sheet .tt-wins { color: #a8740a; letter-spacing: .05em; }
     /* phone */
+    .tt-final { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: .6rem; }
+    .tt-fb { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 700 .72rem var(--body); }
+    .tt-fb canvas { height: var(--fh, 120px); width: calc(var(--fh, 120px) / 2); border-radius: 5px; }
+    .tt-fb.win canvas { box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(242,194,48,.6); }
+    .tt-fb.lost canvas { filter: grayscale(1) brightness(.6); }
+    .tt-fb.lost { opacity: .8; }
+    .tt-fb-top { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+    .tt-fb.win .tt-fb-top { color: var(--gold); }
     .tt-opps { display: flex; justify-content: center; gap: .35rem; margin-bottom: .25rem; }
     .tt-opp { display: flex; flex-direction: column; align-items: center; font: 700 .62rem var(--body); position: relative; }
     .tt-opp canvas { width: 30px; height: 60px; border-radius: 3px; }
@@ -351,6 +359,7 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive, p
       ${s.bestOf > 1 && !s.solo ? `<p class="tt-wins" style="font-size:1.3rem">Your wins <span style="letter-spacing:.15em">${dots(s, me)}</span></p>` : ''}
       ${s.phase !== 'over' ? '<p class="muted">Watch the TV to see who wins.</p>' : isVip ? `<div class="tt-actions"><button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button></div>` : `<p class="muted">The VIP or the TV can start the ${s.matchOver || s.solo ? 'next game' : 'next battle'}.</p>`}</div>`;
     el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
+    if (peekFn && s.phase === 'over') finalBoards(el, s, me, players);
     // Winning sounds: you won this game, or the whole match.
     if (s.phase === 'over' && !s.solo && (s.winner === me || s.champ === me) && soundKey !== key) { soundKey = key; sfx('win'); }
     return;
@@ -479,6 +488,38 @@ function draw(el) {
   }
 }
 let lastOpp = 0, curState = null;
+
+/** Solo, after a battle: everyone's last board. The winner's in full color, the rest grayed out. */
+function finalBoards(el, s, me, players) {
+  const all = peekFn() || {};
+  const ids = Object.keys(s.boards).sort((a, b) => (s.places[a] || 99) - (s.places[b] || 99));
+  const wrap = document.createElement('div');
+  wrap.className = 'tt-final';
+  wrap.innerHTML = ids.map((id) => {
+    const win = s.places[id] === 1 || (s.solo && id === s.winner);
+    const who = id === me ? 'You' : esc(nameOf(id, players));
+    return `<div class="tt-fb ${win ? 'win' : 'lost'}" data-id="${id}">
+      <div class="tt-fb-top">${spriteHtml(players.find((p) => p.id === id)?.person, win ? 'cheering' : 'eliminated', 34)}<span>${win ? '🏆 ' : `#${s.places[id] || '?'} `}${who}</span></div>
+      <canvas width="${W * 8}" height="${H * 8}"></canvas><small>${(s.boards[id]?.score || 0).toLocaleString()} pts</small></div>`;
+  }).join('');
+  el.querySelector('.tt-phone').after(wrap);
+  for (const id of ids) {
+    const b = all[id]?.r === s.round ? all[id] : s.boards[id];
+    if (b?.cells) paint(wrap.querySelector(`[data-id="${id}"] canvas`), b.cells);
+  }
+  // As big as the space left allows, in one or two rows.
+  const fit = () => {
+    if (!wrap.isConnected) return;
+    const n = ids.length, rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows);
+    const room = innerHeight - wrap.getBoundingClientRect().top - 8;
+    const h = Math.max(70, Math.min(room / rows - 44, ((wrap.clientWidth - (per - 1) * 8) / per - 8) * 2));
+    wrap.style.setProperty('--fh', `${Math.floor(h)}px`);
+    // Names and scores can wrap: trim whatever still spills past the bottom.
+    const over = document.scrollingElement.scrollHeight - innerHeight;
+    if (over > 0) wrap.style.setProperty('--fh', `${Math.max(60, Math.floor(h - over / rows - 2))}px`);
+  };
+  requestAnimationFrame(fit);
+}
 
 /** Size your board so the whole controller fits the screen without scrolling. */
 function fitPhone(el) {
