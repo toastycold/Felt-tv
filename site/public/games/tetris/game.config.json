@@ -22,5 +22,6 @@
     "max": 6,
     "table": "none",
     "party": true
-  }
+  },
+  "party": true
 }

@@ -196,6 +196,27 @@ export function duelStyles() {
     .sd-pick .sel { position: absolute; top: -6px; right: -6px; background: var(--gold); color: var(--ink); border-radius: 99px; font: 800 .75rem var(--display); padding: 1px 6px; }
     .sd-err { background: var(--red); color: #fff; border-radius: 10px; padding: .45rem .8rem; font-weight: 700; margin: .4rem 0; text-align: center; }
     .sd-section { font: 700 .82rem var(--body); opacity: .75; margin: .5rem 0 .25rem; }
+    /* Phone: everything on one screen, one part at a time (tabs). */
+    .sd-mob { display: flex; flex-direction: column; gap: .3rem; overflow: hidden; }
+    .sd-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+    .sd-head h2 { margin: 0; font: 800 1.15rem var(--display); white-space: nowrap; }
+    .sd-chips { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
+    .sd-chip { display: flex; align-items: center; gap: .3rem; padding: .15rem .45rem; border-radius: 999px; background: rgba(0,0,0,.25); border: 2px solid transparent; font: 700 .72rem var(--body); }
+    .sd-chip.now { border-color: var(--gold); }
+    .sd-chip .sd-crown-ic, .sd-chip svg { height: .8rem; width: auto; }
+    .sd-minebar { display: flex; align-items: center; gap: .2rem; flex-wrap: wrap; background: rgba(0,0,0,.2); border-radius: 10px; padding: .25rem .4rem; min-height: 1.9rem; }
+    .sd-minebar .sep { width: 1px; align-self: stretch; background: rgba(255,255,255,.25); margin: 0 .2rem; }
+    .sd-mob .sd-prompt { margin: 0; }
+    .sd-mob .sd-acts { margin: 0; }
+    .sd-tabs { display: flex; gap: .3rem; }
+    .sd-tabs button { flex: 1 1 0; padding: .4rem .2rem; border-radius: 10px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.2); color: #fff; font: 700 .85rem var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sd-tabs button[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--card); }
+    .sd-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .sd-main.sd-gems .sd-bwrap { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+    .sd-main.sd-gems .sd-board { width: min(100cqw, 100cqh); max-width: none; margin: 0; box-sizing: border-box; }
+    .sd-main.sd-gems .sd-scrolls { margin: .2rem 0 0; }
+    .sd-scrollp { overflow-y: auto; min-height: 0; }
+    .sd-mob .sd-sheet { position: fixed; left: .5rem; right: .5rem; bottom: .5rem; z-index: 60; margin: 0; box-shadow: 0 -4px 30px rgba(0,0,0,.5); }
   `);
 }
 

@@ -164,12 +164,14 @@ async function join(user, code, name) {
     push(ref(db, `${roomPath}/actions`), { uid: user.uid, type, payload, ts: serverTimestamp() });
 
   $('#app').innerHTML = `
-    <div class="phone-bar"><span>${escapeHtml(name)}</span><span>${escapeHtml(game.config.name)} <span class="room">${code}</span></span></div>
+    <div class="phone-bar"><span>${escapeHtml(name)}</span><span>${escapeHtml(game.config.name)} <span class="room">${code}</span>${SOLO && params.has('auto') ? '<button class="bar-end" id="bar-end">End</button>' : ''}</span></div>
     <div id="notice" class="banner" hidden></div>
     <div id="controller" class="controller"></div>
     ${hasHowTo(game.config) ? '<button class="btn btn-ghost howto-phone" data-howto>How to play</button>' : ''}
     <a class="suggest-link" href="suggest.html?game=${encodeURIComponent(meta.gameId)}" target="_blank">Suggest something for ${escapeHtml(game.config.name)}</a>`;
   $('#app [data-howto]')?.addEventListener('click', () => openHowTo(game.config));
+  // Hosting from this phone: End asks the host page (around this controller) to end the game.
+  $('#bar-end')?.addEventListener('click', () => { try { window.parent.document.querySelector('#end')?.click(); } catch { /* not hosted here */ } });
 
   onValue(ref(db, `${roomPath}/meta`), (snap) => {
     roomMeta = snap.val() || { status: 'closed' };

@@ -1,10 +1,11 @@
 // Phone view for Splendor Duel.
 import { esc, nameOf } from '../../js/ui.js';
 import { COLORS, GOLD, TOKENS } from './cards.js';
-import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, token, duelStyles, abilityText, GEM, RPS, scrollIcon } from './shared.js';
+import { boardHtml, cardHtml, deckHtml, royalHtml, panelHtml, token, duelStyles, abilityText, GEM, RPS, scrollIcon, crownIcon } from './shared.js';
 import { paymentFor, isLine, WIN } from './engine.js';
 
 let ui = { key: '', sel: [], mode: 'take', card: null, give: {}, refillArmed: false, pendingReserve: null };
+let tab = 'gems', tabTurn = '';
 
 export function renderPlayer(el, ctx) {
   const { state: s, me, players, sendAction } = ctx;
@@ -35,15 +36,15 @@ export function renderPlayer(el, ctx) {
   const total = pl ? TOKENS.reduce((a, c) => a + pl.tokens[c], 0) : 0;
   const canMain = myTurn && s.phase === 'turn';
 
-  let html = pl ? panelHtml(pl, { name: 'You' }) : '<div class="sd-panel"><h4>Watching</h4><p class="small muted">Splendor Duel is for 2 players. You can follow along here.</p></div>';
+  let html = '';   // the card sheet (buy / reserve), when a card is picked
 
   // ----- what to do -----
   let prompt = '', acts = '', boardCell = () => '';
   if (s.phase === 'over') {
-    prompt = `<div class="display-l center">${s.winner === me ? 'You win! 🏆' : `${esc(nameOf(s.winner, players))} wins`}</div>`;
+    prompt = `<p class="sd-prompt">${s.log[0] ? esc(s.log[0]) : ''}</p>`;
     if (isVip) acts = '<button class="btn btn-primary btn-big" id="sd-again">Play again</button>';
   } else if (!myTurn) {
-    prompt = `<p class="center"><strong>${esc(nameOf(s.seats[s.turn], players))}</strong> is taking their turn.</p>`;
+    prompt = `<p class="sd-prompt small">${s.log[0] ? `Last: ${esc(s.log[0])}` : ''}</p>`;
   } else if (s.phase === 'turn') {
     if (ui.mode === 'privilege') {
       prompt = '<p class="sd-prompt">Tap any token except gold to take it with a privilege.</p>';
@@ -55,7 +56,7 @@ export function renderPlayer(el, ctx) {
       boardCell = (pos, t) => (t === GOLD ? 'class="sd-cell tap" data-tap="1"' : 'class="sd-cell dim"');
     } else {
       const valid = ui.sel.length && isLine(ui.sel);
-      prompt = `<div class="display-l center" style="margin:.2rem 0">Your turn</div><p class="sd-prompt small">Tap 1–3 tokens next to each other in a line (no gold), or tap a card to buy or reserve it.</p>`;
+      prompt = `<p class="sd-prompt small">Take 1–3 tokens in a line (no gold) on Gems, or buy or reserve a card on Cards.</p>`;
       acts = `${ui.sel.length ? `<button class="btn btn-ghost" id="sd-clear">Clear</button><button class="btn btn-primary" id="sd-take" ${valid ? '' : 'disabled'}>Take ${ui.sel.length}</button>` : ''}`;
       if (!s.mainDone && pl.privileges > 0) acts += `<button class="btn btn-ghost" id="sd-priv">${scrollIcon()} Use a privilege (${pl.privileges})</button>`;
       if (!s.mainDone && s.bag > 0 && !s.didRefill) acts += `<button class="btn btn-ghost" id="sd-refill">${ui.refillArmed ? `Tap again: ${esc(nameOf(oppId, players))} gets a privilege` : '👜 Refill the board'}</button>`;
@@ -79,10 +80,9 @@ export function renderPlayer(el, ctx) {
     acts = `<div class="sd-pick">${TOKENS.filter((c) => pl.tokens[c]).map((c) => `<button data-give="${c}" ${pl.tokens[c] - (ui.give[c] || 0) <= 0 ? 'disabled' : ''}>${token(c, pl.tokens[c] - (ui.give[c] || 0))}${ui.give[c] ? `<span class="sel">-${ui.give[c]}</span>` : ''}</button>`).join('')}</div>
       <div class="sd-acts"><button class="btn btn-ghost" id="sd-give-reset">Reset</button><button class="btn btn-primary" id="sd-give" ${chosen === excess ? '' : 'disabled'}>Put back ${chosen}/${excess}</button></div>`;
   }
-  html += prompt;
-  if (s.error?.to === me) html += `<div class="sd-err">${esc(s.error.text)}</div>`;
-  if (acts) html += `<div class="sd-acts">${acts}</div>`;
-  html += `<div class="sd-phone">${boardHtml(s.board, boardCell)}`;
+  const topHtml = prompt + (s.error?.to === me ? `<div class="sd-err">${esc(s.error.text)}</div>` : '') + (acts ? `<div class="sd-acts">${acts}</div>` : '');
+  const gemsHtml = `<div class="sd-bwrap">${boardHtml(s.board, boardCell)}</div>
+    <p class="sd-scrolls center small">${scrollIcon()} ${s.scrolls} privilege${s.scrolls === 1 ? '' : 's'} left on the table · 👜 ${s.bag} in the bag</p>`;
 
   // ----- card sheet -----
   if (ui.card?.royal) {
@@ -130,16 +130,50 @@ export function renderPlayer(el, ctx) {
     }
   }
 
-  // ----- pyramid, reserved, royals, log -----
+  // ----- pyramid, reserved, royals -----
   const afford = (c) => s.phase !== 'over' && pl && c && paymentFor(pl, c) && (c.color !== 'joker' || COLORS.some((x) => pl.bonus[x]));
-  html += `${[3, 2, 1].map((t) => `<div class="sd-pyr-row">${deckHtml(t, s.decks[t], `data-tier="${t}"`)}${s.pyramid[t].map((c) => cardHtml(c, { attrs: c ? `data-card="${c.id}"` : '', cls: `${ui.card?.id === c?.id ? 'selected' : ''} ${afford(c) ? 'can-buy' : ''}` })).join('')}</div>`).join('<div style="height:.25rem"></div>')}`;
-  if (pl?.reserved.length) html += `<div class="sd-section">Your reserved cards</div><div class="sd-pyr-row" style="justify-content:flex-start">${pl.reserved.map((c) => cardHtml(c, { attrs: `data-card="${c.id}"`, cls: `${ui.card?.id === c.id ? 'selected' : ''} ${afford(c) ? 'can-buy' : ''}` })).join('')}</div>`;
-  if (s.phase !== 'royal' && s.royals.length) html += `<div class="sd-section">Royal cards (at 3 and 6 crowns). Tap one to see it.</div><div class="sd-royals" style="display:grid;grid-template-columns:repeat(4,56px);gap:.3rem">${s.royals.map((r) => royalHtml(r, `data-royal-info="${r.id}"`, ui.card?.royal === r.id ? 'selected' : '')).join('')}</div>`;
-  if (opp && pl) html += `<div class="sd-section">${esc(nameOf(oppId, players))}</div>${panelHtml(opp, { name: esc(nameOf(oppId, players)) })}`;
-  html += `${s.log.length ? `<ul class="sd-log center">${s.log.slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-    <p class="small muted center">Win: ${WIN.points} points, ${WIN.crowns} crowns, or ${WIN.color} points in one color.</p></div>`;
+  let cardsHtml = `${[3, 2, 1].map((t) => `<div class="sd-pyr-row">${deckHtml(t, s.decks[t], `data-tier="${t}"`)}${s.pyramid[t].map((c) => cardHtml(c, { attrs: c ? `data-card="${c.id}"` : '', cls: `${ui.card?.id === c?.id ? 'selected' : ''} ${afford(c) ? 'can-buy' : ''}` })).join('')}</div>`).join('<div style="height:.25rem"></div>')}`;
+  if (pl?.reserved.length) cardsHtml += `<div class="sd-section">Your reserved cards</div><div class="sd-pyr-row" style="justify-content:flex-start">${pl.reserved.map((c) => cardHtml(c, { attrs: `data-card="${c.id}"`, cls: `${ui.card?.id === c.id ? 'selected' : ''} ${afford(c) ? 'can-buy' : ''}` })).join('')}</div>`;
+  if (s.phase !== 'royal' && s.royals.length) cardsHtml += `<div class="sd-section">Royal cards (at 3 and 6 crowns). Tap one to see it.</div><div class="sd-royals" style="display:grid;grid-template-columns:repeat(4,56px);gap:.3rem">${s.royals.map((r) => royalHtml(r, `data-royal-info="${r.id}"`, ui.card?.royal === r.id ? 'selected' : '')).join('')}</div>`;
+  const oppName = oppId ? esc(nameOf(oppId, players)) : '';
+  const oppHtml = opp ? `${panelHtml(opp, { name: oppName })}
+    <div class="sd-section">What happened</div><ul class="sd-log">${s.log.slice(0, 6).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+    <p class="small muted">Win: ${WIN.points} points, ${WIN.crowns} crowns, or ${WIN.color} points in one color.</p>` : '';
 
-  el.innerHTML = `<div class="sd">${html}</div>`;
+  // ----- tabs: one part of the game on screen at a time -----
+  const turnKey = `${s.turn}|${s.phase}`;
+  if (tabTurn !== turnKey) {
+    tabTurn = turnKey;
+    if (myTurn && (s.phase === 'turn' || s.phase === 'pick')) tab = 'gems';
+  }
+  if (ui.mode === 'privilege' || ui.mode === 'gold' || s.phase === 'pick') tab = 'gems';
+  const chip = (id, label) => {
+    const p = s.players[id];
+    return p ? `<div class="sd-chip ${s.seats[s.turn] === id && s.phase !== 'over' ? 'now' : ''}"><b>${label}</b><span>${p.points} pts</span><span>${crownIcon()} ${p.crowns}</span><span>${scrollIcon()} ${p.privileges}</span></div>` : '';
+  };
+  const mine = pl ? `<div class="sd-minebar">${TOKENS.filter((c) => pl.tokens[c]).map((c) => token(c, pl.tokens[c], 'sm')).join('') || '<span class="small muted">No tokens yet</span>'}
+      <span class="sep"></span>${COLORS.filter((c) => pl.bonus[c]).map((c) => `<span class="sd-sq" style="--g:${GEM[c].fill};--gt:${GEM[c].text}" title="${pl.bonus[c]} ${c} cards">${pl.bonus[c]}</span>`).join('')}</div>` : '';
+  const head = s.phase === 'over' ? (s.winner === me ? 'You win! 🏆' : `${esc(nameOf(s.winner, players))} wins`) : myTurn ? 'Your turn' : `${esc(nameOf(s.seats[s.turn], players))}'s turn`;
+  const tabs = [['gems', 'Gems'], ['cards', 'Cards'], ...(opp ? [['opp', oppName]] : [])];
+  const panel = tab === 'cards' ? `<div class="sd-fit">${cardsHtml}</div>` : tab === 'opp' ? `<div class="sd-scrollp">${oppHtml}</div>` : gemsHtml;
+  el.innerHTML = `<div class="sd sd-mob">
+    <div class="sd-head"><h2>${head}</h2><div class="sd-chips">${chip(me, 'You')}${opp ? chip(oppId, oppName) : ''}</div></div>
+    ${mine}${topHtml}
+    <div class="sd-tabs">${tabs.map(([t, l]) => `<button data-tab="${t}" aria-pressed="${t === tab}">${l}</button>`).join('')}</div>
+    <div class="sd-main sd-phone sd-${tab}">${panel}</div>${html}</div>`;
+  // Fill the screen exactly; the card pyramid shrinks to fit if it has to.
+  const box = el.querySelector('.sd-mob');
+  box.style.height = `${Math.max(420, innerHeight - box.getBoundingClientRect().top - 4)}px`;
+  const extra = document.scrollingElement.scrollHeight - innerHeight;
+  if (extra > 0) box.style.height = `${Math.max(420, box.offsetHeight - extra)}px`;
+  const fitEl = el.querySelector('.sd-fit');
+  if (fitEl) {
+    const main = el.querySelector('.sd-main');
+    fitEl.style.zoom = 1;
+    const z = Math.min(1, (main.clientHeight - 4) / fitEl.scrollHeight);
+    if (z < 1) fitEl.style.zoom = Math.max(0.55, z);
+  }
+  el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; rerender(); }));
 
   // ----- wiring -----
   el.querySelectorAll('[data-tap]').forEach((c) => (c.onclick = () => {

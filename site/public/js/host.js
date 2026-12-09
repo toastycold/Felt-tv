@@ -378,10 +378,8 @@ function startPhoneHost(code, playing) {
   $('.lobby-join .how').textContent = 'Have them scan this, or type the code on their phone';
   const wrap = document.createElement('div');
   wrap.id = 'me-wrap';
-  wrap.innerHTML = `<iframe id="me-frame" title="Your controller" src="play.html?solo=1&auto=1&code=${code}"></iframe>
-    <button id="me-end" class="me-end">End game</button>`;
+  wrap.innerHTML = `<iframe id="me-frame" title="Your controller" src="play.html?solo=1&auto=1&code=${code}"></iframe>`;
   document.body.append(wrap);
-  wrap.querySelector('#me-end').onclick = () => $('#end').click();
   if (playing) document.body.classList.add('show-me');
 }
 

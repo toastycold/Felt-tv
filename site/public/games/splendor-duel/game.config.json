@@ -18,5 +18,6 @@
   "difficultyToLearn": "Medium",
   "cover": "cover.webp",
   "suggestions": [],
-  "cast": false
+  "cast": false,
+  "party": true
 }

@@ -479,3 +479,12 @@ body.phone-host #me-wrap { background: var(--felt, #1f4d3a); }
 body.phone-host #me-wrap iframe { width: 100%; height: 100%; transform: none; }
 .me-end { position: absolute; left: .5rem; bottom: .5rem; z-index: 2; padding: .3rem .7rem; border-radius: 999px; border: 0; background: rgba(0,0,0,.35); color: #fff; font: 700 .8rem system-ui, sans-serif; }
 #me-wrap:not(:has(.me-end)) .me-end { display: none; }
+
+.nearby { display: none; }
+html.is-phone .nearby { display: block; margin-top: 1.6rem; }
+html.is-phone .nearby h2 { margin: 0; }
+html.is-phone .nearby .sub { margin: .2rem 0 .6rem; font-size: 1rem; }
+.nearby-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.nearby-game { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; color: inherit; background: rgba(0,0,0,.2); border-radius: 14px; padding: .45rem; font: 800 .95rem var(--display); }
+.nearby-game img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px; }
+.bar-end { margin-left: .5rem; padding: .15rem .6rem; border-radius: 999px; border: 0; background: rgba(0,0,0,.3); color: #fff; font: 700 .75rem system-ui, sans-serif; }
