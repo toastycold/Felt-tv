@@ -41,6 +41,25 @@ export function placeFleet(random = Math.random) {
   }
 }
 
+/** A straight line of `size` squares on the board, not on or next to any of the other ships. */
+export function validSpot(cells, size, others) {
+  if (cells.length !== size || cells.some((i) => !Number.isInteger(i) || i < 0 || i >= N * N)) return false;
+  const sorted = [...cells].sort((a, b) => a - b);
+  const r0 = Math.floor(sorted[0] / N);
+  const across = sorted.every((i, k) => i === sorted[0] + k && Math.floor(i / N) === r0);
+  const down = sorted.every((i, k) => i === sorted[0] + k * N);
+  if (!across && !down) return false;
+  const near = new Set();
+  for (const sh of others) for (const i of sh.cells) {
+    const r = Math.floor(i / N), c = i % N;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const a = r + dr, b = c + dc;
+      if (a >= 0 && a < N && b >= 0 && b < N) near.add(a * N + b);
+    }
+  }
+  return cells.every((i) => !near.has(i));
+}
+
 export default class BattleshipEngine extends BaseGameEngine {
   onInit() {
     this.state = {
@@ -146,6 +165,15 @@ export default class BattleshipEngine extends BaseGameEngine {
         this.secret.fleets[myTeam] = placeFleet();
         s.ready[myTeam] = false;
         break;
+      case 'game:place': {   // move or turn one ship by hand: { name, cells }
+        if (s.phase !== 'setup' || !myTeam || !s.locked || s.ready[myTeam]) return;
+        const fleet = this.secret.fleets[myTeam];
+        const ship = fleet.find((sh) => sh.name === p.name);
+        const cells = Array.isArray(p.cells) ? p.cells.map(Number) : [];
+        if (!ship || !validSpot(cells, ship.size, fleet.filter((sh) => sh !== ship))) { s.error = "Ships can't overlap or touch, even at the corners."; break; }
+        ship.cells = cells;
+        break;
+      }
       case 'game:ready':
         if (s.phase !== 'setup' || !myTeam || !s.locked) return;
         s.ready[myTeam] = true;

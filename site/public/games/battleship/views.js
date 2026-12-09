@@ -9,7 +9,7 @@ const art = (n) => `games/battleship/art/${n}.webp`;
 const SHIP_ART = { Carrier: 'ship-carrier', Battleship: 'ship-battleship', Cruiser: 'ship-cruiser', Submarine: 'ship-submarine', Destroyer: 'ship-destroyer' };
 
 /** Ship pictures laid over the grid. ships: [{ name, cells }]. dim = sunk enemy ships. */
-function shipsLayer(ships, dim = false) {
+function shipsLayer(ships, dim = false, sel = '') {
   if (!ART_READY || !ships?.length) return '';
   return `<div class="bs-ships">${ships.map((sh) => {
     const cells = [...sh.cells].sort((a, b) => a - b);
@@ -18,7 +18,7 @@ function shipsLayer(ships, dim = false) {
     const style = across
       ? `left:${c * 10}%;top:${r * 10}%;width:${len * 10}%;height:10%`
       : `left:${(c + 1) * 10}%;top:${r * 10}%;width:${len * 10}%;height:10%;transform:rotate(90deg);transform-origin:0 0`;
-    return `<img class="bs-ship ${dim ? 'dim' : ''}" src="${art(SHIP_ART[sh.name])}" alt="" style="${style}">`;
+    return `<img class="bs-ship ${dim ? 'dim' : ''} ${sh.name === sel ? 'sel' : ''}" src="${art(SHIP_ART[sh.name])}" alt="" style="${style}">`;
   }).join('')}</div>`;
 }
 
@@ -45,6 +45,9 @@ function styles() {
     .bs-cell.pick { box-shadow: inset 0 0 0 3px var(--gold); background: #2b77b3; }
     button.bs-cell:not(:disabled) { cursor: pointer; }
     .bs-ships { position: absolute; left: calc(1.3em + 2px); top: calc(1.3em + 2px); right: 0; bottom: 0; pointer-events: none; }
+    .bs-ship.sel { filter: drop-shadow(0 0 4px #ffd23f) drop-shadow(0 0 8px #ffd23f); }
+    .bs-place .bs-cell.ship.selc { box-shadow: inset 0 0 0 2px #ffd23f; }
+    .bs-hint { font: 600 .9rem var(--body); text-align: center; margin: .3rem 0; }
     .bs-ship { position: absolute; object-fit: fill; padding: 1.2% .4%; box-sizing: border-box; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
     .bs-ship.dim { filter: grayscale(.7) brightness(.55); }
     /* One big ocean painting sits under the whole 10×10 area; thin grid lines are drawn on top. */
@@ -90,7 +93,7 @@ function styles() {
 }
 
 /** One 10×10 sea. fleet = ships to draw (own side or end of game). */
-function gridHtml(s, team, { fleet = null, clickable = false, pick = -1 } = {}) {
+function gridHtml(s, team, { fleet = null, clickable = false, pick = -1, sel = '' } = {}) {
   const shots = new Map((s.shots?.[team] || []).map((x) => [x.i, x.hit]));
   const sunk = new Set((s.sunk?.[team] || []).flatMap((x) => x.cells));
   const ships = new Set((fleet || []).flatMap((x) => x.cells));
@@ -106,7 +109,7 @@ function gridHtml(s, team, { fleet = null, clickable = false, pick = -1 } = {}) 
     }
   }
   const shipsHere = fleet || (s.sunk?.[team] || []);
-  return `<div class="bs-gridwrap ${ART_READY ? 'art' : ''}"><div class="bs-grid">${html}</div>${shipsLayer(shipsHere, !fleet)}</div>`;
+  return `<div class="bs-gridwrap ${ART_READY ? 'art' : ''}"><div class="bs-grid">${html}</div>${shipsLayer(shipsHere, !fleet, sel)}</div>`;
 }
 
 /** Your own fleet, covered until you press and hold "Peek". */
@@ -126,10 +129,13 @@ function wirePeek(el) {
 
 const fleetHtml = (s, team) => `<div class="bs-fleet">${FLEET.map((f) => `<span class="${(s.sunk?.[team] || []).some((x) => x.name === f.name) ? 'gone' : ''}">${f.name}</span>`).join('')}</div>`;
 
-function lastHtml(s, players) {
+function lastHtml(s, players, me = null) {
   if (!s.last) return '';
-  const who = esc(nameOf(s.last.by, players));
-  if (s.last.sunk) return `<span class="hit">${who} fired at ${coord(s.last.i)} and sank ${label(other(s.last.team))}'s ${esc(s.last.sunk)}!</span>`;
+  const duel = players.length === 2;
+  const who = me && s.last.by === me ? 'You' : esc(nameOf(s.last.by, players));
+  const target = other(s.last.team), victim = s.teams?.[target]?.[0];
+  const whose = me && duel && victim === me ? 'your' : duel && victim ? `${esc(nameOf(victim, players))}'s` : `${label(target)}'s`;
+  if (s.last.sunk) return `<span class="hit">${who} fired at ${coord(s.last.i)} and sank ${whose} ${esc(s.last.sunk)}!</span>`;
   return s.last.hit ? `<span class="hit">${who} fired at ${coord(s.last.i)}. Hit!</span>` : `<span class="miss">${who} fired at ${coord(s.last.i)}. Miss.</span>`;
 }
 
@@ -158,7 +164,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
   if (s.phase === 'setup') {
     el.innerHTML = `<div class="bs">
       <p class="bs-msg">${s.locked ? 'Teams are locked! Shuffle your ships until you like them, then tap Ready.'
-        : 'Pick a team on your phone. When everyone is set, tap "Place our ships". Teams lock after that.'}</p>
+        : players.length === 2 ? 'Tap "Place my ships" on your phone.' : 'Pick a team on your phone. When everyone is set, tap "Place our ships". Teams lock after that.'}</p>
       <div class="bs-teams">${['red', 'blue'].map((t) => `<div><h2 style="color:${t === 'red' ? '#ff9a92' : '#9cc4ff'}">${label(t)} fleet ${s.ready[t] ? '✓ Ready' : ''}</h2><ul>${names(t)}</ul></div>`).join('')}</div></div>`;
     return;
   }
@@ -171,41 +177,69 @@ export function renderBoard(el, { state: s, players, sendAction }) {
       <h3>${label(t)}'s waters</h3>${gridHtml(s, t, { fleet: over ? s.reveal?.[t] : null })}${fleetHtml(s, t)}</div>`).join('')}</div>
     <p class="bs-msg">${lastHtml(s, players)}</p>
     <div class="bs-actions">
-      ${!over ? '<button class="btn btn-ghost" id="bs-pass">Let a teammate shoot</button>' : '<button class="btn btn-primary btn-big" id="bs-new">New battle</button>'}
+      ${!over ? (players.length === 2 ? '' : '<button class="btn btn-ghost" id="bs-pass">Let a teammate shoot</button>') : '<button class="btn btn-primary btn-big" id="bs-new">New battle</button>'}
     </div></div>`;
   el.querySelector('#bs-pass')?.addEventListener('click', () => sendAction('game:pass-turn'));
   el.querySelector('#bs-new')?.addEventListener('click', () => sendAction('game:new-game'));
 }
 
-let picked = -1;
+let picked = -1, placeSel = '';
 
-export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction }) {
+export function renderPlayer(el, ctx) {
+  const { state: s, priv = {}, me, players, sendAction } = ctx;
   styles();
   if (!s.teams || s.phase === 'lobby') { el.innerHTML = '<p class="center muted">Launching the fleet…</p>'; return; }
   const team = priv.team || ['red', 'blue'].find((t) => s.teams[t].includes(me)) || '';
   const isVip = players[0]?.id === me;
   const badge = team ? `<span class="bs-badge ${team}">${label(team)} fleet</span>` : '';
+  // One on one (two players, or solo against a robot): no teams, so talk about me and them.
+  const duel = players.length === 2;
+  const foe = (t) => (duel && s.teams[t]?.[0] ? esc(nameOf(s.teams[t][0], players)) : label(t));
 
   if (s.phase === 'setup') {
     setHtmlKeepingInputs(el, `<div class="bs bs-phone">
       <p>${badge}</p>
-      ${s.locked ? '' : `<div class="bs-actions">
+      ${s.locked ? '' : `${duel ? '' : `<div class="bs-actions">
         <button class="btn btn-red" data-team="red" ${team === 'red' ? 'disabled' : ''}>Join Red</button>
         <button class="btn btn-blue" data-team="blue" ${team === 'blue' ? 'disabled' : ''}>Join Blue</button>
-      </div>
-      ${team ? `<div class="bs-actions"><button class="btn btn-primary btn-big" id="bs-lock">Place our ships</button></div>
-        <p class="muted">Teams lock once anyone taps this.</p>` : ''}
+      </div>`}
+      ${team ? `<div class="bs-actions"><button class="btn btn-primary btn-big" id="bs-lock">${duel ? 'Place my ships' : 'Place our ships'}</button></div>
+        ${duel ? '' : '<p class="muted">Teams lock once anyone taps this.</p>'}` : ''}
       ${s.error ? `<p class="error">${esc(s.error)}</p>` : ''}`}
-      ${team && s.locked ? `<h2>Your fleet</h2>${mine(s, team, priv.fleet)}
-        <div class="bs-actions"><button class="btn btn-ghost" id="bs-shuffle">Shuffle ships</button>
-        <button class="btn btn-primary btn-big" id="bs-ready" ${s.ready[team] ? 'disabled' : ''}>${s.ready[team] ? 'Ready ✓' : "We're ready"}</button></div>
-        <p class="muted">${s.ready[other(team)] ? `${label(other(team))} is ready.` : `Waiting on ${label(other(team))}…`}</p>` : ''}
+      ${team && s.locked ? `<h2>Your fleet</h2>
+        ${s.ready[team] ? mine(s, team, priv.fleet) : `<p class="bs-hint">${placeSel ? `Tap where the ${placeSel} should go, or turn it.` : 'Tap a ship to pick it up, then tap where it should go.'}</p>
+        <div class="bs-place">${gridHtml(s, team, { fleet: priv.fleet || [], clickable: true, sel: placeSel })}</div>
+        ${s.error ? `<p class="error">${esc(s.error)}</p>` : ''}`}
+        <div class="bs-actions">${s.ready[team] ? '' : `<button class="btn btn-ghost" id="bs-turn" ${placeSel ? '' : 'disabled'}>⟳ Turn ship</button>`}<button class="btn btn-ghost" id="bs-shuffle">Shuffle ships</button>
+        <button class="btn btn-primary btn-big" id="bs-ready" ${s.ready[team] ? 'disabled' : ''}>${s.ready[team] ? 'Ready ✓' : duel ? "I'm ready" : "We're ready"}</button></div>
+        <p class="muted">${s.ready[other(team)] ? `${foe(other(team))} is ready.` : `Waiting on ${foe(other(team))}…`}</p>` : ''}
     </div>`);
     el.querySelectorAll('[data-team]').forEach((b) => (b.onclick = () => sendAction('game:join-team', { team: b.dataset.team })));
     wirePeek(el);
     el.querySelector('#bs-lock')?.addEventListener('click', () => sendAction('game:lock'));
-    el.querySelector('#bs-shuffle')?.addEventListener('click', () => sendAction('game:shuffle'));
-    el.querySelector('#bs-ready')?.addEventListener('click', () => sendAction('game:ready'));
+    el.querySelector('#bs-shuffle')?.addEventListener('click', () => { placeSel = ''; sendAction('game:shuffle'); });
+    // Moving ships by hand: tap a ship to pick it up, tap a square to put it there (same direction).
+    const fleet = priv.fleet || [];
+    const put = (ship, origin, across) => {
+      const size = ship.cells.length, r = Math.floor(origin / N), c = origin % N;
+      const r0 = across ? r : Math.min(r, N - size), c0 = across ? Math.min(c, N - size) : c;
+      const cells = Array.from({ length: size }, (_, k) => (across ? r0 * N + c0 + k : (r0 + k) * N + c0));
+      sendAction('game:place', { name: ship.name, cells });
+    };
+    const isAcross = (sh) => sh.cells.length < 2 || Math.abs(sh.cells[1] - sh.cells[0]) === 1;
+    el.querySelectorAll('.bs-place .bs-cell[data-i]').forEach((b) => (b.onclick = () => {
+      const i = Number(b.dataset.i), at = fleet.find((sh) => sh.cells.includes(i));
+      if (at && at.name !== placeSel) { placeSel = at.name; renderPlayer(el, ctx); return; }
+      const sel = fleet.find((sh) => sh.name === placeSel);
+      if (!sel) return;
+      if (at && at.name === placeSel) { placeSel = ''; renderPlayer(el, ctx); return; }   // tap it again to put it down
+      put(sel, i, isAcross(sel));
+    }));
+    el.querySelector('#bs-turn')?.addEventListener('click', () => {
+      const sel = fleet.find((sh) => sh.name === placeSel);
+      if (sel) put(sel, Math.min(...sel.cells), !isAcross(sel));
+    });
+    el.querySelector('#bs-ready')?.addEventListener('click', () => { placeSel = ''; sendAction('game:ready'); });
     return;
   }
 
@@ -213,15 +247,15 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
   const myShot = !over && s.turn === team && s.current === me;
   if (!myShot) picked = -1;
   let headline;
-  if (over) headline = s.winner === team ? 'Victory! 🎉' : `${label(s.winner)} fleet wins`;
+  if (over) headline = s.winner === team ? 'Victory! 🎉' : duel ? `${foe(s.winner)} wins` : `${label(s.winner)} fleet wins`;
   else if (myShot) headline = picked >= 0 ? `Fire at ${coord(picked)}?` : 'Your shot! Tap a square.';
   else if (s.turn === team) headline = `${esc(nameOf(s.current, players))} is aiming. Help them out!`;
-  else headline = `${label(s.turn)} is aiming at you…`;
+  else headline = `${foe(s.turn)} is aiming at you…`;
 
   setHtmlKeepingInputs(el, `<div class="bs bs-phone">
     <p>${badge}</p><h2>${headline}</h2>
-    <p class="bs-msg">${lastHtml(s, players)}</p>
-    ${team ? `<h3>${label(other(team))}'s waters</h3>${gridHtml(s, other(team), { clickable: myShot, pick: picked, fleet: over ? s.reveal?.[other(team)] : null })}${fleetHtml(s, other(team))}
+    <p class="bs-msg">${lastHtml(s, players, me)}</p>
+    ${team ? `<h3>${foe(other(team))}'s waters</h3>${gridHtml(s, other(team), { clickable: myShot, pick: picked, fleet: over ? s.reveal?.[other(team)] : null })}${fleetHtml(s, other(team))}
       ${myShot ? `<div class="bs-actions"><button class="btn btn-primary btn-big" id="bs-fire" ${picked < 0 ? 'disabled' : ''}>Fire!</button></div>` : ''}
       <h3>Your fleet</h3>${mine(s, team, priv.fleet)}` : '<p class="muted">You joined late, so you\'re watching this battle.</p>'}
     ${over && isVip ? '<div class="bs-actions"><button class="btn btn-primary btn-big" id="bs-new">New battle</button></div>' : ''}
