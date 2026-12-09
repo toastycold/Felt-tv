@@ -462,3 +462,9 @@ html.is-phone, html.is-phone body, .hero { overflow-x: clip; }
 html.is-phone .shelf-sec .cf { height: 250px; }
 html.is-phone .shelf-sec .cf-foot { margin-top: .5rem; }
 html.is-phone .phone-head { margin-bottom: .2rem; }
+
+/* Solo: pick the robots' difficulty again between games. */
+.solo-diff { display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; font-weight: 700; }
+.solo-diff[hidden] { display: none; }
+.solo-diff .seg { flex: 1; }
+.solo-diff .seg button { padding: .4rem .3rem; font-size: .9rem; }

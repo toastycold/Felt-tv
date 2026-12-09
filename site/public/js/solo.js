@@ -123,8 +123,17 @@ function play({ name, person, robots, level }) {
       ${hasHowTo(cfg) ? '<button data-howto>How to play</button>' : ''}</div>
     ${table === 'none' ? '' : `<div class="solo-table" id="table" ${table === 'button' ? 'style="display:none"' : ''}>
       <button class="grow-btn" id="grow">⤢ Bigger</button></div>`}
+    <div class="solo-diff" id="solo-diff" hidden><span>Robots</span><div class="seg">${LEVELS.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div>
     <div id="controller" class="controller"></div>`;
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
+  $('#solo-diff').addEventListener('click', (e) => {
+    const v = e.target.closest('[data-v]')?.dataset.v;
+    if (!v || v === level) return;
+    level = v;
+    handles.forEach((h) => h.setLevel?.(v));
+    const saved = load(); save({ ...saved, level: v });
+    schedule();
+  });
   let quitAsk = 0;
   $('#quit').onclick = (e) => {
     if (Date.now() - quitAsk < 2500) { stop(); location.replace('index.html'); return; }
@@ -185,6 +194,12 @@ function play({ name, person, robots, level }) {
     state = clone(engine.state);
     const el = $('#controller');
     if (!el) return;
+    // Between games: change how hard the robots are for the next one.
+    const diff = $('#solo-diff');
+    if (diff) {
+      diff.hidden = state.phase !== 'over';
+      diff.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
+    }
     game.renderPlayer(el, {
       state, priv: clone(engine.private.me) || {}, me: 'me', players, sendAction: mine, media,
       setLive: (d) => { live.me = d; pushLive(); },

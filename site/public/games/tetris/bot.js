@@ -60,7 +60,7 @@ function options(game) {
 }
 
 export function startBot({ me, level, send, setLive }) {
-  const sp = SPEED[level] || SPEED.medium;
+  let sp = SPEED[level] || SPEED.medium;
   let game = null, round = -1, applied = 0, timer = 0, plan = null, lastFall = 0, cleared = 0, alive = true, lastSnap = 0, s = null;
   const snapData = () => ({ cells: game.snapshot(), score: game.score, lines: game.lines, level: game.level });
   const live = () => setLive({ ...snapData(), r: round });
@@ -110,6 +110,7 @@ export function startBot({ me, level, send, setLive }) {
         if (s.phase === 'play' && !game.over && !timer) schedule(sp.step);
       }
     },
+    setLevel(v) { level = v; sp = SPEED[v] || SPEED.medium; },
     stop() { alive = false; clearTimeout(timer); },
   };
 }
