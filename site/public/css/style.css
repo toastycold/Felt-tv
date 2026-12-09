@@ -468,3 +468,4 @@ html.is-phone .phone-head { margin-bottom: .2rem; }
 .solo-diff[hidden] { display: none; }
 .solo-diff .seg { flex: 1; }
 .solo-diff .seg button { padding: .4rem .3rem; font-size: .9rem; }
+html.is-phone .phone-head { margin-top: calc(1.6rem - 33px); }   /* half the old gap under the room-code card */
