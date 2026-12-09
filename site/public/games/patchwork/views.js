@@ -73,6 +73,34 @@ function styles() {
     .pw-news.fresh li { animation: pw-line .45s cubic-bezier(.2,1.4,.4,1) both; animation-delay: calc(var(--n) * .55s); }
     @keyframes pw-line { from { opacity: 0; transform: translateX(-18px) scale(.96); } }
     .pw-news .lead { font: 800 .72rem var(--body); letter-spacing: .02em; opacity: .6; margin-bottom: .1rem; }
+    .pw-phone { display: flex; flex-direction: column; gap: .3rem; overflow: hidden; }
+    .pw-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+    .pw-head h2 { margin: 0; text-align: left; font-size: 1.15rem; }
+    .pw-chips { display: flex; gap: .3rem; }
+    .pw-chip { position: relative; display: flex; align-items: center; gap: .25rem; padding: .2rem .5rem; border-radius: 999px; background: rgba(0,0,0,.25); border: 2px solid var(--c); font: 700 .8rem var(--body); }
+    .pw-chip.now { background: var(--c); color: #fff; box-shadow: 0 0 10px var(--c); }
+    .pw-chip .money { display: inline-flex; align-items: center; gap: .15rem; font: 800 1.05rem var(--display); }
+    .pw-chip .money img { width: 1rem; }
+    .pw-chip small { opacity: .85; }
+    .pw-phone .pw-news { margin: 0; padding: .4rem .6rem; min-height: 0; }
+    .pw-phone .pw-news li { font-size: .85rem; }
+    .pw-tabs { display: flex; gap: .3rem; }
+    .pw-tabs button { flex: 1 1 0; position: relative; padding: .4rem .2rem; border-radius: 10px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.2); color: #fff; font: 700 .8rem var(--body); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pw-tabs button[aria-pressed="true"] { background: var(--cream); color: #3b2a1a; border-color: var(--cream); }
+    .pw-tabs .dot { position: absolute; top: 3px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ff7a59; }
+    .pw-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .2rem; }
+    .pw-main .offers { --u: 14px; margin: 0; flex-wrap: nowrap; }
+    .pw-main .offers .pw-offer { min-width: 0; padding: .3rem .4rem; }
+    .pw-main .hint { margin: 0; font-size: .82rem; }
+    .pw-main .pw-err { min-height: 0; }
+    .pw-main .acts { margin: 0; }
+    .pw-qwrap, .pw-twrap { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+    .pw-qwrap .pw-quilt { width: min(100cqw - 10px, 100cqh - 10px); box-sizing: border-box; margin: 0; }
+    .pw-twrap .pw-track { width: min(100cqw, 150cqh); }
+    .pw-legend { list-style: none; padding: 0; margin: .2rem 0; font: 600 .85rem var(--body); display: flex; flex-direction: column; gap: .35rem; }
+    .pw-legend li { display: flex; gap: .4rem; align-items: flex-start; }
+    .pw-legend img { width: 1.1rem; flex: none; }
+    .pw-legend.big { font-size: .95rem; gap: .6rem; padding: .3rem .2rem; }
     .pw-duo { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .3rem 0; align-items: start; }
     .pw-card { background: rgba(0,0,0,.22); border-radius: 12px; padding: .45rem .5rem; text-align: center; position: relative; border: 2px solid transparent; }
     .pw-card.now { border-color: var(--gold); box-shadow: 0 0 12px rgba(242,194,48,.5); }
@@ -83,7 +111,7 @@ function styles() {
     .pw-card .pw-quilt { --qw: 92px; padding: 3px; gap: 0; margin: .3rem auto 0; box-shadow: 0 0 0 2px #b68f55; border-radius: 6px; }
     .pw-card .pw-quilt i.f { border-width: 1px !important; }
     .pw-card .pw-quilt i.bt::after { inset: 8%; }
-    .pw-float { position: absolute; left: 50%; top: 1.6rem; transform: translateX(-50%); font: 800 1.4rem var(--display); pointer-events: none; animation: pw-float 1.6s ease-out forwards; text-shadow: 0 2px 4px #000; }
+    .pw-float { position: absolute; left: 50%; top: -.4rem; z-index: 5; transform: translateX(-50%); font: 800 1.4rem var(--display); pointer-events: none; animation: pw-float 1.6s ease-out forwards; text-shadow: 0 2px 4px #000; }
     .pw-float.up { color: #8fe39f; } .pw-float.down { color: #ffb37a; }
     @keyframes pw-float { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
     .pw-bar { position: relative; height: 34px; margin: .9rem .5rem .2rem; }
@@ -132,6 +160,16 @@ function quiltHtml(q, { ghost = null, bad = false, tap = false, newCells = [] } 
 
 const statHtml = (pl) => `<div class="pw-stat"><span class="b"><img src="${art('button')}" alt="">${pl.buttons}</span><span>+${pl.income} income</span><span>${score(pl)} pts</span></div>`;
 
+/** The time track: 0 to 53 snaking back and forth, with paydays, leather squares and both spools. */
+function trackHtml(s) {
+  return Array.from({ length: END + 1 }, (_, i) => {
+    const row = Math.floor(i / 9), col = row % 2 ? 8 - (i % 9) : i % 9;
+    const spools = s.seats.map((id, k) => (s.p[id].pos === i ? `<span class="sp s${k + 1}" style="background-image:url(${art(SPOOL[k])})"></span>` : '')).join('');
+    const cls = `${INCOME_AT.includes(i) ? 'inc' : ''} ${s.leathersLeft.includes(i) ? 'lea' : ''} ${i === END ? 'end' : ''}`;
+    return `<b class="${cls}" style="grid-row:${row + 1};grid-column:${col + 1}">${INCOME_AT.includes(i) || s.leathersLeft.includes(i) ? '' : i}${spools}</b>`;
+  }).join('');
+}
+
 // ---------------- TV ----------------
 let lastK = 0;
 export function renderBoard(el, { state: s, players, sendAction }) {
@@ -146,12 +184,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
       <div class="who">${spriteHtml(person, pose, 42)}${name(id)}${pl.bonus ? `<img class="rosette" src="${art('rosette')}" alt="7x7 bonus">` : ''}</div>
       ${quiltHtml(pl.quilt, { newCells: fresh?.id === id ? fresh.cells || [] : [] })}${statHtml(pl)}</div>`;
   };
-  const track = Array.from({ length: END + 1 }, (_, i) => {
-    const row = Math.floor(i / 9), col = row % 2 ? 8 - (i % 9) : i % 9;
-    const spools = s.seats.map((id, k) => (s.p[id].pos === i ? `<span class="sp s${k + 1}" style="background-image:url(${art(SPOOL[k])})"></span>` : '')).join('');
-    const cls = `${INCOME_AT.includes(i) ? 'inc' : ''} ${s.leathersLeft.includes(i) ? 'lea' : ''} ${i === END ? 'end' : ''}`;
-    return `<b class="${cls}" style="grid-row:${row + 1};grid-column:${col + 1}">${INCOME_AT.includes(i) || s.leathersLeft.includes(i) ? '' : i}${spools}</b>`;
-  }).join('');
+  const track = trackHtml(s);
   const offer = market(s.ring, s.token);
   const after = s.ring.length > 3 ? Array.from({ length: Math.min(9, s.ring.length - 3) }, (_, k) => s.ring[(s.token + 3 + k) % s.ring.length]) : [];
   const banner = s.phase === 'over' ? `🏆 ${name(s.winner)} wins! ${s.seats.map((id) => `${name(id)} ${s.final[id]}`).join(' · ')}`
@@ -170,7 +203,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
 
 // ---------------- phone ----------------
 let ui = { key: '', pick: null, o: 0, at: null };
-let seenNews = -1, seenSew = -1, seenMoney = {};
+let seenNews = -1, seenSew = -1, seenMoney = {}, unseenTheirs = false, turnSeen = '';
 
 /** The "what just happened" box: the last move, in plain words. */
 function newsHtml(s, who, fresh) {
@@ -197,7 +230,7 @@ export function renderPlayer(el, ctx) {
   const rerender = () => renderPlayer(el, ctx);
   if (!s.seats.includes(me)) { el.innerHTML = '<div class="pw pw-phone"><h2>Watching</h2><p class="hint">Patchwork is for 2 players. Follow along on the TV.</p></div>'; return; }
   const key = `${s.k}|${s.phase}|${s.turn}`;
-  if (ui.key !== key) ui = { key, pick: null, o: 0, at: null };
+  if (ui.key !== key) ui = { key, pick: null, o: 0, at: null, tab: ui.tab };
   const pl = s.p[me], oppId = s.seats.find((x) => x !== me), opp = oppId ? s.p[oppId] : null;
   const isVip = players[0]?.id === me;
   const myTurn = s.phase === 'play' && s.turn === me;
@@ -237,45 +270,67 @@ export function renderPlayer(el, ctx) {
     attrs: myTurn && BY_ID[id].cost <= pl.buttons ? `data-pick="${id}"` : '',
   })).join('');
   const err = s.error?.to === me ? s.error.text : '';
-  // What just happened (animated in, one line at a time, the first time it shows).
   const fresh = s.news && s.news.k !== seenNews;
   const mineNew = s.last && s.last.id === me && s.last.k !== seenSew ? s.last.cells || [] : [];
   const theirNew = s.last && s.last.id === oppId && s.last.k !== seenSew ? s.last.cells || [] : [];
+  if (theirNew.length && ui.tab !== 'theirs') unseenTheirs = true;
+  if (ui.tab === 'theirs') unseenTheirs = false;
+  // Your turn (or a leather patch to sew): back to your own quilt.
+  if ((myTurn || sewingLeather) && turnSeen !== key) { turnSeen = key; ui.tab = 'mine'; }
+  const tab = ui.tab || 'mine';
   const who = (id) => (id === me ? 'You' : esc(nameOf(id, players)));
-  const card = (id, i) => {
-    const p = s.p[id], mineCard = id === me, now = (s.phase === 'play' && s.turn === id) || s.leatherFor === id;
-    return `<div class="pw-card ${now ? 'now' : ''}" data-who="${mineCard ? 'me' : 'them'}" style="--c:${SEAT_COLOR[i]}">
-      <h4><span style="width:.7rem;height:.7rem;border-radius:50%;background:${SEAT_COLOR[i]};display:inline-block"></span>${mineCard ? 'You' : esc(nameOf(id, players))}${p.bonus ? ' 🏅' : ''}</h4>
-      <div class="money"><img src="${art('button')}" alt="buttons">${p.buttons}</div>
-      <div class="sub">+${p.income} income · score if it ended now: ${score(p)}</div>
-      ${mineCard ? '' : quiltHtml(p.quilt, { newCells: theirNew })}</div>`;
+  const oppName = opp ? esc(nameOf(oppId, players)) : '';
+  const chip = (id, i) => {
+    const p = s.p[id], now = (s.phase === 'play' && s.turn === id) || s.leatherFor === id;
+    return `<div class="pw-chip ${now ? 'now' : ''}" data-who="${id === me ? 'me' : 'them'}" style="--c:${SEAT_COLOR[i]}">
+      <b>${who(id)}${p.bonus ? ' 🏅' : ''}</b><span class="money"><img src="${art('button')}" alt="buttons">${p.buttons}</span><small>+${p.income}</small></div>`;
   };
-  const pct = (pos) => `${(pos / END) * 100}%`;
-  const bar = `<div class="pw-bar"><div class="line"></div>
-    ${INCOME_AT.map((x) => `<span class="m" style="left:${pct(x)};background-image:url(${art('button')})" title="Payday"></span>`).join('')}
-    ${s.leathersLeft.map((x) => `<span class="m" style="left:${pct(x)};background-image:url(${art('leather')})" title="Leather patch"></span>`).join('')}
-    <span class="fin">🏁</span>
-    ${s.seats.map((id, i) => `<span class="tok ${i ? 'lo' : ''}" style="left:${pct(s.p[id].pos)};--c:${SEAT_COLOR[i]}"><span>${id === me ? 'You' : esc(nameOf(id, players))}</span><b></b></span>`).join('')}</div>`;
-  el.innerHTML = `<div class="pw pw-phone"><h2>${head}</h2>
+  let panel = '';
+  if (tab === 'mine') {
+    panel = `${s.phase !== 'over' ? `<div class="row offers">${offers}</div>` : ''}
+      <p class="hint">${hint}</p><div class="pw-err">${esc(err)}</div>
+      <div class="pw-qwrap">${quiltHtml(pl.quilt, { ghost, bad, tap: (myTurn && !!ui.pick) || sewingLeather, newCells: mineNew })}</div>
+      ${acts.trim() ? `<div class="row acts">${acts}</div>` : ''}`;
+  } else if (tab === 'theirs' && opp) {
+    panel = `<p class="hint">${oppName}'s quilt · ${BTN()} ${opp.buttons} · +${opp.income} income · score if it ended now: ${score(opp)}</p>
+      <div class="pw-qwrap">${quiltHtml(opp.quilt, { newCells: theirNew })}</div>`;
+  } else if (tab === 'track') {
+    panel = `<p class="hint">Space ${pl.pos} for you, ${opp?.pos ?? '-'} for ${oppName}, ${END} is the end.</p>
+      <div class="pw-twrap"><div class="pw-track">${trackHtml(s)}</div></div>
+      <ul class="pw-legend"><li><img src="${art('button')}" alt=""> Payday: pass it and collect your income</li>
+        <li><img src="${art('leather')}" alt=""> First to pass it gets a free 1×1 leather patch</li>
+        <li>Whoever is further behind takes the next turn.</li></ul>`;
+  } else {
+    panel = `<ul class="pw-legend big">
+      <li><img src="${art('button')}" alt=""> Buttons are money. Whatever you have at the end is your points.</li>
+      <li>🧵 Buy one of the next 3 patches and sew it on your quilt. Its price is in buttons, and it costs time (⏳ spaces on the track).</li>
+      <li>⏩ Or skip ahead: jump just past ${oppName || 'the other player'} and get 1 button per space.</li>
+      <li>+ Buttons printed on patches are income: you collect it at every payday on the track.</li>
+      <li>⬜ Each empty square on your quilt costs 2 points at the end. 🏅 First to fill a 7×7 square gets +7.</li></ul>`;
+  }
+  const tabs = [['mine', 'My quilt'], ...(opp ? [['theirs', `${oppName}'s quilt`]] : []), ['track', 'Track'], ['rules', 'Rules']];
+  el.innerHTML = `<div class="pw pw-phone">
+    <div class="pw-head"><h2>${head}</h2><div class="pw-chips">${s.seats.map((id, i) => chip(id, i)).join('')}</div></div>
     ${newsHtml(s, who, fresh)}
-    <div class="pw-duo">${s.seats.map((id, i) => card(id, i)).join('')}</div>
-    ${bar}
-    <p class="pw-why">Buttons buy patches and are your points at the end. Each empty square costs 2. Whoever is behind on the track goes next.</p>
-    ${s.phase !== 'over' ? `<div class="row">${offers}</div>` : ''}
-    <p class="hint">${hint}</p><div class="pw-err">${esc(err)}</div>
-    ${quiltHtml(pl.quilt, { ghost, bad, tap: (myTurn && !!ui.pick) || sewingLeather, newCells: mineNew })}
-    <div class="row">${acts}</div></div>`;
+    <div class="pw-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" aria-pressed="${t === tab}">${label}${t === 'theirs' && unseenTheirs ? ' <i class="dot"></i>' : ''}</button>`).join('')}</div>
+    <div class="pw-main">${panel}</div></div>`;
+  // Fill exactly the rest of the screen, no scrolling.
+  const box = el.querySelector('.pw-phone');
+  box.style.height = `${Math.max(420, innerHeight - box.getBoundingClientRect().top - 6)}px`;
+  const extra = document.scrollingElement.scrollHeight - innerHeight;   // page padding below us
+  if (extra > 0 && !el.closest('.pw-tv')) box.style.height = `${Math.max(420, box.offsetHeight - extra)}px`;
+  el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { ui.tab = b.dataset.tab; seenNews = s.news?.k ?? seenNews; rerender(); }));
   // Buttons going up or down float over the counter.
   for (const id of s.seats) {
     const was = seenMoney[id], nowB = s.p[id].buttons;
     if (was !== undefined && was !== nowB) {
-      const c = el.querySelector(`.pw-card[data-who="${id === me ? 'me' : 'them'}"]`);
+      const c = el.querySelector(`.pw-chip[data-who="${id === me ? 'me' : 'them'}"]`);
       if (c) { const f = document.createElement('span'); f.className = `pw-float ${nowB > was ? 'up' : 'down'}`; f.textContent = `${nowB > was ? '+' : '−'}${Math.abs(nowB - was)}`; c.appendChild(f); }
     }
     seenMoney[id] = nowB;
   }
   if (s.news) seenNews = s.news.k;
-  if (s.last) seenSew = s.last.k;
+  if (s.last && (tab !== 'theirs' || true)) seenSew = s.last.k;
 
   el.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { const id = Number(b.dataset.pick); ui.pick = ui.pick === id ? null : id; ui.o = 0; ui.at = null; rerender(); }));
   el.querySelectorAll('[data-cell]').forEach((d) => (d.onclick = () => {
