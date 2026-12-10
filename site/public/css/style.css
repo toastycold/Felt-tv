@@ -510,3 +510,5 @@ html.is-phone .nearby .sub { margin: .2rem 0 .6rem; font-size: 1rem; }
 .mode-card .mi { font-size: 2.2rem; line-height: 1; width: 2.8rem; text-align: center; flex: none; }
 .mode-card b { display: block; font: 800 1.25rem var(--display); }
 .mode-card small { display: block; font-size: .9rem; opacity: .8; margin-top: .1rem; }
+.solo-cast.solo-cast-big { height: 190px; }
+.solo-cast-big figcaption { font-size: 1rem; max-width: none; }

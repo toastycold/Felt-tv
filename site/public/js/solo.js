@@ -98,7 +98,7 @@ function showSetup() {
       <a href="${modesOf(cfg).length > 1 ? `solo.html?game=${encodeURIComponent(cfg.id)}` : 'index.html'}" class="muted small">← ${modesOf(cfg).length > 1 ? 'Game modes' : 'All games'}</a>
       <h1>${escapeHtml(cfg.name)}${ARCADE ? ': Arcade' : ''}</h1>
       <p class="muted">${ARCADE ? 'Just you. Go for the high score.' : 'Just you and some robots, on this phone.'}</p>
-      <div class="solo-cast" id="cast"></div>
+      <div class="solo-cast ${ARCADE ? 'solo-cast-big' : ''}" id="cast"></div>
       <div class="field"><label for="solo-name">Your name</label>
         <input id="solo-name" class="name-input" autocomplete="off" maxlength="16" autocapitalize="words" placeholder="Your name" value="${escapeHtml(localStorage.getItem('tt-realname') || personName(person))}"></div>
       ${ARCADE ? '' : maxBots > minBots ? `<div class="field"><label>Robots</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
@@ -112,8 +112,8 @@ function showSetup() {
     const foes = robots.filter((r) => r.person !== person);   // if you're playing as a robot, it isn't also an opponent
     // Everyone fits on one row at the same height, however many robots there are, so nothing jumps.
     const w = Math.max(240, $('#cast').clientWidth || 340);
-    const cell = Math.floor((w - 64) / (bots + 1));
-    const sz = Math.min(84, Math.round(cell * 1.4));   // the pictures have empty space around them, so they can overlap a bit
+    const cell = ARCADE ? 160 : Math.floor((w - 64) / (bots + 1));
+    const sz = ARCADE ? 150 : Math.min(84, Math.round(cell * 1.4));   // arcade: just you, so you can be big   // the pictures have empty space around them, so they can overlap a bit
     $('#cast').style.setProperty('--cell', `${Math.min(cell, 90)}px`);
     $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', sz) || `<div style="font-size:${sz * 0.6}px">🙂</div>`}<figcaption>${escapeHtml(personName(person) || nameEl.value.trim() || 'You')}</figcaption></figure>
       <span class="vs">vs</span>${foes.slice(0, bots).map((r) => `<figure>${spriteHtml(r.person, 'idle', sz)}<figcaption>${r.name}</figcaption></figure>`).join('')}`;
