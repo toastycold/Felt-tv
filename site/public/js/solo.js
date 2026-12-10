@@ -44,9 +44,45 @@ main().catch((err) => {
 
 async function main() {
   game = await loadGame(gameId);
-  if (!game.config.solo) throw new Error(`${game.config.name} needs a TV to play.`);
   document.title = `${game.config.name} · Felt`;
+  const modes = modesOf(game.config);
+  if (!modes.length) throw new Error(`${game.config.name} needs a TV to play.`);
+  const pick = ARCADE ? 'arcade' : params.get('mode');
+  const chosen = pick ? modes.find((m) => m.id === pick) : modes.length === 1 ? modes[0] : null;
+  if (!chosen) return showModes(modes);
+  if (chosen.id === 'local') return location.replace(chosen.href);
   showSetup();
+}
+
+/** The ways this game can be played on a phone. */
+function modesOf(cfg) {
+  const id = encodeURIComponent(cfg.id);
+  return [
+    cfg.solo?.arcade && { id: 'arcade', icon: '🕹', title: 'Arcade', text: 'Just you. Go for the high score.', href: `solo.html?game=${id}&arcade=1` },
+    cfg.solo && { id: 'solo', icon: '🤖', title: 'Solo vs robots', text: 'You against robots, at the difficulty you pick.', href: `solo.html?game=${id}&mode=solo` },
+    cfg.party && { id: 'local', icon: '👥', title: 'With someone nearby', text: 'They scan a code on your phone. No TV needed.', href: `host.html?game=${id}&phone=1` },
+  ].filter(Boolean);
+}
+
+/** Pick how to play (only when there's more than one way). */
+function showModes(modes) {
+  const cfg = game.config;
+  const saved = localStorage.getItem('tt-realname') || '';
+  $('#app').innerHTML = `
+    <div class="solo-setup">
+      <a href="index.html" class="muted small">← All games</a>
+      <h1>${escapeHtml(cfg.name)}</h1>
+      <p class="muted">How do you want to play?</p>
+      ${saved ? '' : `<div class="field"><label for="solo-name">Your name</label>
+        <input id="solo-name" class="name-input" autocomplete="off" maxlength="16" autocapitalize="words" placeholder="Your name"></div>`}
+      <div class="modes">${modes.map((m) => `<a class="mode-card" href="${m.href}" data-mode="${m.id}"><span class="mi">${m.icon}</span><span><b>${m.title}</b><small>${m.text}</small></span></a>`).join('')}</div>
+      ${hasHowTo(cfg) ? '<button class="btn btn-ghost" data-howto style="width:100%;margin-top:.8rem">How to play</button>' : ''}
+    </div>`;
+  $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
+  document.querySelectorAll('.mode-card').forEach((a) => a.addEventListener('click', () => {
+    const real = ($('#solo-name')?.value || '').trim().replace(/\s+/g, ' ');
+    if (real) { const who = matchPerson(real); localStorage.setItem('tt-person', who); localStorage.setItem('tt-realname', personName(who) || real); }
+  }));
 }
 
 // ---------------- Setup ----------------
@@ -59,7 +95,7 @@ function showSetup() {
   let person = localStorage.getItem('tt-person') || '';
   $('#app').innerHTML = `
     <div class="solo-setup">
-      <a href="index.html" class="muted small">← All games</a>
+      <a href="${modesOf(cfg).length > 1 ? `solo.html?game=${encodeURIComponent(cfg.id)}` : 'index.html'}" class="muted small">← ${modesOf(cfg).length > 1 ? 'Game modes' : 'All games'}</a>
       <h1>${escapeHtml(cfg.name)}${ARCADE ? ': Arcade' : ''}</h1>
       <p class="muted">${ARCADE ? 'Just you. Go for the high score.' : 'Just you and some robots, on this phone.'}</p>
       <div class="solo-cast" id="cast"></div>
@@ -68,9 +104,6 @@ function showSetup() {
       ${ARCADE ? '' : maxBots > minBots ? `<div class="field"><label>Robots</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
       ${ARCADE ? '<div class="field"><label>High scores</label><div id="arcade-top"><p class="muted center">Loading…</p></div></div>' : `<div class="field"><label>Difficulty</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>`}
       <button class="btn btn-primary btn-big" id="go" style="width:100%">Start</button>
-      ${cfg.solo.arcade && !ARCADE ? `<a class="btn btn-ghost btn-big" style="width:100%;margin-top:.6rem" href="solo.html?game=${encodeURIComponent(cfg.id)}&arcade=1">🕹 Arcade: just you, high scores</a>` : ''}
-      ${cfg.solo.party && !ARCADE ? `<a class="btn btn-ghost btn-big" style="width:100%;margin-top:.6rem" href="host.html?game=${encodeURIComponent(cfg.id)}&phone=1" id="party">👥 Play with someone nearby</a>
-        <p class="muted small" style="text-align:center;margin:.4rem 0 0">They scan a code on your phone. No TV needed.</p>` : ''}
       ${hasHowTo(cfg) ? '<button class="btn btn-ghost" data-howto style="width:100%;margin-top:.6rem">How to play</button>' : ''}
     </div>`;
   const nameEl = $('#solo-name');
@@ -93,12 +126,6 @@ function showSetup() {
   $('#solo-bots')?.addEventListener('click', (e) => { const n = +e.target.closest('[data-n]')?.dataset.n; if (n) { bots = n; draw(); } });
   $('#level')?.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { level = v; draw(); } });
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
-  $('#party')?.addEventListener('click', () => {
-    const real = nameEl.value.trim().replace(/\s+/g, ' ');
-    const who = matchPerson(real);
-    if (real) { localStorage.setItem('tt-person', who); localStorage.setItem('tt-realname', who || real); }
-    save({ ...load(), level });
-  });
   draw();
   if (ARCADE) topScores(cfg.id).then((rows) => { $('#arcade-top') && ($('#arcade-top').innerHTML = boardHtml(rows)); })
     .catch(() => { $('#arcade-top') && ($('#arcade-top').innerHTML = '<p class="muted center">High scores need the internet.</p>'); });

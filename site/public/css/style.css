@@ -502,3 +502,11 @@ html.is-phone .nearby .sub { margin: .2rem 0 .6rem; font-size: 1rem; }
 .arcade-end { margin: 0 0 .5rem; }
 .arcade-end[hidden] { display: none; }
 .arcade-end h3 { margin: .2rem 0 .4rem; text-align: center; }
+
+/* Picking how to play a phone game */
+.modes { display: flex; flex-direction: column; gap: .7rem; margin-top: 1rem; }
+.mode-card { display: flex; align-items: center; gap: .9rem; padding: 1rem; border-radius: 16px; background: var(--cream, #f7f0dc); color: #1d2a24; text-decoration: none; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.mode-card:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.mode-card .mi { font-size: 2.2rem; line-height: 1; width: 2.8rem; text-align: center; flex: none; }
+.mode-card b { display: block; font: 800 1.25rem var(--display); }
+.mode-card small { display: block; font-size: .9rem; opacity: .8; margin-top: .1rem; }

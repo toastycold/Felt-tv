@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/style.css?v=35">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1f4d3a">
   <link rel="icon" type="image/png" href="icons/favicon.png">
@@ -71,9 +71,8 @@
           <div class="counts" id="counts"></div>
         </div>
       </div>
-      <div class="phone-head"><h2>Play solo on your phone</h2><p class="sub">No TV needed. Just you against the robots.</p></div>
+      <div class="phone-head"><h2>Play on your phone</h2><p class="sub">No TV needed. Play solo, or with someone nearby.</p></div>
       <div id="games" class="flow-home"></div>
-      <div class="nearby"><h2>Play with someone nearby</h2><p class="sub">They scan a code on your phone. No TV needed.</p><div id="nearby" class="nearby-btns"></div></div>
     </section>
 
     <section class="all-sec">
@@ -124,8 +123,6 @@
         <span class="ag-tags">${g.solo ? '<span class="tag solo">📱 Solo on your phone</span>' : ''}${g.party ? '<span class="tag solo">👥 Play nearby, no TV</span>' : ''}${g.party ? '' : `<span class="tag host">📺 Needs a host screen${g.solo ? ' for group play' : ''}</span>`}</span></div>
       <div class="ag-acts">${g.solo ? `<a class="btn btn-primary" href="solo.html?game=${encodeURIComponent(g.id)}">Play solo</a>` : ''}${g.party ? `<a class="btn btn-primary" href="host.html?game=${encodeURIComponent(g.id)}&phone=1">👥 Play nearby</a>` : ''}
         <a class="ag-host" href="host.html?game=${encodeURIComponent(g.id)}">Host it here</a></div></li>`).join('');
-    document.querySelector('#nearby').innerHTML = games.filter((g) => g.party).map((g) => `<a class="nearby-game" href="host.html?game=${encodeURIComponent(g.id)}&phone=1">
-      <img src="${g.coverUrl.replace(/cover\.webp$/, 'cover-sm.webp')}" onerror="this.onerror=null;this.src='${g.coverUrl}'" alt=""><span>${escapeHtml(g.name)}</span></a>`).join('');
     document.querySelector('#browse').onclick = (e) => {
       const ul = document.querySelector('#all-games'), open = ul.hidden;
       ul.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
@@ -134,7 +131,7 @@
 
     function render() {
       const q = document.querySelector('#search').value.trim().toLowerCase();
-      const list = isPhone ? games.filter((g) => g.solo) : games.filter((g) =>
+      const list = isPhone ? games.filter((g) => g.solo || g.party) : games.filter((g) =>
         (!q || (g.name + ' ' + (g.tags || []).join(' ')).toLowerCase().includes(q)) &&
         (!count || (g.players.min <= count && g.players.max >= count)));
 
