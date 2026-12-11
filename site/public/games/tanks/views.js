@@ -57,7 +57,7 @@ function styles() {
   .tk-pad { position: relative; border-radius: 22px; background: rgba(0,0,0,.18); border: 2px dashed rgba(255,255,255,.12); touch-action: none; overflow: hidden; }
   .tk-hint { position: absolute; left: 0; right: 0; bottom: .6rem; text-align: center; font-size: .8rem; opacity: .55; pointer-events: none; }
   .tk-knob { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255,255,255,.08);
-    border: 2px solid rgba(255,255,255,.18); pointer-events: none; opacity: .55; }
+    border: 2px solid rgba(255,255,255,.18); pointer-events: none; opacity: 0; transition: opacity .08s; }
   .tk-knob.on { opacity: 1; }
   .tk-knob i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--me, #3a7bd5);
     box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.3); }
@@ -66,32 +66,29 @@ function styles() {
     box-shadow: inset 0 -4px 0 rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.3); touch-action: none; }
   .tk-mine small { display: block; font-size: .65rem; margin-top: .15rem; }
   .tk-mine:active { transform: scale(.94); }
-  .tk-solo { position: fixed; left: 0; right: 0; bottom: 0; top: 3.3rem; padding: .4rem .6rem max(.6rem, env(safe-area-inset-bottom)); height: auto;
-    display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: minmax(0, 62fr) auto minmax(150px, 38fr);
-    grid-template-areas: "arena arena arena" "bar bar bar" "move mine aim"; gap: .45rem; }
-  .tk-solo .tk-arena { grid-area: arena; }
-  .tk-solo .tk-sticks { display: contents; }
-  .tk-solo .tk-pad[data-side="move"] { grid-area: move; } .tk-solo .tk-pad[data-side="aim"] { grid-area: aim; }
-  .tk-solo .tk-mine { grid-area: mine; }
-  .tk-solo-bar { grid-area: bar; }
+  /* Story mode / nearby: the arena fills the whole screen; thumbs go anywhere on the left or right half. */
+  .tk-solo { position: fixed; inset: 0; z-index: 70; height: auto; display: block; background: var(--felt-deep, #173b2c);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .tk-solo .tk-arena { position: absolute; inset: 0; }
+  .tk-solo .tk-canvas { border-radius: 6px; }
+  .tk-solo .tk-sticks { position: absolute; inset: 0; display: flex; z-index: 2; min-height: 0; gap: 0; }
+  .tk-solo .tk-pad { flex: 1; border: 0; border-radius: 0; background: none; }
+  .tk-solo .tk-hint { bottom: 2.6rem; font-weight: 700; opacity: .4; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .tk-solo .tk-mine { position: absolute; left: 50%; bottom: .6rem; transform: translateX(-50%); width: 54px; height: 54px; z-index: 4; font-size: 1.15rem; opacity: .88; }
+  .tk-solo .tk-mine:active { transform: translateX(-50%) scale(.92); }
+  .tk-solo .tk-mine small { font-size: .58rem; }
+  .tk-solo-bar { position: absolute; top: calc(.35rem + env(safe-area-inset-top)); left: .5rem; right: .5rem; z-index: 4; display: flex; align-items: center; gap: .5rem;
+    font-weight: 700; font-size: .85rem; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  .tk-solo-bar button { pointer-events: auto; background: rgba(0,0,0,.35); border: 0; color: #fff; border-radius: 10px; font: 700 .85rem var(--body); padding: .25rem .6rem; }
+  .tk-solo-bar .tk-mute { margin-left: auto; font-size: 1rem; }
   .tk-solo .tk-banner { padding: .6rem 1rem .8rem; border-radius: 14px; }
   .tk-solo .tk-banner h2 { font-size: 1.3rem; }
   .tk-solo .tk-enemies { font-size: .85rem; gap: .2rem .7rem; }
   .tk-solo .tk-count { font-size: 2rem; }
   .tk-solo .tk-choose .btn { font-size: 1rem; }
-  .tk-solo-bar { display: flex; align-items: center; gap: .5rem; font-weight: 700; padding: 0 .3rem; }
-  .tk-solo-bar .tk-mute { margin-left: auto; background: rgba(0,0,0,.2); border: 0; color: inherit; border-radius: 10px; font-size: 1.1rem; padding: .25rem .6rem; }
   .tk-turn { display: none; }
   @media (orientation: portrait) {
-    .tk-solo { grid-template-rows: auto auto auto minmax(150px, 1fr); grid-template-areas: "arena arena arena" "turn turn turn" "bar bar bar" "move mine aim"; }
-    .tk-solo .tk-arena { aspect-ratio: 24 / 18; }
-    .tk-turn { display: block; grid-area: turn; text-align: center; font-size: .85rem; opacity: .7; pointer-events: none; }
-  }
-  @media (orientation: landscape) {
-    .tk-solo { grid-template-columns: minmax(120px, 1fr) minmax(0, 3.2fr) minmax(120px, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
-      grid-template-areas: "bar arena aim" "move arena aim" "mine arena aim"; }
-    .tk-solo .tk-mine { justify-self: center; }
-    .tk-solo-bar { flex-wrap: wrap; font-size: .85rem; }
+    .tk-turn { display: block; position: absolute; left: 0; right: 0; top: 3rem; z-index: 4; text-align: center; font-size: .9rem; opacity: .75; pointer-events: none; }
   }
   .tk-phone { height: calc(100dvh - 7rem); }
   @media (orientation: landscape) {
@@ -344,9 +341,9 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
 // Phones: two thumb sticks. Left drives, right aims (let go to fire), and a mine button.
 // ===================================================================================
 function sticks(box, onChange) {
-  box.innerHTML = `<div class="tk-pad" data-side="move"><span class="tk-hint">Drive</span><div class="tk-knob"><i></i></div></div>
+  box.innerHTML = `<div class="tk-pad" data-side="move"><span class="tk-hint">Left thumb: drive</span><div class="tk-knob"><i></i></div></div>
     <button class="tk-mine" type="button">💣<small>Mine</small></button>
-    <div class="tk-pad" data-side="aim"><span class="tk-hint">Aim · let go to fire</span><div class="tk-knob aim"><i></i></div></div>`;
+    <div class="tk-pad" data-side="aim"><span class="tk-hint">Right thumb: aim, let go to fire</span><div class="tk-knob aim"><i></i></div></div>`;
   const inp = { mx: 0, my: 0, ax: 1, ay: 0, fire: 0, mine: 0 };
   const touches = {};
   const RAD = 56;
@@ -463,7 +460,7 @@ function renderSolo(el, ctx) {
   if (!solo || !el.contains(solo.root)) {
     solo?.runner.destroy(); solo?.pad.stop();
     el.innerHTML = `<div class="tk-solo"><div class="tk-arena"></div>
-      <div class="tk-solo-bar"><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div><div class="tk-turn">↻ Turn your phone sideways</div>
+      <div class="tk-solo-bar"><button data-quit>✕</button><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div><div class="tk-turn">↻ Turn your phone sideways</div>
       <div class="tk-sticks"></div></div>`;
     const root = el.querySelector('.tk-solo');
     const inputs = {};
@@ -478,20 +475,11 @@ function renderSolo(el, ctx) {
     const pad = sticks(root.querySelector('.tk-sticks'), (inp) => { inputs[me] = toArena(inp); });
     runner = new Runner(root.querySelector('.tk-arena'), { send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => inputs, me, rotate: false });
     runner.buttons = true;
-    // Tap the arena to shoot at that spot.
-    runner.canvas.addEventListener('pointerdown', (e) => {
-      const b = runner.battle, t = b?.tanks.find((x) => x.id === me);
-      if (!t || !t.alive || runner.s?.phase !== 'play') return;
-      const w = runner.arena.toWorld(e.clientX, e.clientY);
-      const ax = w.x - t.x, ay = w.y - t.y, m = Math.hypot(ax, ay) || 1;
-      pad.inp.fire += 1;
-      inputs[me] = { ...toArena(pad.inp), ax: ax / m, ay: ay / m };
-      unlock();
-    });
     const mute = root.querySelector('[data-mute]');
     const showMute = () => { mute.textContent = isMuted() ? '🔇' : '🔊'; };
     mute.onclick = () => { setMuted(!isMuted()); unlock(); showMute(); };
     showMute();
+    wireQuit(root, () => { const q = document.querySelector('#quit'); q?.click(); q?.click(); });
     solo = { root, runner, pad };
   }
   solo.runner.update(s, players, ctx.peek?.() || {});   // robot teammates say they're robots
@@ -505,12 +493,23 @@ function renderSolo(el, ctx) {
 // ===================================================================================
 // Play nearby (no TV): the hosting phone runs the battle; every phone shows it with sticks under it.
 // ===================================================================================
+/** ✕ in the corner: tap twice to leave (one tap could be a thumb slipping). */
+function wireQuit(root, leave) {
+  const b = root.querySelector('[data-quit]');
+  let at = 0;
+  b.onclick = () => {
+    if (Date.now() - at < 2500) { leave(); return; }
+    at = Date.now(); b.textContent = 'Tap again to leave';
+    setTimeout(() => { b.textContent = '✕'; }, 2500);
+  };
+}
+
 let near = null;
 function renderNearby(el, { state: s, me, players, sendAction, setLive }) {
   if (!near || !el.contains(near.root)) {
     near?.runner.destroy(); near?.pad.stop(); near?.off?.();
     el.innerHTML = `<div class="tk-solo tk-near"><div class="tk-arena"></div>
-      <div class="tk-solo-bar"><span class="tk-dot big"></span><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div><div class="tk-turn">↻ Turn your phone sideways</div>
+      <div class="tk-solo-bar"><button data-quit>✕</button><span class="tk-dot big"></span><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div><div class="tk-turn">↻ Turn your phone sideways</div>
       <div class="tk-sticks"></div></div>`;
     const root = el.querySelector('.tk-solo');
     // The hosting phone's own controller sits inside the host page, so it can look at the battle directly.
@@ -541,22 +540,14 @@ function renderNearby(el, { state: s, me, players, sendAction, setLive }) {
     };
     const pad = sticks(root.querySelector('.tk-sticks'), push);
     runner = new Runner(root.querySelector('.tk-arena'), { send: (t, p) => sendAction(t, p), inputs: () => ({}), me, rotate: false, source, sound: !!host });
-    // Tap the arena to shoot at that spot.
-    runner.canvas.addEventListener('pointerdown', (e) => {
-      const t = runner.battle?.tanks.find((x) => x.id === me);
-      if (!t || !t.alive || runner.s?.phase !== 'play') return;
-      const w = runner.arena.toWorld(e.clientX, e.clientY);
-      const ax = w.x - t.x, ay = w.y - t.y, m = Math.hypot(ax, ay) || 1;
-      pad.inp.fire += 1;
-      const a = runner.arena.rot ? { x: -ay / m, y: ax / m } : { x: ax / m, y: ay / m };   // back to screen directions; push turns it again
-      pad.inp.ax = a.x; pad.inp.ay = a.y;
-      push(pad.inp, true);
-      unlock();
-    });
     const mute = root.querySelector('[data-mute]');
     const showMute = () => { mute.textContent = isMuted() ? '🔇' : '🔊'; };
     mute.onclick = () => { setMuted(!isMuted()); unlock(); showMute(); };
     showMute();
+    wireQuit(root, () => {
+      if (host) { try { host.document.querySelector('#end')?.click(); host.document.querySelector('#end-yes')?.click(); } catch { /* fine */ } }
+      else { localStorage.removeItem('tt-room'); location.replace('index.html'); }
+    });
     near = { root, runner, pad, get off() { return off; } };
   }
   const p = players.find((x) => x.id === me);

@@ -4,6 +4,7 @@ import { COLS, ROWS, KINDS } from './sim.js';
 
 const ART = ['hull', 'turret', 'boss-hull', 'boss-turret', 'turret-rocket', 'turret-mine', 'floor', 'block-wood', 'block-cork',
   'shell', 'rocket', 'mine', 'mine-lit', 'scorch', 'tread', 'x', 'boom-0', 'boom-1', 'boom-2', 'boom-3', 'boom-4', 'boom-5'];
+const EDGE = 0.45;   // how much of the outer wall shows, in tiles
 const img = {};
 let meta = {};
 let artLoading = null;
@@ -64,12 +65,12 @@ export class Arena {
 
   /** Fit the canvas to its box (keeps the arena's shape). On a tall phone it can turn sideways to be bigger. */
   fit(w, h) {
-    const flat = Math.min(w / (COLS + 2), h / (ROWS + 2));
-    const side = this.allowRotate ? Math.min(w / (ROWS + 2), h / (COLS + 2)) : 0;
+    const flat = Math.min(w / (COLS + 2 * EDGE), h / (ROWS + 2 * EDGE));
+    const side = this.allowRotate ? Math.min(w / (ROWS + 2 * EDGE), h / (COLS + 2 * EDGE)) : 0;
     const rot = side > flat * 1.12;
     const tile = Math.max(8, Math.floor(rot ? side : flat));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    let cw = tile * (COLS + 2), ch = tile * (ROWS + 2);
+    let cw = Math.round(tile * (COLS + 2 * EDGE)), ch = Math.round(tile * (ROWS + 2 * EDGE));
     if (rot) [cw, ch] = [ch, cw];
     if (this.tile === tile && this.dpr === dpr && this.rot === rot) return;
     this.tile = tile; this.dpr = dpr; this.rot = rot;
@@ -198,8 +199,10 @@ export class Arena {
     this.shake *= 0.88;
     const sx = (Math.random() - 0.5) * this.shake * T, sy = (Math.random() - 0.5) * this.shake * T;
     // Turned sideways: the arena's left edge runs down the right side of the screen.
-    if (this.rot) g.setTransform(0, 1, -1, 0, this.c.width + sx, sy);
-    else g.setTransform(1, 0, 0, 1, sx, sy);
+    // Only part of the outer wall shows, so the arena itself gets more of the screen.
+    const cut = (1 - EDGE) * T;
+    if (this.rot) g.setTransform(0, 1, -1, 0, this.c.width + sx + cut, sy - cut);
+    else g.setTransform(1, 0, 0, 1, sx - cut, sy - cut);
     g.drawImage(this.floor, 0, 0);
     g.drawImage(this.blocks, 0, 0);
     const P = (v) => (v + 1) * T;
@@ -259,6 +262,22 @@ export class Arena {
         g.strokeStyle = shade(t.color, -0.45); g.lineWidth = Math.max(1, T / 16); g.stroke();
       }
       g.restore();
+      // Aim guide: a short dotted line from the barrel so people can see where a shot will go.
+      if (t.kind === 'player' && t.human !== false && (!me || t.id === me || !b.mirror)) {
+        const ca = Math.cos(t.tur), sa = Math.sin(t.tur);
+        let len = t.r + 0.35, x0 = t.x + ca * len, y0 = t.y + sa * len, x1 = x0, y1 = y0;
+        for (let d = 0; d < 3; d += 0.1) {
+          const nx = x0 + ca * d, ny = y0 + sa * d;
+          if (b.grid[Math.floor(ny) * COLS + Math.floor(nx)] || nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) break;
+          x1 = nx; y1 = ny;
+        }
+        g.save();
+        g.setLineDash([T * 0.12, T * 0.14]); g.lineCap = 'round';
+        g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = T * 0.06;
+        g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = T * 0.08;
+        g.beginPath(); g.moveTo(P(x0), P(y0)); g.lineTo(P(x1), P(y1)); g.stroke();
+        g.restore();
+      }
       g.globalAlpha = 1;
       // Boss health pips
       if (k.hp > 1) {
@@ -343,9 +362,9 @@ export class Arena {
 
 /** A spot on the screen -> arena tiles. */
 Arena.prototype.toWorld = function (clientX, clientY) {
-  const r = this.c.getBoundingClientRect(), T = r.width / (this.rot ? ROWS + 2 : COLS + 2);
+  const r = this.c.getBoundingClientRect(), T = r.width / (this.rot ? ROWS + 2 * EDGE : COLS + 2 * EDGE);
   const sx = clientX - r.left, sy = clientY - r.top;
-  return this.rot ? { x: sy / T - 1, y: (r.width - sx) / T - 1 } : { x: sx / T - 1, y: sy / T - 1 };
+  return this.rot ? { x: sy / T - EDGE, y: (r.width - sx) / T - EDGE } : { x: sx / T - EDGE, y: sy / T - EDGE };
 };
 /** A direction on the screen -> a direction in the arena. */
 Arena.prototype.toWorldVec = function (dx, dy) { return this.rot ? { x: dy, y: -dx } : { x: dx, y: dy }; };
