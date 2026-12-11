@@ -1,0 +1,297 @@
+// Spot It: the TV shows the middle card and everyone's pile; each phone shows the middle card
+// and your own card. Tap the one symbol they share.
+import { layout, match } from './deck.js';
+import { THEMES, loadTheme } from './themes.js';
+import { escapeHtml as esc } from '../../js/catalog.js';
+import { spriteHtml } from '../../js/people.js';
+
+const nameOf = (players, id) => players.find((p) => p.id === id)?.name || 'Someone';
+let syms = { id: null, list: null };
+
+function styles() {
+  if (document.getElementById('si-css')) return;
+  const st = document.createElement('style');
+  st.id = 'si-css';
+  st.textContent = `
+  .si-card { position: relative; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffdf6, #f3ead2 70%, #e6d7b0);
+    box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgba(0,0,0,.18), 0 10px 26px rgba(0,0,0,.35); container-type: inline-size; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .si-card button { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); width: var(--w); height: var(--w); padding: 0; border: 0; background: none;
+    display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; }
+  .si-card button img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.25)); }
+  .si-card button span { font-size: calc(var(--w) * .8); line-height: 1; pointer-events: none; font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; }
+  .si-card button:active { transform: translate(-50%, -50%) rotate(var(--r)) scale(.9); }
+  .si-card button.hit { animation: si-hit .7s ease; z-index: 2; }
+  .si-card button.hit::after { content: ''; position: absolute; inset: -12%; border-radius: 50%; border: 5px solid #2fbf5b; box-shadow: 0 0 18px #2fbf5b; }
+  .si-card.wrong { animation: si-shake .4s; }
+  .si-card.frozen::after { content: '❄'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40cqw;
+    background: rgba(160,210,255,.55); border-radius: 50%; color: #fff; text-shadow: 0 2px 8px rgba(0,60,120,.5); }
+  .si-card.new { animation: si-in .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes si-hit { 30% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.35); } }
+  @keyframes si-shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
+  @keyframes si-in { from { transform: scale(.4) rotate(-40deg); opacity: 0; } }
+
+  .si-phone { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding-bottom: .5rem; }
+  .si-phone .si-mid { width: min(62vw, 34dvh); }
+  .si-phone .si-mine { width: min(90vw, 46dvh); }
+  .si-label { font-weight: 800; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin: 0; }
+  .si-score { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .8rem; font-size: .9rem; }
+  .si-score b { color: var(--gold); }
+  .si-score .me { text-decoration: underline; }
+  .si-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; width: 100%; max-width: 46rem; margin: .6rem auto; }
+  .si-themes button { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .8rem .6rem; border-radius: 16px; border: 2px solid rgba(255,255,255,.15);
+    background: rgba(0,0,0,.2); color: inherit; font: 700 1rem var(--body); cursor: pointer; }
+  .si-themes button:focus-visible, .si-themes button:hover { border-color: var(--gold); outline: none; }
+  .si-themes .ic { font-size: 2.2rem; line-height: 1.1; }
+  .si-count { font-family: var(--display); font-size: 5rem; color: var(--gold); text-align: center; line-height: 1; }
+  .si-wait { text-align: center; }
+  .si-flash { min-height: 1.4rem; text-align: center; font-weight: 700; }
+
+  .si-tv { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.2rem 2rem; align-items: center; height: calc(100vh - 7rem); }
+  .si-tv .si-mid { width: min(44vw, calc(100vh - 12rem)); justify-self: center; }
+  .si-col { display: flex; flex-direction: column; gap: .8rem; }
+  .si-col.left { align-items: flex-end; } .si-col.right { align-items: flex-start; }
+  .si-p { display: flex; align-items: center; gap: .6rem; padding: .3rem .8rem .3rem .3rem; border-radius: 999px; background: rgba(0,0,0,.18); transition: background .2s; }
+  .si-col.left .si-p { flex-direction: row-reverse; padding: .3rem .3rem .3rem .8rem; }
+  .si-p .si-card { width: clamp(70px, 10vh, 120px); box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(0,0,0,.3); }
+  .si-p .nm { font-weight: 800; font-size: 1.15rem; }
+  .si-p .ct { font-family: var(--display); font-size: 2rem; color: var(--gold); min-width: 1.5em; text-align: center; }
+  .si-p.won { background: rgba(47,191,91,.45); }
+  .si-p.frz { background: rgba(120,180,255,.35); }
+  .si-p .sprite { margin: -.6rem -.4rem; }
+  .si-center { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+  .si-left { opacity: .75; }
+  .si-over { text-align: center; }
+  .si-podium { display: flex; justify-content: center; align-items: flex-end; gap: 1.2rem; margin: 1rem 0; flex-wrap: wrap; }
+  .si-podium div { display: flex; flex-direction: column; align-items: center; font-weight: 800; }
+  .si-podium .n { font-family: var(--display); font-size: 2.4rem; color: var(--gold); }
+  `;
+  document.head.appendChild(st);
+}
+styles();
+
+/** One round card. */
+function cardHtml(card, seed, list, cls = '') {
+  if (card < 0 || !list) return `<div class="si-card ${cls}"></div>`;
+  return `<div class="si-card ${cls}" data-card="${card}">${layout(card, seed).map((p) => {
+    const it = list[p.s] || {};
+    return `<button type="button" data-s="${p.s}" aria-label="${esc(it.name || '')}" style="left:${(p.x * 100).toFixed(1)}%;top:${(p.y * 100).toFixed(1)}%;--w:${(p.size * 100).toFixed(1)}cqw;--r:${p.rot.toFixed(0)}deg">${it.img ? `<img src="${it.img}" alt="" draggable="false">` : `<span>${it.emoji || '?'}</span>`}</button>`;
+  }).join('')}</div>`;
+}
+
+/** Load the theme's symbols, then draw again. */
+function withTheme(id, redraw) {
+  if (syms.id === id && syms.list) return syms.list;
+  if (syms.id !== id) {
+    syms = { id, list: null };
+    loadTheme(id).then((list) => { if (syms.id === id) { syms.list = list; redraw(); } });
+  }
+  return null;
+}
+
+const themePicker = () => `<div class="si-themes">${THEMES.map((t) => `<button type="button" data-theme="${t.id}"><span class="ic">${t.icon}</span>${esc(t.name)}</button>`).join('')}</div>`;
+
+// ---- tiny sounds ----
+let ac = null;
+function beep(kind) {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime;
+    const notes = kind === 'win' ? [880, 1175] : kind === 'miss' ? [180, 140] : [660];
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = kind === 'miss' ? 'sawtooth' : 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.18, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.18);
+      o.connect(g); g.connect(ac.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.2);
+    });
+  } catch { /* no sound */ }
+}
+
+// ===================================================================================
+// Phone
+// ===================================================================================
+let ph = {};
+export function renderPlayer(el, ctx) {
+  const { state: s, me, players, sendAction } = ctx;
+  const redraw = () => renderPlayer(el, ctx);
+  const vip = !!players.find((p) => p.id === me)?.isVip;
+  if (!el.querySelector('.si-phone')) {
+    el.innerHTML = '<div class="si-phone"></div>';
+    ph = { key: '' };
+    // Taps: as fast as possible (pointerdown), and only one per middle card.
+    el.querySelector('.si-phone').addEventListener('pointerdown', (e) => {
+      const th = e.target.closest('[data-theme]');
+      if (th) { beep('tick'); ph.send('game:theme', { theme: th.dataset.theme }); return; }
+      if (e.target.closest('[data-again]')) { ph.send('game:again'); return; }
+      const b = e.target.closest('.si-card button');
+      if (!b || ph.s?.phase !== 'play') return;
+      const card = b.closest('.si-card');
+      if (ph.frozenUntil > Date.now()) return;
+      const symbol = Number(b.dataset.s);
+      const right = symbol === match(ph.s.cards[ph.me], ph.s.center);
+      if (right) { b.classList.add('hit'); beep('win'); navigator.vibrate?.(20); }
+      else {
+        beep('miss'); navigator.vibrate?.([60, 40, 60]);
+        ph.frozenUntil = Date.now() + 1500;
+        const mine = el.querySelector('.si-mine');
+        mine?.classList.add('wrong', 'frozen');
+        setTimeout(() => el.querySelector('.si-mine')?.classList.remove('wrong', 'frozen'), 1500);
+      }
+      void card;
+      ph.send('game:tap', { symbol, center: ph.s.center });
+    });
+  }
+  Object.assign(ph, { s, me, send: sendAction });
+  const box = el.querySelector('.si-phone');
+  if (s.phase === 'choose' || s.phase === 'lobby') {
+    const key = `choose|${vip}`;
+    if (ph.key !== key) { ph.key = key; box.innerHTML = vip ? `<h2>Pick a deck</h2>${themePicker()}` : '<div class="si-wait"><h2>Get ready!</h2><p class="muted">The host is picking a deck…</p></div>'; }
+    return;
+  }
+  const list = withTheme(s.theme, redraw);
+  if (!list) { box.innerHTML = '<p class="muted">Shuffling…</p>'; ph.key = ''; return; }
+  if (s.phase === 'over') {
+    const key = `over|${s.round}|${vip}`;
+    if (ph.key === key) return;
+    ph.key = key;
+    const rank = s.places.indexOf(me) + 1;
+    box.innerHTML = `<div class="si-over"><h2>${rank === 1 ? '🏆 You win!' : `You came #${rank}`}</h2>
+      <div class="si-score">${s.places.map((id) => `<span class="${id === me ? 'me' : ''}">${esc(nameOf(players, id))} <b>${s.counts[id]}</b></span>`).join('')}</div>
+      ${vip ? `<h3 style="margin-top:1rem">Play again?</h3>${themePicker()}` : '<p class="muted">Waiting for the host…</p>'}</div>`;
+    return;
+  }
+  // Counting down, or playing.
+  const counting = s.phase === 'count';
+  const key = `${s.round}|${s.center}|${s.cards[me]}|${counting}`;
+  if (ph.key !== key) {
+    const newMid = ph.center !== s.center;
+    ph.center = s.center;
+    ph.key = key;
+    box.innerHTML = `
+      <p class="si-label">Middle card</p>
+      ${counting ? `<div class="si-mid"><div class="si-card"><div class="si-count" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center" id="si-cd">3</div></div></div>` : `<div class="si-mid">${cardHtml(s.center, s.round, list, newMid ? 'new' : '')}</div>`}
+      <div class="si-flash" id="si-flash"></div>
+      <div class="si-mine">${cardHtml(s.cards[me], s.round, list)}</div>
+      <p class="si-label">Your card · ${s.counts[me] || 0} won · ${s.left} left</p>
+      <div class="si-score" id="si-score"></div>`;
+    if (ph.frozenUntil > Date.now()) el.querySelector('.si-mine')?.classList.add('frozen');
+    if (counting) tickCount(el, s);
+  }
+  // Who just won the middle card.
+  if (s.last && s.last.k !== ph.lastK) {
+    ph.lastK = s.last.k;
+    const f = el.querySelector('#si-flash');
+    if (f) f.textContent = s.last.id === me ? '✓ Got it!' : `${nameOf(players, s.last.id)} got it!`;
+  }
+  const sc = el.querySelector('#si-score');
+  const scHtml = Object.keys(s.counts).sort((a, b) => s.counts[b] - s.counts[a]).map((id) => `<span class="${id === me ? 'me' : ''}">${esc(nameOf(players, id))} <b>${s.counts[id]}</b></span>`).join('');
+  if (sc && sc.innerHTML !== scHtml) sc.innerHTML = scHtml;
+}
+
+function tickCount(el, s) {
+  const tick = () => {
+    const c = el.querySelector('#si-cd');
+    if (!c) return;
+    const n = Math.ceil((s.startAt - Date.now()) / 1000);
+    c.textContent = n > 0 ? String(Math.min(3, n)) : 'Go!';
+    if (n > 0) setTimeout(tick, 200);
+  };
+  tick();
+}
+
+// ===================================================================================
+// TV
+// ===================================================================================
+let tv = {};
+export function renderBoard(el, ctx) {
+  const { state: s, players, sendAction } = ctx;
+  const redraw = () => renderBoard(el, ctx);
+  if (!el.querySelector('.si-board')) {
+    el.innerHTML = '<div class="si-board"></div>';
+    tv = { key: '' };
+    el.querySelector('.si-board').addEventListener('click', (e) => {
+      const th = e.target.closest('[data-theme]');
+      if (th) tv.send('game:theme', { theme: th.dataset.theme });
+    });
+  }
+  tv.send = sendAction;
+  const box = el.querySelector('.si-board');
+  if (s.phase === 'choose' || s.phase === 'lobby') {
+    if (tv.key !== 'choose') {
+      tv.key = 'choose';
+      box.innerHTML = `<div class="si-over"><h1>Spot It!</h1><p class="muted">Find the one picture your card shares with the middle card, and tap it first.</p><h2>Pick a deck</h2>${themePicker()}</div>`;
+      box.querySelector('[data-theme]')?.focus();
+    }
+    return;
+  }
+  const list = withTheme(s.theme, redraw);
+  if (!list) return;
+  if (s.phase === 'over') {
+    const key = `over|${s.round}`;
+    if (tv.key === key) return;
+    tv.key = key;
+    const top = s.places.slice(0, 3);
+    box.innerHTML = `<div class="si-over"><h1>🏆 ${esc(nameOf(players, s.places[0]))} wins!</h1>
+      <div class="si-podium">${top.map((id, i) => `<div>${spriteHtml(players.find((p) => p.id === id)?.person, i === 0 ? 'cheering' : 'idle', i === 0 ? 150 : 110)}<span>${esc(nameOf(players, id))}</span><span class="n">${s.counts[id]}</span></div>`).join('')}</div>
+      <div class="si-score">${s.places.slice(3).map((id) => `<span>${esc(nameOf(players, id))} <b>${s.counts[id]}</b></span>`).join('')}</div>
+      <h2>Play again?</h2>${themePicker()}</div>`;
+    box.querySelector('[data-theme]')?.focus();
+    return;
+  }
+  const ids = Object.keys(s.cards);
+  const half = Math.ceil(ids.length / 2);
+  const pl = (id, side) => `<div class="si-p" data-p="${id}">${spriteHtml(players.find((p) => p.id === id)?.person, 'idle', 64)}
+    <span class="nm">${esc(nameOf(players, id))}</span><span class="ct">${s.counts[id] || 0}</span>${cardHtml(s.cards[id], s.round, list)}</div>`;
+  const key = `${s.round}|${s.center}|${s.phase}|${ids.map((id) => s.cards[id]).join(',')}`;
+  if (tv.key !== key) {
+    const newMid = tv.center !== s.center;
+    tv.center = s.center;
+    tv.key = key;
+    box.innerHTML = `<div class="si-tv">
+      <div class="si-col left">${ids.slice(0, half).map((id) => pl(id, 'l')).join('')}</div>
+      <div class="si-center"><div class="si-mid">${s.phase === 'count' ? '<div class="si-card"><div class="si-count" id="si-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">3</div></div>' : cardHtml(s.center, s.round, list, newMid ? 'new' : '')}</div>
+        <div class="si-left">${s.left} card${s.left === 1 ? '' : 's'} left in the pile</div></div>
+      <div class="si-col right">${ids.slice(half).map((id) => pl(id, 'r')).join('')}</div></div>`;
+    if (s.phase === 'count') tickCount(el, s);
+    if (s.last && s.last.k !== tv.lastK) {
+      tv.lastK = s.last.k;
+      box.querySelector(`[data-p="${s.last.id}"]`)?.classList.add('won');
+      // Show which symbol it was, on the winner's new card.
+      box.querySelector(`[data-p="${s.last.id}"] [data-s="${s.last.symbol}"]`)?.classList.add('hit');
+      beep('win');
+    }
+  }
+  // Frozen players (wrong tap) light up blue for a moment.
+  const now = Date.now();
+  for (const id of ids) box.querySelector(`[data-p="${id}"]`)?.classList.toggle('frz', (s.frozen?.[id] || 0) > now);
+  if (s.miss && s.miss.k !== tv.missK) { tv.missK = s.miss.k; setTimeout(redraw, 1600); }
+}
+
+// ===================================================================================
+// Robots: they find the match after a while (faster on hard), and sometimes tap the wrong thing.
+// ===================================================================================
+const SPEED = { easy: [3800, 7500, 0.12], medium: [2300, 4600, 0.06], hard: [1300, 2900, 0.02] };
+export function startBot({ me, level, send }) {
+  let lv = level || 'medium', timer = 0, seen = null, latest = null;
+  return {
+    update(s) {
+      latest = s;
+      if (s.phase === 'choose' || s.phase === 'over') { clearTimeout(timer); seen = null; return; }
+      if (s.phase !== 'play' || s.cards?.[me] === undefined) return;
+      const key = `${s.round}|${s.center}|${s.cards[me]}`;
+      if (key === seen) return;
+      seen = key;
+      clearTimeout(timer);
+      const [lo, hi, oops] = SPEED[lv] || SPEED.medium;
+      timer = setTimeout(() => {
+        const sym = match(s.cards[me], s.center);
+        const wrong = Math.random() < oops;
+        const pick = wrong ? (sym + 1 + Math.floor(Math.random() * 30)) % 31 : sym;
+        send('game:tap', { symbol: pick, center: s.center });
+        if (wrong) { seen = null; setTimeout(() => { if (seen === null && latest) this.update(latest); }, 1700); }
+      }, lo + Math.random() * (hi - lo));
+    },
+    stop() { clearTimeout(timer); },
+    setLevel(v) { lv = v; },
+  };
+}

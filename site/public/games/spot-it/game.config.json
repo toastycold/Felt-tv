@@ -1,0 +1,29 @@
+{
+  "id": "spot-it",
+  "name": "Spot It!",
+  "version": "1.0.0",
+  "subtitle": "Find the one picture your card shares with the middle card. Fastest finger wins.",
+  "description": "Every two cards share exactly one picture. Find the match between your card and the middle card and tap it before anyone else to win the middle card. Tap the wrong picture and your card freezes for a moment. When the pile runs out, whoever won the most cards wins. Decks: Classic, Harry Potter, Germany, Book of Mormon & Church, and Christmas.",
+  "tags": ["Speed", "Family", "Kids"],
+  "players": { "min": 1, "max": 8, "recommended": 4 },
+  "averageDurationMinutes": 3,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "cast": false,
+  "solo": { "max": 4, "table": "none" },
+  "party": true,
+  "hideSuggestWhilePlaying": true,
+  "howTo": {
+    "goal": "Win the most cards from the middle pile.",
+    "steps": [
+      "The host picks a deck: Classic, Harry Potter, Germany, Book of Mormon & Church, or Christmas.",
+      "Everyone gets one card, and one card goes in the middle.",
+      "Your card and the middle card always share exactly ONE picture (same picture, maybe a different size or turned around).",
+      "Find it and tap it on your phone. First one to tap it wins the middle card, which becomes your new card, and a new middle card flips up.",
+      "Tap a wrong picture and your card freezes for a second and a half.",
+      "When the pile runs out, whoever won the most cards wins."
+    ],
+    "phone": "Your phone shows the middle card on top and your card below. Tap the matching picture on either one.",
+    "tips": ["Pictures can be big or small and turned any way, so look for shapes and colors, not size."]
+  }
+}

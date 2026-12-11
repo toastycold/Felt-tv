@@ -1,0 +1,39 @@
+{
+  "id": "tanks",
+  "name": "Tanks",
+  "version": "1.0.0",
+  "subtitle": "Wooden toy tanks, bouncing shells, and mines. Last tank rolling wins.",
+  "description": "Drive with your left thumb, aim with your right, and let go to fire. Shells bounce off walls once, so you can bank shots around corners. Lay mines to blow up cork walls (and anyone nearby). Battle each other on the TV, team up for story mode, or play the 20 story missions alone on your phone against Brown, Ash, Teal, Yellow, Pink, Green, Violet, White and Black tanks, and the Iron Baron at the end.",
+  "tags": ["Arcade", "Speed", "Battle"],
+  "players": { "min": 1, "max": 8, "recommended": 4 },
+  "averageDurationMinutes": 10,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "cast": false,
+  "solo": {
+    "max": 1,
+    "table": "none",
+    "arcade": true,
+    "noBots": true,
+    "arcadeTitle": "Story mode",
+    "arcadeText": "20 missions against enemy tanks. How far can you get?",
+    "arcadeIcon": "🛡"
+  },
+  "hideSuggestWhilePlaying": true,
+  "howTo": {
+    "goal": "Be the last tank rolling (battle), or destroy every enemy tank in each mission (story mode).",
+    "steps": [
+      "Your left thumb drives: put it down anywhere on the left pad and slide.",
+      "Your right thumb aims: slide to point your turret, then let go to fire. A quick tap fires the way you're already aiming.",
+      "Shells bounce off walls once, so you can bank shots around corners. Careful: your own shell can hit you on the way back!",
+      "Two shells that meet cancel each other out, so you can shoot down shells coming at you.",
+      "Tap 💣 to drop a mine. It goes off when a tank rolls near it, when it's shot, or after a few seconds, and it blows up cork walls too.",
+      "Battle: everyone against everyone. Last tank standing wins the round; first to win enough rounds wins the match.",
+      "Story mode: team up against 20 missions. Every color of enemy tank fights differently. Lose all your tanks (♥) and it's game over. You get a bonus tank after missions 5, 10 and 15."
+    ],
+    "phone": "Hold your phone sideways or upright. Left pad drives, right pad aims and fires, the round button in the middle lays a mine.",
+    "tips": [
+      "Brown tanks never move. Teal and Green fire fast rockets. Yellow lays mines. Pink fires lots. White tanks are invisible: watch for their tread marks. Black tanks are fast and dodge."
+    ]
+  }
+}

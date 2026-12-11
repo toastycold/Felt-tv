@@ -1,0 +1,144 @@
+// Tanks. The battle itself runs on the TV (or your phone in story mode) so it never lags;
+// this engine keeps score: missions, lives, battle wins, and whose turn it is to pick.
+import { BaseGameEngine } from '../../js/engine-base.js';
+import { CAMPAIGN, BATTLE } from './maps.js';
+
+export const MISSIONS = CAMPAIGN.length;
+const BONUS_AFTER = [5, 10, 15];   // an extra tank after clearing these missions
+const START_LIVES = 3;
+const INTRO_MS = 3200, RESULT_MS = 3200;
+
+export default class TanksEngine extends BaseGameEngine {
+  onInit() {
+    this.state = {
+      phase: 'lobby',    // lobby | choose | intro | play | result | over
+      mode: 'battle', round: 0, map: 0, startAt: 0,
+      mission: 1, lives: START_LIVES, kills: {}, score: 0, won: false,
+      bestOf: 3, wins: {}, champ: '', matchOver: false,
+      colors: {}, result: null, boards: {},
+    };
+  }
+
+  onGameStart() {
+    super.onGameStart();
+    this.color();
+    this.newMatch();
+    this.sync();
+  }
+
+  onPlayerJoin() { this.color(); }
+
+  /** Everyone keeps the same tank color all game, in join order. */
+  color() {
+    const s = this.state;
+    const used = new Set(Object.values(s.colors));
+    for (const p of this.players) {
+      if (s.colors[p.id] !== undefined) continue;
+      let i = 0;
+      while (used.has(i)) i++;
+      s.colors[p.id] = i; used.add(i);
+    }
+  }
+
+  newMatch() {
+    const s = this.state;
+    clearTimeout(this.timer);
+    Object.assign(s, { wins: {}, kills: {}, champ: '', matchOver: false, result: null, won: false, score: 0 });
+    // One person: straight into story mode.
+    if (this.players.length <= 1) { this.begin('campaign'); return; }
+    s.phase = 'choose';
+  }
+
+  begin(mode, n) {
+    const s = this.state;
+    s.mode = mode;
+    if (mode === 'campaign') Object.assign(s, { mission: 1, lives: START_LIVES, kills: {}, score: 0, won: false });
+    else Object.assign(s, { bestOf: n || 3, wins: {}, kills: {} });
+    s.mapOrder = shuffle(BATTLE.map((_, i) => i));
+    this.next();
+  }
+
+  /** The next battle: a mission, or another round on a fresh battle map. */
+  next() {
+    const s = this.state;
+    s.round += 1;
+    s.map = s.mode === 'campaign' ? s.mission - 1 : s.mapOrder[(s.round - 1) % s.mapOrder.length];
+    s.fighters = this.players.map((p) => p.id);   // who's in this battle (late joiners wait for the next)
+    s.phase = 'intro';
+    s.startAt = Date.now() + INTRO_MS;
+    s.result = null;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (s.phase === 'intro') { s.phase = 'play'; this.sync(); } }, INTRO_MS);
+  }
+
+  need() { return Math.floor(this.state.bestOf / 2) + 1; }
+
+  result(r) {
+    const s = this.state;
+    for (const [id, k] of Object.entries(r.kills || {})) s.kills[id] = (s.kills[id] || 0) + Math.max(0, Math.min(20, k | 0));
+    let after = 'next';
+    if (s.mode === 'campaign') {
+      if (r.cleared) {
+        s.score += 1000 + 100 * Object.values(r.kills || {}).reduce((a, b) => a + (b | 0), 0);
+        s.result = { cleared: true, mission: s.mission, bonus: BONUS_AFTER.includes(s.mission) };
+        if (s.result.bonus) s.lives += 1;
+        if (s.mission >= MISSIONS) { s.won = true; after = 'over'; }
+        else s.mission += 1;
+      } else {
+        s.lives -= 1;
+        s.result = { cleared: false, mission: s.mission };
+        if (s.lives <= 0) after = 'over';
+      }
+      const total = Object.values(s.kills).reduce((a, b) => a + b, 0);
+      // Story mode high scores (Felt's arcade table reads boards.me).
+      s.boards = Object.fromEntries(this.players.map((p) => [p.id, { score: s.score, lines: total, level: s.won ? MISSIONS : s.mission }]));
+    } else {
+      const w = this.players.some((p) => p.id === r.winner) ? r.winner : '';
+      if (w) s.wins[w] = (s.wins[w] || 0) + 1;
+      s.result = { winner: w };
+      if (w && s.wins[w] >= this.need()) { s.matchOver = true; s.champ = w; after = 'over'; }
+    }
+    s.phase = after === 'over' ? 'over' : 'result';
+    clearTimeout(this.timer);
+    if (after !== 'over') this.timer = setTimeout(() => { if (s.phase === 'result') { this.next(); this.sync(); } }, RESULT_MS);
+  }
+
+  processAction(type, p, meta) {
+    const s = this.state;
+    // The arena reports results: the TV, or your own phone when it's just you (story mode on a phone).
+    const arena = meta.isBoard || (meta.playerId === 'me' && this.players.length === 1);
+    switch (type) {
+      case 'game:mode': {
+        if (s.phase !== 'choose' || !(meta.isBoard || meta.isVip)) return;
+        if (p.mode === 'campaign') this.begin('campaign');
+        else if (p.mode === 'battle' && this.players.length >= 2) this.begin('battle', [3, 5, 7].includes(p.n) ? p.n : 3);
+        else return;
+        break;
+      }
+      case 'game:result':
+        if (!arena || s.phase !== 'play' || p.round !== s.round) return;
+        this.result(p);
+        break;
+      case 'game:again':
+        if (s.phase !== 'over' || !(meta.isBoard || meta.isVip)) return;
+        this.newMatch();
+        break;
+      default:
+        return;
+    }
+    this.sync();
+  }
+
+  onPlayerLeave(id) {
+    const s = this.state;
+    if (s.phase === 'choose' && this.players.length <= 1) { this.newMatch(); this.sync(); }
+    void id;
+  }
+
+  destroy() { clearTimeout(this.timer); }
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}

@@ -1,0 +1,162 @@
+[
+{
+"id": "bolt",
+"name": "Lightning bolt",
+"file": "bolt.webp"
+},
+{
+"id": "gryffindor",
+"name": "Gryffindor",
+"file": "gryffindor.webp"
+},
+{
+"id": "hufflepuff",
+"name": "Hufflepuff",
+"file": "hufflepuff.webp"
+},
+{
+"id": "ravenclaw",
+"name": "Ravenclaw",
+"file": "ravenclaw.webp"
+},
+{
+"id": "slytherin",
+"name": "Slytherin",
+"file": "slytherin.webp"
+},
+{
+"id": "trio",
+"name": "Harry, Ron & Hermione",
+"file": "trio.webp"
+},
+{
+"id": "mcgonagall",
+"name": "McGonagall",
+"file": "mcgonagall.webp"
+},
+{
+"id": "dumbledore",
+"name": "Dumbledore",
+"file": "dumbledore.webp"
+},
+{
+"id": "harry-broom",
+"name": "Harry on a broom",
+"file": "harry-broom.webp"
+},
+{
+"id": "luna",
+"name": "Luna",
+"file": "luna.webp"
+},
+{
+"id": "lucius",
+"name": "Lucius",
+"file": "lucius.webp"
+},
+{
+"id": "slughorn",
+"name": "Slughorn",
+"file": "slughorn.webp"
+},
+{
+"id": "hermione",
+"name": "Hermione",
+"file": "hermione.webp"
+},
+{
+"id": "ron",
+"name": "Ron",
+"file": "ron.webp"
+},
+{
+"id": "ginny",
+"name": "Ginny",
+"file": "ginny.webp"
+},
+{
+"id": "bellatrix",
+"name": "Bellatrix",
+"file": "bellatrix.webp"
+},
+{
+"id": "snitch",
+"name": "Golden Snitch",
+"file": "snitch.webp"
+},
+{
+"id": "voldemort",
+"name": "Voldemort",
+"file": "voldemort.webp"
+},
+{
+"id": "dobby",
+"name": "Dobby",
+"file": "dobby.webp"
+},
+{
+"id": "thestral",
+"name": "Thestral",
+"file": "thestral.webp"
+},
+{
+"id": "buckbeak",
+"name": "Buckbeak",
+"file": "buckbeak.webp"
+},
+{
+"id": "draco",
+"name": "Draco",
+"file": "draco.webp"
+},
+{
+"id": "snape",
+"name": "Snape",
+"file": "snape.webp"
+},
+{
+"id": "filch",
+"name": "Filch",
+"file": "filch.webp"
+},
+{
+"id": "trelawney",
+"name": "Trelawney",
+"file": "trelawney.webp"
+},
+{
+"id": "hedwig",
+"name": "Hedwig",
+"file": "hedwig.webp"
+},
+{
+"id": "hagrid",
+"name": "Hagrid & Fang",
+"file": "hagrid.webp"
+},
+{
+"id": "mandrake",
+"name": "Mandrake",
+"file": "mandrake.webp"
+},
+{
+"id": "luna-lion",
+"name": "Luna's lion hat",
+"file": "luna-lion.webp"
+},
+{
+"id": "lavender",
+"name": "Lavender",
+"file": "lavender.webp"
+},
+{
+"id": "ron-owl",
+"name": "Ron & Pigwidgeon",
+"file": "ron-owl.webp"
+},
+{
+"id": "crookshanks",
+"name": "Crookshanks",
+"file": "crookshanks.webp"
+}
+]
