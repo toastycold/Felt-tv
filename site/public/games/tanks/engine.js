@@ -45,7 +45,9 @@ export default class TanksEngine extends BaseGameEngine {
     clearTimeout(this.timer);
     Object.assign(s, { wins: {}, kills: {}, champ: '', matchOver: false, result: null, won: false, score: 0 });
     // One person (maybe with robot teammates on their phone): straight into story mode.
-    if (this.soloRun()) { this.begin('campaign'); return; }
+    // (Solo vs robots on a phone picks battle or story mode like a TV game would.)
+    const vsRobots = typeof location !== 'undefined' && /[?&]mode=solo\b/.test(location.search);
+    if (this.soloRun() && !(vsRobots && this.players.length > 1)) { this.begin('campaign'); return; }
     s.phase = 'choose';
   }
 

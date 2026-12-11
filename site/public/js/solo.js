@@ -59,7 +59,7 @@ function modesOf(cfg) {
   const id = encodeURIComponent(cfg.id);
   return [
     cfg.solo?.arcade && { id: 'arcade', icon: cfg.solo.arcadeIcon || '🕹', title: cfg.solo.arcadeTitle || 'Arcade', text: cfg.solo.arcadeText || 'Just you. Go for the high score.', href: `solo.html?game=${id}&arcade=1` },
-    cfg.solo && !cfg.solo.noBots && { id: 'solo', icon: '🤖', title: 'Solo vs robots', text: 'You against robots, at the difficulty you pick.', href: `solo.html?game=${id}&mode=solo` },
+    cfg.solo && !cfg.solo.noBots && { id: 'solo', icon: cfg.solo.soloIcon || '🤖', title: cfg.solo.soloTitle || 'Solo vs robots', text: cfg.solo.soloText || 'You against robots, at the difficulty you pick.', href: `solo.html?game=${id}&mode=solo` },
     cfg.party && { id: 'local', icon: '👥', title: 'With someone nearby', text: 'They scan a code on your phone. No TV needed.', href: `host.html?game=${id}&phone=1` },
   ].filter(Boolean);
 }

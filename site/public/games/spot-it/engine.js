@@ -27,6 +27,7 @@ export default class SpotItEngine extends BaseGameEngine {
     const deck = shuffle(CARDS.map((_, i) => i));
     const ids = this.players.map((p) => p.id);
     s.round += 1;
+    s.seed = Math.floor(Math.random() * 2 ** 31);   // which 31 pictures this game uses
     s.cards = Object.fromEntries(ids.map((id) => [id, deck.pop()]));
     s.counts = Object.fromEntries(ids.map((id) => [id, 0]));
     s.frozen = {};

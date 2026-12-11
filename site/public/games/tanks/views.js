@@ -270,10 +270,10 @@ export class Runner {
     } else if (s.phase === 'choose') {
       html = `<div class="tk-banner"><h2>What kind of game?</h2>
         ${this.buttons ? `<div class="tk-choose">
-          <button class="btn btn-primary btn-big" data-mode="battle" data-n="3">⚔ Battle · best of 3</button>
+          <button class="btn btn-primary btn-big" data-mode="battle" data-n="3">⚔ Battle each other · best of 3</button>
           <button class="btn btn-ghost btn-big" data-mode="battle" data-n="5">Best of 5</button>
           <button class="btn btn-ghost btn-big" data-mode="battle" data-n="7">Best of 7</button>
-          <button class="btn btn-ghost btn-big" data-mode="campaign">🛡 Story mode together</button></div>
+          <button class="btn btn-ghost btn-big" data-mode="campaign">🛡 Team up vs enemy tanks</button></div>
           <p class="muted">Battle: everyone against everyone, last tank rolling wins the round. Story mode: team up against ${MISSIONS} missions of enemy tanks.</p>`
         : '<p>The host is picking…</p>'}</div>`;
     }
@@ -432,8 +432,8 @@ export function renderPlayer(el, ctx) {
   // Between battles the VIP picks from their phone too.
   let msg = '';
   if (s.phase === 'choose') {
-    msg = vip ? `<div class="tk-pick"><button class="btn btn-primary" data-mode="battle" data-n="3">⚔ Battle (best of 3)</button>
-      <button class="btn btn-ghost" data-mode="battle" data-n="5">Best of 5</button><button class="btn btn-ghost" data-mode="campaign">🛡 Story mode together</button></div>`
+    msg = vip ? `<div class="tk-pick"><button class="btn btn-primary" data-mode="battle" data-n="3">⚔ Battle each other</button>
+      <button class="btn btn-ghost" data-mode="battle" data-n="5">Best of 5</button><button class="btn btn-ghost" data-mode="campaign">🛡 Team up vs enemy tanks</button></div>`
       : '<p class="muted">The host is picking a game…</p>';
   } else if (s.phase === 'over') msg = vip ? '<button class="btn btn-primary" data-again>Play again</button>' : '<p class="muted">Game over! Look at the TV.</p>';
   else if (s.phase === 'intro') msg = '<p class="muted">Get ready! Look at the TV.</p>';
@@ -489,7 +489,8 @@ function renderSolo(el, ctx) {
     solo = { root, runner, pad };
   }
   solo.runner.update(s, players, ctx.peek?.() || {});   // robot teammates say they're robots
-  const stat = s.mode === 'campaign' ? `Mission ${s.mission}/${MISSIONS} · ♥ ${s.lives} · ${(s.score || 0).toLocaleString()} pts` : '';
+  const stat = s.phase === 'choose' ? '' : s.mode === 'campaign' ? `Mission ${s.mission}/${MISSIONS} · ♥ ${s.lives} · ${(s.score || 0).toLocaleString()} pts`
+    : `Round ${s.round} · first to ${Math.floor(s.bestOf / 2) + 1} · you ${'★'.repeat(s.wins?.[me] || 0) || '0 wins'}`;
   const st = solo.root.querySelector('.tk-stat');
   if (st.textContent !== stat) st.textContent = stat;
 }

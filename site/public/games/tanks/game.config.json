@@ -22,11 +22,14 @@
     "max": 4,
     "table": "none",
     "arcade": true,
-    "noBots": true,
+    "noBots": false,
     "arcadeBots": true,
     "arcadeTitle": "Story mode",
     "arcadeText": "20 missions against enemy tanks, with up to 3 robot teammates if you want help.",
-    "arcadeIcon": "🛡"
+    "arcadeIcon": "🛡",
+    "soloTitle": "Battle robots",
+    "soloText": "You against 1 to 3 robot tanks (or team up with them in story mode).",
+    "soloIcon": "⚔"
   },
   "hideSuggestWhilePlaying": true,
   "howTo": {

@@ -1,7 +1,7 @@
 // Spot It: the TV shows the middle card and everyone's pile; each phone shows the middle card
 // and your own card. Tap the one symbol they share.
 import { layout, match } from './deck.js';
-import { THEMES, loadTheme } from './themes.js';
+import { THEMES, loadTheme, pick } from './themes.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
 import { spriteHtml } from '../../js/people.js';
 
@@ -83,8 +83,11 @@ function cardHtml(card, seed, list, cls = '') {
 }
 
 /** Load the theme's symbols, then draw again. */
-function withTheme(id, redraw) {
-  if (syms.id === id && syms.list) return syms.list;
+function withTheme(id, redraw, seed = 0) {
+  if (syms.id === id && syms.list) {
+    if (syms.seed !== seed || !syms.game) { syms.seed = seed; syms.game = pick(syms.list, seed); }
+    return syms.game;
+  }
   if (syms.id !== id) {
     syms = { id, list: null };
     loadTheme(id).then((list) => { if (syms.id === id) { syms.list = list; redraw(); } });
@@ -152,7 +155,7 @@ export function renderPlayer(el, ctx) {
     if (ph.key !== key) { ph.key = key; box.innerHTML = vip ? `<h2>Pick a deck</h2>${themePicker()}` : '<div class="si-wait"><h2>Get ready!</h2><p class="muted">The host is picking a deck…</p></div>'; }
     return;
   }
-  const list = withTheme(s.theme, redraw);
+  const list = withTheme(s.theme, redraw, s.seed);
   if (!list) { box.innerHTML = '<p class="muted">Shuffling…</p>'; ph.key = ''; return; }
   if (s.phase === 'over') {
     const key = `over|${s.round}|${vip}`;
@@ -228,7 +231,7 @@ export function renderBoard(el, ctx) {
     }
     return;
   }
-  const list = withTheme(s.theme, redraw);
+  const list = withTheme(s.theme, redraw, s.seed);
   if (!list) return;
   if (s.phase === 'over') {
     const key = `over|${s.round}`;
