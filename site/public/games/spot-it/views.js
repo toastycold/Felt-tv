@@ -15,13 +15,15 @@ function styles() {
   st.textContent = `
   .si-card { position: relative; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffdf6, #f3ead2 70%, #e6d7b0);
     box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgba(0,0,0,.18), 0 10px 26px rgba(0,0,0,.35); container-type: inline-size; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-  .si-card button { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); width: var(--w); height: var(--w); padding: 0; border: 0; background: none;
+  .si-card.still { pointer-events: none; }
+  .si-card button, .si-card > i { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); width: var(--w); height: var(--w); padding: 0; border: 0; background: none;
     display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; }
-  .si-card button img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.25)); }
-  .si-card button span { font-size: calc(var(--w) * .8); line-height: 1; pointer-events: none; font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; }
+  .si-card > i { cursor: default; font-style: normal; }
+  .si-card button img, .si-card > i img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1.5px 1px rgba(0,0,0,.25)); }
+  .si-card button span, .si-card > i span { font-size: calc(var(--w) * .8); line-height: 1; pointer-events: none; font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; }
   .si-card button:active { transform: translate(-50%, -50%) rotate(var(--r)) scale(.9); }
-  .si-card button.hit { animation: si-hit .7s ease; z-index: 2; }
-  .si-card button.hit::after { content: ''; position: absolute; inset: -12%; border-radius: 50%; border: 5px solid #2fbf5b; box-shadow: 0 0 18px #2fbf5b; }
+  .si-card button.hit, .si-card > i.hit { animation: si-hit .7s ease; z-index: 2; }
+  .si-card button.hit::after, .si-card > i.hit::after { content: ''; position: absolute; inset: -12%; border-radius: 50%; border: 5px solid #2fbf5b; box-shadow: 0 0 18px #2fbf5b; }
   .si-card.wrong { animation: si-shake .4s; }
   .si-card.frozen::after { content: '❄'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40cqw;
     background: rgba(160,210,255,.55); border-radius: 50%; color: #fff; text-shadow: 0 2px 8px rgba(0,60,120,.5); }
@@ -37,6 +39,7 @@ function styles() {
   .si-score { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .8rem; font-size: .9rem; }
   .si-score b { color: var(--gold); }
   .si-score .me { text-decoration: underline; }
+  .si-board .si-themes button { pointer-events: auto; }
   .si-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; width: 100%; max-width: 46rem; margin: .6rem auto; }
   .si-themes button { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .8rem .6rem; border-radius: 16px; border: 2px solid rgba(255,255,255,.15);
     background: rgba(0,0,0,.2); color: inherit; font: 700 1rem var(--body); cursor: pointer; }
@@ -50,18 +53,21 @@ function styles() {
   .si-wait { text-align: center; }
   .si-flash { min-height: 1.4rem; text-align: center; font-weight: 700; }
 
-  .si-tv { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.2rem 2rem; align-items: center; height: calc(100vh - 7rem); }
-  .si-tv .si-mid { width: min(44vw, calc(100vh - 12rem)); justify-self: center; }
+  .si-tv { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1rem 1.5rem; align-items: center; height: calc(100vh - 6rem); overflow: hidden; }
+  .si-tv .si-mid { width: min(40vw, calc(100vh - 10rem)); justify-self: center; }
+  .si-col { min-width: 0; max-height: 100%; }
+  .si-p { max-width: 100%; }
+  .si-p .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .si-col { display: flex; flex-direction: column; gap: .8rem; }
   .si-col.left { align-items: flex-end; } .si-col.right { align-items: flex-start; }
-  .si-p { display: flex; align-items: center; gap: .6rem; padding: .3rem .8rem .3rem .3rem; border-radius: 999px; background: rgba(0,0,0,.18); transition: background .2s; }
+  .si-p { display: flex; align-items: center; gap: .4rem; padding: .3rem .8rem .3rem .3rem; border-radius: 999px; background: rgba(0,0,0,.18); transition: background .2s; }
   .si-col.left .si-p { flex-direction: row-reverse; padding: .3rem .3rem .3rem .8rem; }
-  .si-p .si-card { width: clamp(70px, 10vh, 120px); box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(0,0,0,.3); }
-  .si-p .nm { font-weight: 800; font-size: 1.15rem; }
-  .si-p .ct { font-family: var(--display); font-size: 2rem; color: var(--gold); min-width: 1.5em; text-align: center; }
+  .si-p .si-card { width: clamp(56px, 11vh, 110px); flex: none; box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(0,0,0,.3); }
+  .si-p .nm { font-weight: 800; font-size: 1.05rem; }
+  .si-p .ct { font-family: var(--display); font-size: 1.7rem; color: var(--gold); min-width: 1.2em; text-align: center; flex: none; }
   .si-p.won { background: rgba(47,191,91,.45); }
   .si-p.frz { background: rgba(120,180,255,.35); }
-  .si-p .sprite { margin: -.6rem -.4rem; }
+  .si-p .sprite { margin: -.5rem -.5rem; flex: none; }
   .si-center { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
   .si-left { opacity: .75; }
   .si-over { text-align: center; }
@@ -74,11 +80,12 @@ function styles() {
 styles();
 
 /** One round card. */
-function cardHtml(card, seed, list, cls = '') {
+function cardHtml(card, seed, list, cls = '', tap = true) {
   if (card < 0 || !list) return `<div class="si-card ${cls}"></div>`;
-  return `<div class="si-card ${cls}" data-card="${card}">${layout(card, seed).map((p) => {
+  const tag = tap ? 'button type="button"' : 'i';   // the TV's cards are just to look at
+  return `<div class="si-card ${cls}${tap ? '' : ' still'}" data-card="${card}">${layout(card, seed).map((p) => {
     const it = list[p.s] || {};
-    return `<button type="button" data-s="${p.s}" aria-label="${esc(it.name || '')}" style="left:${(p.x * 100).toFixed(1)}%;top:${(p.y * 100).toFixed(1)}%;--w:${(p.size * 100).toFixed(1)}cqw;--r:${p.rot.toFixed(0)}deg">${it.img ? `<img src="${it.img}" alt="" draggable="false">` : `<span>${it.emoji || '?'}</span>`}</button>`;
+    return `<${tag} data-s="${p.s}" aria-label="${esc(it.name || '')}" style="left:${(p.x * 100).toFixed(1)}%;top:${(p.y * 100).toFixed(1)}%;--w:${(p.size * 100).toFixed(1)}cqw;--r:${p.rot.toFixed(0)}deg">${it.img ? `<img src="${it.img}" alt="" draggable="false">` : `<span>${it.emoji || '?'}</span>`}</${tap ? 'button' : 'i'}>`;
   }).join('')}</div>`;
 }
 
@@ -247,8 +254,8 @@ export function renderBoard(el, ctx) {
   }
   const ids = Object.keys(s.cards);
   const half = Math.ceil(ids.length / 2);
-  const pl = (id, side) => `<div class="si-p" data-p="${id}">${spriteHtml(players.find((p) => p.id === id)?.person, 'idle', 64)}
-    <span class="nm">${esc(nameOf(players, id))}</span><span class="ct">${s.counts[id] || 0}</span>${cardHtml(s.cards[id], s.round, list)}</div>`;
+  const pl = (id, side) => `<div class="si-p" data-p="${id}">${spriteHtml(players.find((p) => p.id === id)?.person, 'idle', 46)}
+    <span class="nm">${esc(nameOf(players, id))}</span><span class="ct">${s.counts[id] || 0}</span>${cardHtml(s.cards[id], s.round, list, '', false)}</div>`;
   const key = `${s.round}|${s.center}|${s.phase}|${ids.map((id) => s.cards[id]).join(',')}`;
   if (tv.key !== key) {
     const newMid = tv.center !== s.center;
@@ -256,7 +263,7 @@ export function renderBoard(el, ctx) {
     tv.key = key;
     box.innerHTML = `<div class="si-tv">
       <div class="si-col left">${ids.slice(0, half).map((id) => pl(id, 'l')).join('')}</div>
-      <div class="si-center"><div class="si-mid">${s.phase === 'count' ? '<div class="si-card"><div class="si-count" id="si-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">3</div></div>' : cardHtml(s.center, s.round, list, newMid ? 'new' : '')}</div>
+      <div class="si-center"><div class="si-mid">${s.phase === 'count' ? '<div class="si-card"><div class="si-count" id="si-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">3</div></div>' : cardHtml(s.center, s.round, list, newMid ? 'new' : '', false)}</div>
         <div class="si-left">${s.left} card${s.left === 1 ? '' : 's'} left in the pile</div></div>
       <div class="si-col right">${ids.slice(half).map((id) => pl(id, 'r')).join('')}</div></div>`;
     if (s.phase === 'count') tickCount(el, s);

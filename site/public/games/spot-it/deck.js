@@ -36,7 +36,8 @@ export function layout(card, seed = 0) {
   return syms.map((s, i) => {
     const center = i === 0;
     const a = turn + (i - 1) * (Math.PI * 2 / 5);
-    const d = center ? 0 : 0.31;
-    return { s, x: 0.5 + Math.cos(a) * d, y: 0.5 + Math.sin(a) * d, size: (center ? 0.3 : 0.24) * (0.82 + rnd() * 0.36), rot: (rnd() - 0.5) * 120 };
+    const d = center ? 0 : 0.32;
+    // Sizes vary, but never so much that one picture can cover another.
+    return { s, x: 0.5 + Math.cos(a) * d, y: 0.5 + Math.sin(a) * d, size: (center ? 0.26 : 0.22) * (0.85 + rnd() * 0.3), rot: (rnd() - 0.5) * 120 };
   });
 }
