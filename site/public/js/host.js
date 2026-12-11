@@ -204,7 +204,7 @@ function runRoom({ code, game, user, resume }) {
     const left = players.filter((p) => !nextIds.has(p.id));
     players = next;
 
-    if (!(firstSnapshot && resume)) {
+    if (!(firstSnapshot && resume?.state)) {
       joined.forEach((p) => safely(() => engine.onPlayerJoin(p.id, p.name, engine.hasStarted)));
       left.forEach((p) => safely(() => engine.onPlayerLeave(p.id)));
     }
@@ -247,6 +247,7 @@ function runRoom({ code, game, user, resume }) {
         <h3>At the table <span id="count" class="muted"></span></h3>
         <ul id="player-list" class="player-list"></ul>
         <button id="start" class="btn btn-primary btn-big">Start the game</button>
+        <button id="change-game" class="btn btn-ghost">Pick a different game</button>
         <div class="bot-tools"><span class="muted small">Test mode:</span>
           <button id="add-bot" class="btn btn-ghost">Add a bot</button>
           <button id="clear-bots" class="btn btn-ghost" hidden>Remove bots</button>
@@ -281,17 +282,42 @@ function runRoom({ code, game, user, resume }) {
     if (document.querySelector('.end-ask')) return;
     const ask = document.createElement('div');
     ask.className = 'end-ask';
-    ask.innerHTML = `<div class="end-card"><h2>End this game for everyone?</h2>
-      <div class="row-center"><button class="btn btn-ghost" id="end-no">Keep playing</button><button class="btn btn-primary" id="end-yes">End game</button></div></div>`;
+    ask.innerHTML = `<div class="end-card"><h2>End this game?</h2>
+      <p class="muted">Pick another game and everyone stays in room ${code}, no new code to type.</p>
+      <div class="row-center"><button class="btn btn-ghost" id="end-no">Keep playing</button><button class="btn btn-primary" id="end-switch">Pick another game</button><button class="btn btn-ghost" id="end-yes">End for everyone</button></div></div>`;
     document.body.appendChild(ask);
     ask.querySelector('#end-no').onclick = () => ask.remove();
+    ask.querySelector('#end-switch').onclick = () => { ask.remove(); pickNext(); };
     ask.querySelector('#end-yes').onclick = async () => {
       engine.destroy();
       await update(ref(db, `${roomPath}/meta`), { status: 'closed' }).catch(() => {});
       location.replace('index.html#games');
     };
-    ask.querySelector('#end-no').focus();
+    ask.querySelector('#end-switch').focus();
   };
+  $('#change-game').onclick = () => pickNext();
+
+  // Same room, different game: everyone who joined stays in, their phones switch over by themselves.
+  async function pickNext() {
+    if (document.querySelector('.end-ask')) return;
+    const ask = document.createElement('div');
+    ask.className = 'end-ask pick-next';
+    ask.innerHTML = `<div class="end-card pick-card"><h2>Pick the next game</h2><p class="muted">Everyone stays in room ${code}.</p>
+      <div id="next-flow"></div><button class="btn btn-ghost" id="next-no">Never mind</button></div>`;
+    document.body.appendChild(ask);
+    ask.querySelector('#next-no').onclick = () => ask.remove();
+    const games = (await loadCatalog()).filter((g) => g.id !== game.config.id);
+    const { coverFlow } = await import('./coverflow.js');
+    coverFlow(ask.querySelector('#next-flow'), games, { start: 0, autoFocus: true, onChoose: (g) => switchTo(g.id) });
+  }
+  async function switchTo(nextId) {
+    try { engine.destroy(); } catch { /* fine */ }
+    // Test robots leave (their hidden phones go away with this page).
+    for (const p of players) if (botHolder.querySelector(`[data-bot="${CSS.escape(p.name)}"]`)) await remove(ref(db, `${roomPath}/players/${p.id}`)).catch(() => {});
+    await Promise.all(['state', 'secret', 'private', 'actions', 'media', 'aliases'].map((k) => remove(ref(db, `${roomPath}/${k}`)).catch(() => {})));
+    await update(ref(db, `${roomPath}/meta`), { gameId: nextId, status: 'lobby' });
+    location.replace(`host.html?room=${code}${PHONE ? '&phone=1' : ''}`);
+  }
   // Back (phone, tablet or TV remote) asks before ending instead of leaving; Back again keeps playing.
   guardBack((rearm) => {
     rearm();

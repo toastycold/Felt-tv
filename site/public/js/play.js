@@ -175,6 +175,13 @@ async function join(user, code, name) {
 
   onValue(ref(db, `${roomPath}/meta`), (snap) => {
     roomMeta = snap.val() || { status: 'closed' };
+    // The host picked a different game in the same room: reload into it (this phone rejoins by itself).
+    if (roomMeta.gameId && roomMeta.gameId !== meta.gameId && roomMeta.status !== 'closed' && !BOT) {
+      const el = $('#controller');
+      if (el) el.innerHTML = '<div class="sheet center"><h2>Switching games…</h2><p class="muted">Hang on, you stay in the room.</p></div>';
+      setTimeout(() => location.reload(), 600);
+      return;
+    }
     render();
   });
   // If the TV linked this phone to an old seat (rejoining), play as that seat.

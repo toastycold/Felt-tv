@@ -283,6 +283,14 @@ body.show-me #me-wrap { opacity: 1; pointer-events: auto; }
 .end-card h2 { margin: 0 0 1rem; }
 .end-card .row-center { gap: .8rem; }
 .end-card .btn-ghost { color: var(--ink); border-color: var(--ink-soft); }
+.end-card .row-center { flex-wrap: wrap; }
+.pick-next { background: var(--felt-deep, #173b2c); }
+.pick-card { position: relative; width: 100vw; height: 100vh; border-radius: 0; padding: .8rem 1.5rem; overflow: hidden; background: none; color: var(--cream-text); box-shadow: none; }
+.pick-card h2 { margin: 0 0 .7rem; }
+.pick-card #next-no { position: absolute; top: .8rem; right: 1.2rem; }
+.pick-card .cf-blurb { display: none; }
+.pick-card .muted { color: rgba(243,236,214,.75); margin: -.6rem 0 .4rem; }
+.pick-card .btn-ghost { color: var(--cream-text); border-color: rgba(255,255,255,.3); }
 
 /* QR scanner on the join screen */
 .qr-btn { width: 100%; margin: .5rem 0 .8rem; }
