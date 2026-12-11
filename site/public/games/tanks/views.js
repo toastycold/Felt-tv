@@ -81,6 +81,12 @@ function styles() {
   .tk-solo .tk-choose .btn { font-size: 1rem; }
   .tk-solo-bar { display: flex; align-items: center; gap: .5rem; font-weight: 700; padding: 0 .3rem; }
   .tk-solo-bar .tk-mute { margin-left: auto; background: rgba(0,0,0,.2); border: 0; color: inherit; border-radius: 10px; font-size: 1.1rem; padding: .25rem .6rem; }
+  .tk-turn { display: none; }
+  @media (orientation: portrait) {
+    .tk-solo { grid-template-rows: auto auto auto minmax(150px, 1fr); grid-template-areas: "arena arena arena" "turn turn turn" "bar bar bar" "move mine aim"; }
+    .tk-solo .tk-arena { aspect-ratio: 24 / 18; }
+    .tk-turn { display: block; grid-area: turn; text-align: center; font-size: .85rem; opacity: .7; pointer-events: none; }
+  }
   @media (orientation: landscape) {
     .tk-solo { grid-template-columns: minmax(120px, 1fr) minmax(0, 3.2fr) minmax(120px, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
       grid-template-areas: "bar arena aim" "move arena aim" "mine arena aim"; }
@@ -457,7 +463,7 @@ function renderSolo(el, ctx) {
   if (!solo || !el.contains(solo.root)) {
     solo?.runner.destroy(); solo?.pad.stop();
     el.innerHTML = `<div class="tk-solo"><div class="tk-arena"></div>
-      <div class="tk-solo-bar"><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div>
+      <div class="tk-solo-bar"><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div><div class="tk-turn">↻ Turn your phone sideways</div>
       <div class="tk-sticks"></div></div>`;
     const root = el.querySelector('.tk-solo');
     const inputs = {};
@@ -470,7 +476,7 @@ function renderSolo(el, ctx) {
       return { ...inp, mx: m.x, my: m.y, ax: v.x, ay: v.y };
     };
     const pad = sticks(root.querySelector('.tk-sticks'), (inp) => { inputs[me] = toArena(inp); });
-    runner = new Runner(root.querySelector('.tk-arena'), { send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => inputs, me, rotate: true });
+    runner = new Runner(root.querySelector('.tk-arena'), { send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => inputs, me, rotate: false });
     runner.buttons = true;
     // Tap the arena to shoot at that spot.
     runner.canvas.addEventListener('pointerdown', (e) => {
@@ -504,7 +510,7 @@ function renderNearby(el, { state: s, me, players, sendAction, setLive }) {
   if (!near || !el.contains(near.root)) {
     near?.runner.destroy(); near?.pad.stop(); near?.off?.();
     el.innerHTML = `<div class="tk-solo tk-near"><div class="tk-arena"></div>
-      <div class="tk-solo-bar"><span class="tk-dot big"></span><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div>
+      <div class="tk-solo-bar"><span class="tk-dot big"></span><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div><div class="tk-turn">↻ Turn your phone sideways</div>
       <div class="tk-sticks"></div></div>`;
     const root = el.querySelector('.tk-solo');
     // The hosting phone's own controller sits inside the host page, so it can look at the battle directly.
@@ -534,7 +540,7 @@ function renderNearby(el, { state: s, me, players, sendAction, setLive }) {
       if (now || performance.now() - lastSend > 50) go(); else timer = setTimeout(go, 50);
     };
     const pad = sticks(root.querySelector('.tk-sticks'), push);
-    runner = new Runner(root.querySelector('.tk-arena'), { send: (t, p) => sendAction(t, p), inputs: () => ({}), me, rotate: true, source, sound: !!host });
+    runner = new Runner(root.querySelector('.tk-arena'), { send: (t, p) => sendAction(t, p), inputs: () => ({}), me, rotate: false, source, sound: !!host });
     // Tap the arena to shoot at that spot.
     runner.canvas.addEventListener('pointerdown', (e) => {
       const t = runner.battle?.tanks.find((x) => x.id === me);
