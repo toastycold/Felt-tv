@@ -452,7 +452,7 @@ html.is-phone #browse { width: 100%; }
 .tag.solo { background: var(--gold); color: #1d2a24; }
 .tag.host { background: rgba(255,255,255,.14); }
 .ag-acts { display: flex; align-items: center; gap: .8rem; }
-.ag-acts .btn { padding: .35rem .9rem; font-size: .9rem; }
+.ag-acts .btn { padding: .35rem .9rem; font-size: .9rem; white-space: nowrap; }
 .ag-host { font: 700 .85rem var(--body); color: var(--cream, #f7f0dc); opacity: .8; }
 /* The side cards of the game scroller must never make the page wider than the screen. */
 .shelf-sec { overflow-x: clip; }

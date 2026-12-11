@@ -50,7 +50,7 @@ async function main() {
   const pick = ARCADE ? 'arcade' : params.get('mode');
   const chosen = pick ? modes.find((m) => m.id === pick) : modes.length === 1 ? modes[0] : null;
   if (!chosen) return showModes(modes);
-  if (chosen.id === 'local') return location.replace(chosen.href);
+  if (chosen.id === 'local' || (chosen.id === 'arcade' && !ARCADE)) return location.replace(chosen.href);
   showSetup();
 }
 
@@ -88,8 +88,9 @@ function showModes(modes) {
 // ---------------- Setup ----------------
 function showSetup() {
   const cfg = game.config, saved = load();
-  const maxBots = cfg.solo.max - 1, minBots = Math.max(1, cfg.players.min - 1);
-  let bots = Math.min(maxBots, Math.max(minBots, saved.bots?.[cfg.id] ?? Math.min(maxBots, Math.max(minBots, (cfg.players.recommended || 2) - 1))));
+  const TEAM = ARCADE && cfg.solo.arcadeBots;   // story mode with optional robot teammates (Tanks)
+  const maxBots = cfg.solo.max - 1, minBots = TEAM ? 0 : Math.max(1, cfg.players.min - 1);
+  let bots = Math.min(maxBots, Math.max(minBots, saved.bots?.[cfg.id] ?? (TEAM ? 0 : Math.min(maxBots, Math.max(minBots, (cfg.players.recommended || 2) - 1)))));
   let level = saved.level || 'medium';
   let robots = pickRobots(maxBots + 1);   // the order they'd join in; you see the first `bots` of them (minus yours)
   let person = localStorage.getItem('tt-person') || '';
@@ -101,7 +102,8 @@ function showSetup() {
       <div class="solo-cast ${ARCADE ? 'solo-cast-big' : ''}" id="cast"></div>
       <div class="field"><label for="solo-name">Your name</label>
         <input id="solo-name" class="name-input" autocomplete="off" maxlength="16" autocapitalize="words" placeholder="Your name" value="${escapeHtml(localStorage.getItem('tt-realname') || personName(person))}"></div>
-      ${ARCADE ? '' : maxBots > minBots ? `<div class="field"><label>Robots</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
+      ${ARCADE && !TEAM ? '' : maxBots > minBots ? `<div class="field"><label>${TEAM ? 'Robot teammates' : 'Robots'}</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
+      ${TEAM ? `<div class="field" id="team-level"><label>Teammates' skill</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>` : ''}
       ${ARCADE ? '<div class="field"><label>High scores</label><div id="arcade-top"><p class="muted center">Loading…</p></div></div>' : `<div class="field"><label>Difficulty</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>`}
       <button class="btn btn-primary btn-big" id="go" style="width:100%">Start</button>
       ${hasHowTo(cfg) ? '<button class="btn btn-ghost" data-howto style="width:100%;margin-top:.6rem">How to play</button>' : ''}
@@ -112,18 +114,21 @@ function showSetup() {
     const foes = robots.filter((r) => r.person !== person);   // if you're playing as a robot, it isn't also an opponent
     // Everyone fits on one row at the same height, however many robots there are, so nothing jumps.
     const w = Math.max(240, $('#cast').clientWidth || 340);
-    const cell = ARCADE ? 160 : Math.floor((w - 64) / (bots + 1));
-    const sz = ARCADE ? 150 : Math.min(84, Math.round(cell * 1.4));   // arcade: just you, so you can be big   // the pictures have empty space around them, so they can overlap a bit
+    const cell = ARCADE && !(TEAM && bots) ? 160 : Math.floor((w - 64) / (bots + 1));
+    const sz = ARCADE && !(TEAM && bots) ? 150 : Math.min(84, Math.round(cell * 1.4));   // arcade: just you, so you can be big   // the pictures have empty space around them, so they can overlap a bit
     $('#cast').style.setProperty('--cell', `${Math.min(cell, 90)}px`);
+    $('#cast').classList.toggle('solo-cast-big', ARCADE && !(TEAM && bots));
     $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', sz) || `<div style="font-size:${sz * 0.6}px">🙂</div>`}<figcaption>${escapeHtml(personName(person) || nameEl.value.trim() || 'You')}</figcaption></figure>
       <span class="vs">vs</span>${foes.slice(0, bots).map((r) => `<figure>${spriteHtml(r.person, 'idle', sz)}<figcaption>${r.name}</figcaption></figure>`).join('')}`;
     document.querySelectorAll('#solo-bots button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === bots)));
-    if (ARCADE) { $('#cast').innerHTML = $('#cast').innerHTML.replace(/<span class="vs">vs<\/span>[\s\S]*$/, ''); }
+    if (ARCADE && !(TEAM && bots)) { $('#cast').innerHTML = $('#cast').innerHTML.replace(/<span class="vs">vs<\/span>[\s\S]*$/, ''); }
+    else if (TEAM) $('#cast').innerHTML = $('#cast').innerHTML.replace('<span class="vs">vs</span>', '<span class="vs">+</span>');
+    if ($('#team-level')) $('#team-level').hidden = !bots;
     document.querySelectorAll('#level button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
     motion?.scan($('#cast'));
   };
   nameEl.addEventListener('input', draw);
-  $('#solo-bots')?.addEventListener('click', (e) => { const n = +e.target.closest('[data-n]')?.dataset.n; if (n) { bots = n; draw(); } });
+  $('#solo-bots')?.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { bots = +b.dataset.n; draw(); } });
   $('#level')?.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { level = v; draw(); } });
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
   draw();
@@ -136,7 +141,7 @@ function showSetup() {
     const s = load();
     save({ ...s, level, bots: { ...(s.bots || {}), [cfg.id]: bots } });
     const name = personName(person) || (real ? real.replace(/\b\p{L}/gu, (c) => c.toUpperCase()) : 'You');
-    play({ name, person, robots: ARCADE ? [] : robots.filter((r) => r.person !== person).slice(0, bots), level });
+    play({ name, person, robots: ARCADE && !TEAM ? [] : robots.filter((r) => r.person !== person).slice(0, bots), level });
   };
 }
 

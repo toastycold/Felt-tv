@@ -121,7 +121,7 @@
       <img src="${g.coverUrl.replace(/cover\.webp$/, 'cover-sm.webp')}" onerror="this.onerror=null;this.src='${g.coverUrl}'" alt="" loading="lazy">
       <div class="ag-info"><b>${escapeHtml(g.name)}</b><small>${g.players.min}–${g.players.max} players · ${g.averageDurationMinutes} min</small>
         <span class="ag-tags">${g.solo ? '<span class="tag solo">📱 Solo on your phone</span>' : ''}${g.party ? '<span class="tag solo">👥 Play nearby, no TV</span>' : ''}${g.party ? '' : `<span class="tag host">📺 Needs a host screen${g.solo ? ' for group play' : ''}</span>`}</span></div>
-      <div class="ag-acts">${g.solo ? `<a class="btn btn-primary" href="solo.html?game=${encodeURIComponent(g.id)}">Play solo</a>` : ''}${g.party ? `<a class="btn btn-primary" href="host.html?game=${encodeURIComponent(g.id)}&phone=1">👥 Play nearby</a>` : ''}
+      <div class="ag-acts">${g.solo ? `<a class="btn btn-primary ag-btn" href="solo.html?game=${encodeURIComponent(g.id)}">📱 Solo</a>` : ''}${g.party ? `<a class="btn btn-primary ag-btn" href="host.html?game=${encodeURIComponent(g.id)}&phone=1">👥 Nearby</a>` : ''}
         <a class="ag-host" href="host.html?game=${encodeURIComponent(g.id)}">Host it here</a></div></li>`).join('');
     document.querySelector('#browse').onclick = (e) => {
       const ul = document.querySelector('#all-games'), open = ul.hidden;

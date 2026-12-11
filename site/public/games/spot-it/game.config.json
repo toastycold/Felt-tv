@@ -4,13 +4,20 @@
   "version": "1.0.0",
   "subtitle": "Find the one picture your card shares with the middle card. Fastest finger wins.",
   "description": "Every two cards share exactly one picture. Find the match between your card and the middle card and tap it before anyone else to win the middle card. Tap the wrong picture and your card freezes for a moment. When the pile runs out, whoever won the most cards wins. Decks: Classic, Harry Potter, Germany, Book of Mormon & Church, and Christmas.",
-  "tags": ["Speed", "Family", "Kids"],
-  "players": { "min": 1, "max": 8, "recommended": 4 },
+  "tags": [
+    "Speed",
+    "Family",
+    "Kids"
+  ],
+  "players": {
+    "min": 2,
+    "max": 8,
+    "recommended": 4
+  },
   "averageDurationMinutes": 3,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
   "cast": false,
-  "solo": { "max": 4, "table": "none" },
   "party": true,
   "hideSuggestWhilePlaying": true,
   "howTo": {
@@ -24,6 +31,8 @@
       "When the pile runs out, whoever won the most cards wins."
     ],
     "phone": "Your phone shows the middle card on top and your card below. Tap the matching picture on either one.",
-    "tips": ["Pictures can be big or small and turned any way, so look for shapes and colors, not size."]
+    "tips": [
+      "Pictures can be big or small and turned any way, so look for shapes and colors, not size."
+    ]
   }
 }

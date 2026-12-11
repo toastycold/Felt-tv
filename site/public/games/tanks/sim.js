@@ -282,7 +282,7 @@ export class Battle {
     t.hp -= 1;
     t.hitT = this.t;
     t.seen = 2;
-    if (t.hp > 0) { this.fx.push({ type: 'boom', x: t.x, y: t.y, t: 0, size: 0.8 }); this.on('hit', { id: t.id }); return; }
+    if (t.hp > 0) { this.fx.push({ type: 'boom', x: t.x, y: t.y, t: 0, size: 0.8 }); this.on('hit', { id: t.id, x: t.x, y: t.y }); return; }
     t.alive = false;
     const killer = this.tanks.find((x) => x.id === by);
     if (killer && killer.id !== t.id && killer.team !== t.team) killer.kills++;
@@ -290,7 +290,7 @@ export class Battle {
     for (let i = 0; i < 14; i++) this.fx.push({ type: 'debris', x: t.x, y: t.y, vx: rnd(-4, 4), vy: rnd(-4, 4), spin: rnd(-10, 10), t: 0, color: t.color });
     this.decals.push({ type: 'scorch', x: t.x, y: t.y, size: t.r * 3.2 });
     this.decals.push({ type: 'x', x: t.x, y: t.y, color: t.color });
-    this.on('dead', { id: t.id, by, kind: t.kind, team: t.team, x: t.x, y: t.y });
+    this.on('dead', { id: t.id, by, kind: t.kind, team: t.team, x: t.x, y: t.y, color: t.color });
   }
 
   stepMines(dt) {

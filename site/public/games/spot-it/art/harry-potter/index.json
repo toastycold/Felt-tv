@@ -115,16 +115,6 @@
 "file": "snape.webp"
 },
 {
-"id": "filch",
-"name": "Filch",
-"file": "filch.webp"
-},
-{
-"id": "trelawney",
-"name": "Trelawney",
-"file": "trelawney.webp"
-},
-{
 "id": "hedwig",
 "name": "Hedwig",
 "file": "hedwig.webp"
@@ -140,16 +130,6 @@
 "file": "mandrake.webp"
 },
 {
-"id": "luna-lion",
-"name": "Luna's lion hat",
-"file": "luna-lion.webp"
-},
-{
-"id": "lavender",
-"name": "Lavender",
-"file": "lavender.webp"
-},
-{
 "id": "ron-owl",
 "name": "Ron & Pigwidgeon",
 "file": "ron-owl.webp"
@@ -158,5 +138,20 @@
 "id": "crookshanks",
 "name": "Crookshanks",
 "file": "crookshanks.webp"
+},
+{
+"id": "harry",
+"name": "Harry",
+"file": "harry.webp"
+},
+{
+"id": "gryffindor-crest",
+"name": "Gryffindor crest",
+"file": "gryffindor-crest.webp"
+},
+{
+"id": "ron-broom",
+"name": "Ron on a broom",
+"file": "ron-broom.webp"
 }
 ]

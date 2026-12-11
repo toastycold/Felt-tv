@@ -4,6 +4,7 @@ import { Arena, loadArt } from './draw.js';
 import { CAMPAIGN, BATTLE } from './maps.js';
 import { sfx, unlock, isMuted, setMuted } from './sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
+import { Broadcaster, Mirror } from './mirror.js';
 
 const MISSIONS = CAMPAIGN.length;
 const SOLO_PAGE = /solo\.html$/.test(location.pathname);
@@ -104,9 +105,12 @@ const ENEMY_ORDER = ['brown', 'ash', 'teal', 'yellow', 'pink', 'green', 'violet'
 // ===================================================================================
 // The arena and its battle, shared by the TV and story mode on a phone.
 // ===================================================================================
-class Runner {
-  constructor(root, { send, inputs, me = null, sound = true, rotate = false }) {
+export class Runner {
+  constructor(root, { send, inputs, me = null, sound = true, rotate = false, source = null, broadcast = null, hidden = null }) {
     this.root = root;
+    this.source = source;          // play nearby, other phones: draw someone else's battle
+    this.broadcast = broadcast;    // play nearby, hosting phone: send the battle to the others
+    this.hidden = hidden;
     this.send = send;
     this.inputs = inputs;
     this.me = me;
@@ -140,7 +144,7 @@ class Runner {
 
   update(s, players, live = {}) {
     this.s = s; this.players = players;
-    if (['intro', 'play', 'result'].includes(s.phase) && s.round !== this.round) this.newBattle(s, players, live);
+    if (!this.source && ['intro', 'play', 'result'].includes(s.phase) && s.round !== this.round) this.newBattle(s, players, live);
     if (s.phase === 'play' && !this.playing) { this.playing = true; if (this.sound) sfx('go'); }
     if (s.phase !== 'play') this.playing = false;
     this.overlay(s, players);
@@ -163,6 +167,14 @@ class Runner {
   }
 
   event(type, d) {
+    const bc = this.broadcast;
+    if (bc) {
+      if (type === 'dead') bc.note(['b', d.x, d.y, KINDS[d.kind]?.heavy ? 2.4 : 1.6, d.color]);
+      else if (type === 'boom') bc.note(['b', d.x, d.y, 2.8]);
+      else if (type === 'hit') bc.note(['b', d.x, d.y, 0.8]);
+      const snd = type === 'shot' ? (d.rocket ? 'rocket' : 'shot') : ['bounce', 'pop', 'hit', 'dead', 'boom', 'mine'].includes(type) ? type : null;
+      if (snd) bc.note(['s', snd]);
+    }
     if (!this.sound) return;
     if (type === 'shot') sfx(d.rocket ? 'rocket' : 'shot');
     else if (type === 'bounce') sfx('bounce');
@@ -177,6 +189,13 @@ class Runner {
     this.raf = requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    if (this.source) {
+      const m = this.source(dt);
+      if (m && m !== this.battle) { this.battle = m; this.arena.reset(m); this.fit(); }
+      if (this.battle && !this.hidden?.()) this.arena.draw(this.battle, { now, me: this.me });
+      this.countdown();
+      return;
+    }
     const b = this.battle;
     if (!b) return;
     if (this.s?.phase === 'play') {
@@ -191,6 +210,11 @@ class Runner {
         if (this.sound) sfx(b.mode === 'campaign' ? (b.over.cleared ? 'win' : 'lose') : 'win');
       }
     } else b.stepFx(dt);
+    if (this.broadcast) {
+      for (const d of b.decals) if (d.type !== 'tread' && !d.sent) { d.sent = true; this.broadcast.note(['d', d.type, d.x, d.y, d.size ? { size: d.size } : d.color ? { color: d.color } : null]); }
+      this.broadcast.frame(b, this.round, this.s?.phase, now);
+    }
+    if (this.hidden?.()) return;   // the host's own controller draws this battle (and its marks) instead
     this.arena.draw(b, { now, me: this.me });
     this.countdown();
   }
@@ -272,10 +296,22 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
     const root = el.querySelector('.tk-tv');
     const live = { all: {} };
     onLive?.((all) => { live.all = all || {}; });
+    // Hosting from a phone (no TV): send the battle to the other phones.
+    const qs = new URLSearchParams(location.search);
+    let broadcast = null;
+    if (qs.has('phone') && qs.get('room')) {
+      let writer = null;
+      import('../../js/firebase.js').then((f) => { writer = (snap) => f.set(f.ref(f.db, `rooms/${qs.get('room')}/media/arena`), snap).catch(() => {}); });
+      broadcast = new Broadcaster((snap) => writer?.(snap));
+    }
     tv = {
       root, live,
-      runner: new Runner(root.querySelector('.tk-arena'), { send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => live.all }),
+      runner: new Runner(root.querySelector('.tk-arena'), {
+        send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => live.all, broadcast,
+        hidden: broadcast ? () => document.body.classList.contains('show-me') : null,
+      }),
     };
+    window.__tanksBoard = tv.runner;
     tv.runner.buttons = true;
     // Fill the screen under the game bar (TVs never scroll).
     const size = () => {
@@ -372,6 +408,7 @@ function sticks(box, onChange) {
 let phone = null;
 export function renderPlayer(el, ctx) {
   if (SOLO_PAGE) return renderSolo(el, ctx);
+  if (ctx.peek) return renderNearby(el, ctx);   // no TV: the arena is on every phone
   const { state: s, me, players, sendAction, setLive } = ctx;
   if (!phone || !el.contains(phone.root)) {
     phone?.pad.stop();
@@ -415,7 +452,8 @@ export function renderPlayer(el, ctx) {
 // Story mode on one phone: the arena on top, sticks underneath.
 // ===================================================================================
 let solo = null;
-function renderSolo(el, { state: s, me, players, sendAction }) {
+function renderSolo(el, ctx) {
+  const { state: s, me, players, sendAction } = ctx;
   if (!solo || !el.contains(solo.root)) {
     solo?.runner.destroy(); solo?.pad.stop();
     el.innerHTML = `<div class="tk-solo"><div class="tk-arena"></div>
@@ -450,10 +488,78 @@ function renderSolo(el, { state: s, me, players, sendAction }) {
     showMute();
     solo = { root, runner, pad };
   }
-  solo.runner.update(s, players, {});
+  solo.runner.update(s, players, ctx.peek?.() || {});   // robot teammates say they're robots
   const stat = s.mode === 'campaign' ? `Mission ${s.mission}/${MISSIONS} · ♥ ${s.lives} · ${(s.score || 0).toLocaleString()} pts` : '';
   const st = solo.root.querySelector('.tk-stat');
   if (st.textContent !== stat) st.textContent = stat;
+}
+
+
+// ===================================================================================
+// Play nearby (no TV): the hosting phone runs the battle; every phone shows it with sticks under it.
+// ===================================================================================
+let near = null;
+function renderNearby(el, { state: s, me, players, sendAction, setLive }) {
+  if (!near || !el.contains(near.root)) {
+    near?.runner.destroy(); near?.pad.stop(); near?.off?.();
+    el.innerHTML = `<div class="tk-solo tk-near"><div class="tk-arena"></div>
+      <div class="tk-solo-bar"><span class="tk-dot big"></span><span class="tk-stat"></span><button class="tk-mute" data-mute></button></div>
+      <div class="tk-sticks"></div></div>`;
+    const root = el.querySelector('.tk-solo');
+    // The hosting phone's own controller sits inside the host page, so it can look at the battle directly.
+    let host = null;
+    try { host = window.parent !== window && window.parent.__tanksBoard ? window.parent : null; } catch { host = null; }
+    const mirror = new Mirror({ sound: (n) => sfx(n) });
+    let off = null;
+    if (!host) {
+      let code = new URLSearchParams(location.search).get('code');
+      try { code ||= JSON.parse(localStorage.getItem('tt-room') || '{}').code; } catch { /* none */ }
+      import('../../js/firebase.js').then((f) => {
+        off = f.onValue(f.ref(f.db, `rooms/${(code || '').toUpperCase()}/media/arena`), (snap) => mirror.apply(snap.val()));
+      });
+    }
+    const source = host ? () => host.__tanksBoard?.battle || null : (dt) => mirror.view(dt);
+    let runner = null;
+    const toArena = (inp) => {
+      const a = runner?.arena;
+      const m = a ? a.toWorldVec(inp.mx, inp.my) : { x: inp.mx, y: inp.my };
+      const v = a ? a.toWorldVec(inp.ax, inp.ay) : { x: inp.ax, y: inp.ay };
+      return { ...inp, mx: m.x, my: m.y, ax: v.x, ay: v.y };
+    };
+    let lastSend = 0, timer = 0;
+    const push = (inp, now) => {
+      clearTimeout(timer);
+      const go = () => { lastSend = performance.now(); setLive?.({ ...toArena(inp), t: Date.now() }); };
+      if (now || performance.now() - lastSend > 50) go(); else timer = setTimeout(go, 50);
+    };
+    const pad = sticks(root.querySelector('.tk-sticks'), push);
+    runner = new Runner(root.querySelector('.tk-arena'), { send: (t, p) => sendAction(t, p), inputs: () => ({}), me, rotate: true, source, sound: !!host });
+    // Tap the arena to shoot at that spot.
+    runner.canvas.addEventListener('pointerdown', (e) => {
+      const t = runner.battle?.tanks.find((x) => x.id === me);
+      if (!t || !t.alive || runner.s?.phase !== 'play') return;
+      const w = runner.arena.toWorld(e.clientX, e.clientY);
+      const ax = w.x - t.x, ay = w.y - t.y, m = Math.hypot(ax, ay) || 1;
+      pad.inp.fire += 1;
+      const a = runner.arena.rot ? { x: -ay / m, y: ax / m } : { x: ax / m, y: ay / m };   // back to screen directions; push turns it again
+      pad.inp.ax = a.x; pad.inp.ay = a.y;
+      push(pad.inp, true);
+      unlock();
+    });
+    const mute = root.querySelector('[data-mute]');
+    const showMute = () => { mute.textContent = isMuted() ? '🔇' : '🔊'; };
+    mute.onclick = () => { setMuted(!isMuted()); unlock(); showMute(); };
+    showMute();
+    near = { root, runner, pad, get off() { return off; } };
+  }
+  const p = players.find((x) => x.id === me);
+  near.runner.buttons = !!p?.isVip;
+  near.runner.update(s, players, {});
+  near.root.querySelector('.tk-solo-bar .tk-dot').style.setProperty('--c', colorOf(s, me));
+  const stat = s.mode === 'campaign' ? `Mission ${s.mission}/${MISSIONS} · ♥ ${s.lives}` : `${esc(colorName(s, me))} · ${'★'.repeat(s.wins?.[me] || 0) || 'no wins yet'}`;
+  const st = near.root.querySelector('.tk-stat');
+  if (st.innerHTML !== stat) st.innerHTML = stat;
+  near.root.style.setProperty('--me', colorOf(s, me));
 }
 
 // ===================================================================================

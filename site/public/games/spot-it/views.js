@@ -42,6 +42,10 @@ function styles() {
     background: rgba(0,0,0,.2); color: inherit; font: 700 1rem var(--body); cursor: pointer; }
   .si-themes button:focus-visible, .si-themes button:hover { border-color: var(--gold); outline: none; }
   .si-themes .ic { font-size: 2.2rem; line-height: 1.1; }
+  .si-themes.small { grid-template-columns: 1fr 1fr; gap: .4rem; max-width: 100%; }
+  .si-themes.small button { flex-direction: row; justify-content: flex-start; gap: .45rem; padding: .5rem .6rem; font-size: .9rem; text-align: left; min-width: 0; }
+  .si-themes.small .ic { font-size: 1.4rem; }
+  .si-phone .si-over { width: 100%; }
   .si-count { font-family: var(--display); font-size: 5rem; color: var(--gold); text-align: center; line-height: 1; }
   .si-wait { text-align: center; }
   .si-flash { min-height: 1.4rem; text-align: center; font-weight: 700; }
@@ -88,7 +92,7 @@ function withTheme(id, redraw) {
   return null;
 }
 
-const themePicker = () => `<div class="si-themes">${THEMES.map((t) => `<button type="button" data-theme="${t.id}"><span class="ic">${t.icon}</span>${esc(t.name)}</button>`).join('')}</div>`;
+const themePicker = (cls = '') => `<div class="si-themes ${cls}">${THEMES.map((t) => `<button type="button" data-theme="${t.id}"><span class="ic">${t.icon}</span>${esc(t.name)}</button>`).join('')}</div>`;
 
 // ---- tiny sounds ----
 let ac = null;
@@ -157,7 +161,7 @@ export function renderPlayer(el, ctx) {
     const rank = s.places.indexOf(me) + 1;
     box.innerHTML = `<div class="si-over"><h2>${rank === 1 ? '🏆 You win!' : `You came #${rank}`}</h2>
       <div class="si-score">${s.places.map((id) => `<span class="${id === me ? 'me' : ''}">${esc(nameOf(players, id))} <b>${s.counts[id]}</b></span>`).join('')}</div>
-      ${vip ? `<h3 style="margin-top:1rem">Play again?</h3>${themePicker()}` : '<p class="muted">Waiting for the host…</p>'}</div>`;
+      ${vip ? `<h3 style="margin:.8rem 0 .2rem">Play again?</h3>${themePicker('small')}` : '<p class="muted">Waiting for the host…</p>'}</div>`;
     return;
   }
   // Counting down, or playing.

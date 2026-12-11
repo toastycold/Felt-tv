@@ -44,8 +44,8 @@ export default class TanksEngine extends BaseGameEngine {
     const s = this.state;
     clearTimeout(this.timer);
     Object.assign(s, { wins: {}, kills: {}, champ: '', matchOver: false, result: null, won: false, score: 0 });
-    // One person: straight into story mode.
-    if (this.players.length <= 1) { this.begin('campaign'); return; }
+    // One person (maybe with robot teammates on their phone): straight into story mode.
+    if (this.soloRun()) { this.begin('campaign'); return; }
     s.phase = 'choose';
   }
 
@@ -70,6 +70,8 @@ export default class TanksEngine extends BaseGameEngine {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => { if (s.phase === 'intro') { s.phase = 'play'; this.sync(); } }, INTRO_MS);
   }
+
+  soloRun() { return this.players.length <= 1 || this.players.every((p, i) => i === 0 || p.bot); }
 
   need() { return Math.floor(this.state.bestOf / 2) + 1; }
 
@@ -106,7 +108,7 @@ export default class TanksEngine extends BaseGameEngine {
   processAction(type, p, meta) {
     const s = this.state;
     // The arena reports results: the TV, or your own phone when it's just you (story mode on a phone).
-    const arena = meta.isBoard || (meta.playerId === 'me' && this.players.length === 1);
+    const arena = meta.isBoard || (meta.playerId === 'me' && this.soloRun());
     switch (type) {
       case 'game:mode': {
         if (s.phase !== 'choose' || !(meta.isBoard || meta.isVip)) return;
