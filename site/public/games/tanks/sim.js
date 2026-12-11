@@ -112,7 +112,7 @@ export class Battle {
 
   // ---------- main step ----------
   step(dt) {
-    if (this.over) { this.stepFx(dt); return; }
+    if (this.over) { this.t += Math.min(dt, 0.05); this.stepFx(dt); return; }   // keep the clock going so the result gets sent
     dt = Math.min(dt, 0.05);
     this.t += dt;
     for (const t of this.tanks) if (t.alive) {
