@@ -28,7 +28,7 @@ const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'gr
 // How strong robot players are in a battle.
 const BOT_LEVEL = {
   easy:   { turn: 1.8, noise: 0.2,  reload: 1.0, sweep: 0, think: 0.35, dodge: false },
-  medium: { turn: 2.6, noise: 0.1,  reload: 0.6, sweep: 1, think: 0.2,  dodge: 0.4 },
+  medium: { turn: 2.2, noise: 0.15, reload: 0.8, sweep: 1, think: 0.27, dodge: 0.3 },
   hard:   { turn: 3.6, noise: 0.03, reload: 0.35, sweep: 1, think: 0.12, dodge: 0.65 },
 };
 

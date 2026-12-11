@@ -32,9 +32,25 @@ function styles() {
   @keyframes si-shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
   @keyframes si-in { from { transform: scale(.4) rotate(-40deg); opacity: 0; } }
 
-  .si-phone { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding-bottom: .5rem; }
-  .si-phone .si-mid { width: min(62vw, 34dvh); }
-  .si-phone .si-mine { width: min(90vw, 46dvh); }
+  /* Phone: always one screen, the cards sized by the height they have. */
+  .si-phone { position: fixed; left: 0; right: 0; top: 2.9rem; bottom: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: .5rem;
+    padding: .2rem .7rem calc(.4rem + env(safe-area-inset-bottom)); overflow: hidden; background: var(--felt); }
+  .si-phone h2 { margin: .2rem 0; }
+  .si-phone.playing { display: grid; justify-items: center; align-content: center; gap: .3rem;
+    grid-template-columns: 1fr; grid-template-areas: "l1" "mid" "flash" "mine" "l2" "score"; }
+  .si-phone .si-mid { width: min(66vw, 28dvh); } .si-phone .si-mine { width: min(92vw, 44dvh); }
+  .si-phone .si-mid, .si-phone .si-mine { aspect-ratio: 1; }
+  .si-phone .si-mid { grid-area: mid; } .si-phone .si-mine { grid-area: mine; }
+  .si-phone .si-card { width: 100%; height: 100%; }
+  .si-phone .l1 { grid-area: l1; } .si-phone .l2 { grid-area: l2; } .si-phone #si-flash { grid-area: flash; min-height: 1.2rem; } .si-phone #si-score { grid-area: score; }
+  @media (orientation: landscape) {
+    .si-phone.playing { grid-template-columns: 1fr 1fr; column-gap: 1.2rem; grid-template-areas: "l1 l2" "mid mine" "flash score"; }
+    .si-phone .si-mid, .si-phone .si-mine { width: min(44vw, calc(100dvh - 8.5rem)); }
+    .si-phone .si-themes { grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+    .si-phone .si-themes button { padding: .4rem; font-size: .8rem; }
+    .si-phone .si-themes .ic { font-size: 1.5rem; }
+    .si-phone .si-over h2 { font-size: 1.3rem; }
+  }
   .si-label { font-weight: 800; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin: 0; }
   .si-score { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .8rem; font-size: .9rem; }
   .si-score b { color: var(--gold); }
@@ -45,6 +61,10 @@ function styles() {
     background: rgba(0,0,0,.2); color: inherit; font: 700 1rem var(--body); cursor: pointer; }
   .si-themes button:focus-visible, .si-themes button:hover { border-color: var(--gold); outline: none; }
   .si-themes .ic { font-size: 2.2rem; line-height: 1.1; }
+  .si-themes.row { grid-template-columns: repeat(5, 1fr); max-width: 60rem; }
+  .si-themes.row button { padding: .5rem; }
+  .si-over h1 { margin: 0 0 .2rem; }
+  .si-podium { margin: .4rem 0 !important; }
   .si-themes.small { grid-template-columns: 1fr 1fr; gap: .4rem; max-width: 100%; }
   .si-themes.small button { flex-direction: row; justify-content: flex-start; gap: .45rem; padding: .5rem .6rem; font-size: .9rem; text-align: left; min-width: 0; }
   .si-themes.small .ic { font-size: 1.4rem; }
@@ -53,7 +73,7 @@ function styles() {
   .si-wait { text-align: center; }
   .si-flash { min-height: 1.4rem; text-align: center; font-weight: 700; }
 
-  .si-tv { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1rem 1.5rem; align-items: center; height: calc(100vh - 6rem); overflow: hidden; }
+  .si-tv { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1rem 1.5rem; align-items: center; height: calc(100dvh - 7rem); overflow: hidden; }
   .si-tv .si-mid { width: min(40vw, calc(100vh - 10rem)); justify-self: center; }
   .si-col { min-width: 0; max-height: 100%; }
   .si-p { max-width: 100%; }
@@ -157,6 +177,7 @@ export function renderPlayer(el, ctx) {
   }
   Object.assign(ph, { s, me, send: sendAction });
   const box = el.querySelector('.si-phone');
+  box.classList.toggle('playing', s.phase === 'play' || s.phase === 'count');
   if (s.phase === 'choose' || s.phase === 'lobby') {
     const key = `choose|${vip}`;
     if (ph.key !== key) { ph.key = key; box.innerHTML = vip ? `<h2>Pick a deck</h2>${themePicker()}` : '<div class="si-wait"><h2>Get ready!</h2><p class="muted">The host is picking a deck…</p></div>'; }
@@ -182,11 +203,11 @@ export function renderPlayer(el, ctx) {
     ph.center = s.center;
     ph.key = key;
     box.innerHTML = `
-      <p class="si-label">Middle card</p>
+      <p class="si-label l1">Middle card</p>
       ${counting ? `<div class="si-mid"><div class="si-card"><div class="si-count" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center" id="si-cd">3</div></div></div>` : `<div class="si-mid">${cardHtml(s.center, s.round, list, newMid ? 'new' : '')}</div>`}
       <div class="si-flash" id="si-flash"></div>
       <div class="si-mine">${cardHtml(s.cards[me], s.round, list)}</div>
-      <p class="si-label">Your card · ${s.counts[me] || 0} won · ${s.left} left</p>
+      <p class="si-label l2">Your card · ${s.counts[me] || 0} won · ${s.left} left</p>
       <div class="si-score" id="si-score"></div>`;
     if (ph.frozenUntil > Date.now()) el.querySelector('.si-mine')?.classList.add('frozen');
     if (counting) tickCount(el, s);
@@ -246,9 +267,9 @@ export function renderBoard(el, ctx) {
     tv.key = key;
     const top = s.places.slice(0, 3);
     box.innerHTML = `<div class="si-over"><h1>🏆 ${esc(nameOf(players, s.places[0]))} wins!</h1>
-      <div class="si-podium">${top.map((id, i) => `<div>${spriteHtml(players.find((p) => p.id === id)?.person, i === 0 ? 'cheering' : 'idle', i === 0 ? 150 : 110)}<span>${esc(nameOf(players, id))}</span><span class="n">${s.counts[id]}</span></div>`).join('')}</div>
+      <div class="si-podium">${top.map((id, i) => `<div>${spriteHtml(players.find((p) => p.id === id)?.person, i === 0 ? 'cheering' : 'idle', i === 0 ? 110 : 80)}<span>${esc(nameOf(players, id))}</span><span class="n">${s.counts[id]}</span></div>`).join('')}</div>
       <div class="si-score">${s.places.slice(3).map((id) => `<span>${esc(nameOf(players, id))} <b>${s.counts[id]}</b></span>`).join('')}</div>
-      <h2>Play again?</h2>${themePicker()}</div>`;
+      <h2>Play again?</h2>${themePicker('row')}</div>`;
     box.querySelector('[data-theme]')?.focus();
     return;
   }

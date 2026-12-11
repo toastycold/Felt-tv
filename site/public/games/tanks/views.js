@@ -77,7 +77,7 @@ function styles() {
   .tk-solo .tk-sticks { position: absolute; inset: 0; display: flex; z-index: 2; min-height: 0; gap: 0; }
   .tk-solo .tk-pad { flex: 1; border: 0; border-radius: 0; background: none; }
   .tk-solo .tk-hint { bottom: 2.6rem; font-weight: 700; opacity: .4; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  .tk-solo .tk-mine { position: absolute; left: calc(.8rem + env(safe-area-inset-left)); bottom: calc(.8rem + env(safe-area-inset-bottom)); width: 58px; height: 58px; z-index: 4; font-size: 1.2rem; opacity: .9; }
+  .tk-solo .tk-mine { position: absolute; right: calc(.8rem + env(safe-area-inset-right)); bottom: calc(.8rem + env(safe-area-inset-bottom)); width: 66px; height: 66px; z-index: 4; font-size: 1.35rem; opacity: .9; }
   .tk-solo .tk-mine:active { transform: scale(.92); }
   .tk-solo .tk-over { z-index: 5; }   /* banners (Play again, picking a mode) sit above the thumb areas */
   .tk-solo .tk-mine small { font-size: .58rem; }
@@ -95,7 +95,7 @@ function styles() {
     .tk-turn { display: block; position: absolute; left: 0; right: 0; top: 3rem; z-index: 4; text-align: center; font-size: .9rem; opacity: .75; pointer-events: none; }
   }
   /* Controller for TV games: the whole phone is two thumb areas, the mine sits bottom-left. */
-  .tk-phone { position: fixed; left: 0; right: 0; bottom: 0; top: 2.9rem; z-index: 40; height: auto; display: block; padding: .4rem .6rem env(safe-area-inset-bottom); }
+  .tk-phone { position: fixed; left: 0; right: 0; bottom: 0; top: 2.9rem; z-index: 40; height: auto; display: block; padding: .4rem .6rem env(safe-area-inset-bottom); background: var(--felt); }
   .tk-phone .tk-me { position: relative; z-index: 3; pointer-events: none; }
   .tk-phone .tk-msg { position: relative; z-index: 6; margin-top: .5rem; }
   .tk-phone .tk-msg:empty { display: none; }
@@ -103,8 +103,8 @@ function styles() {
   .tk-phone .tk-pad { flex: 1; border: 0; border-radius: 0; background: none; }
   .tk-phone .tk-pad[data-side="move"] { border-right: 1px dashed rgba(255,255,255,.12); }
   .tk-phone .tk-hint { bottom: 1.2rem; font-weight: 700; opacity: .45; }
-  .tk-phone .tk-pad[data-side="move"] .tk-hint, .tk-solo .tk-pad[data-side="move"] .tk-hint { padding-left: 4.5rem; }
-  .tk-phone .tk-mine { position: absolute; left: calc(.8rem + env(safe-area-inset-left)); bottom: calc(.8rem + env(safe-area-inset-bottom)); width: 62px; height: 62px; z-index: 4; }
+  .tk-phone .tk-pad[data-side="aim"] .tk-hint, .tk-solo .tk-pad[data-side="aim"] .tk-hint { padding-right: 5rem; }
+  .tk-phone .tk-mine { position: absolute; right: calc(.8rem + env(safe-area-inset-right)); bottom: calc(.8rem + env(safe-area-inset-bottom)); width: 70px; height: 70px; z-index: 4; font-size: 1.45rem; }
   .tk-phone .tk-mine:active { transform: scale(.92); }
   @media (orientation: landscape) {
     .tk-phone .tk-sticks { min-height: 140px; }
@@ -224,7 +224,7 @@ export class Runner {
       const inp = this.inputs();
       for (const t of b.tanks) if (t.human) b.setInput(t.id, inp[t.id]);
       // Robots that joined as test players drive themselves.
-      for (const t of b.tanks) if (t.kind === 'player' && inp[t.id]?.bot && !t.bot) { t.human = false; t.bot = { ...KINDS.player, turn: 2.6, noise: 0.1, think: 0.2, sweep: 1, dodge: 0.4, mineEvery: 9 }; }
+      for (const t of b.tanks) if (t.kind === 'player' && inp[t.id]?.bot && !t.bot) { t.human = false; t.bot = { ...KINDS.player, turn: 2.2, noise: 0.15, reload: 0.8, think: 0.27, sweep: 1, dodge: 0.3, mineEvery: 9 }; }
       b.step(dt);
       if (b.over && b.t - b.overAt > 1.6 && this.sent !== this.round) {
         this.sent = this.round;
@@ -352,8 +352,10 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
     tv.runner.buttons = true;
     // Fill the screen under the game bar (TVs never scroll).
     const size = () => {
-      const top = root.getBoundingClientRect().top;
-      root.style.height = `${Math.max(240, innerHeight - top - 12)}px`;
+      const top = root.getBoundingClientRect().top + scrollY;
+      const page = root.closest('.page');
+      const pad = page ? parseFloat(getComputedStyle(page).paddingBottom) || 0 : 0;
+      root.style.height = `${Math.max(240, innerHeight - top - pad - 4)}px`;
     };
     size(); addEventListener('resize', size); setTimeout(size, 100);
     root.querySelector('.tk-hud').addEventListener('click', (e) => {
