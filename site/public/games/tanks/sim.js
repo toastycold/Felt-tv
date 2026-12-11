@@ -1,8 +1,8 @@
 // Tanks: the battle itself. Runs wherever the arena is drawn (the TV, or your phone in story mode),
 // so moving and shooting never wait on the internet. Phones only send their sticks.
-// World units are tiles: the arena is 22 x 16 tiles inside a wall.
+// World units are tiles: the arena is 30 x 16 tiles inside a wall.
 
-export const COLS = 22, ROWS = 16;
+export const COLS = 30, ROWS = 16;
 export const R = 0.4;                // tank radius
 const SHELL_R = 0.09;
 
@@ -19,17 +19,17 @@ export const KINDS = {
   yellow: { name: 'Yellow', color: '#e8c33a', speed: 2.1, shells: 1, shellSpeed: 4.4, bounces: 1, reload: 1.8, turn: 2.0, noise: 0.18, mines: 4, mineEvery: 4, think: 0.3 },
   pink:   { name: 'Pink',   color: '#f06aa0', speed: 1.1, shells: 3, shellSpeed: 4.6, bounces: 1, reload: 0.45, turn: 2.6, noise: 0.12, think: 0.2 },
   green:  { name: 'Green',  color: '#3aa655', speed: 0,   shells: 2, shellSpeed: 8.4, bounces: 2, reload: 1.6, turn: 3.0, noise: 0.02, rocket: true, sweep: 1, think: 0.15 },
-  violet: { name: 'Violet', color: '#8e5bd6', speed: 2.3, shells: 5, shellSpeed: 4.8, bounces: 1, reload: 0.5, turn: 3.0, noise: 0.08, mines: 2, mineEvery: 6, dodge: true, sweep: 1, think: 0.15 },
+  violet: { name: 'Violet', color: '#8e5bd6', speed: 2.0, shells: 5, shellSpeed: 4.8, bounces: 1, reload: 0.55, turn: 2.6, noise: 0.1, mines: 2, mineEvery: 6, dodge: 0.38, sweep: 1, think: 0.18 },
   white:  { name: 'White',  color: '#f4f4f0', speed: 1.6, shells: 5, shellSpeed: 4.8, bounces: 1, reload: 0.6, turn: 2.6, noise: 0.08, mines: 2, mineEvery: 7, invisible: true, sweep: 1, think: 0.18 },
-  black:  { name: 'Black',  color: '#55555f', speed: 3.0, shells: 3, shellSpeed: 8.8, bounces: 0, reload: 0.7, turn: 3.6, noise: 0.04, rocket: true, mines: 2, mineEvery: 8, dodge: true, think: 0.12 },
+  black:  { name: 'Black',  color: '#55555f', speed: 2.8, shells: 3, shellSpeed: 8.8, bounces: 0, reload: 0.7, turn: 3.4, noise: 0.05, rocket: true, mines: 2, mineEvery: 8, dodge: 0.5, think: 0.12 },
   boss:   { name: 'Iron Baron', color: '#f2c94c', speed: 1.1, shells: 6, shellSpeed: 5.0, bounces: 1, reload: 0.5, turn: 2.2, noise: 0.06, hp: 6, heavy: true, twin: true, mines: 3, mineEvery: 6, sweep: 1, think: 0.15, r: 0.55 },
 };
 const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'green', v: 'violet', w: 'white', k: 'black', X: 'boss' };
 // How strong robot players are in a battle.
 const BOT_LEVEL = {
   easy:   { turn: 1.8, noise: 0.2,  reload: 1.0, sweep: 0, think: 0.35, dodge: false },
-  medium: { turn: 2.6, noise: 0.1,  reload: 0.6, sweep: 1, think: 0.2,  dodge: true },
-  hard:   { turn: 3.6, noise: 0.03, reload: 0.35, sweep: 1, think: 0.12, dodge: true },
+  medium: { turn: 2.6, noise: 0.1,  reload: 0.6, sweep: 1, think: 0.2,  dodge: 0.4 },
+  hard:   { turn: 3.6, noise: 0.03, reload: 0.35, sweep: 1, think: 0.12, dodge: 0.65 },
 };
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -256,7 +256,8 @@ export class Battle {
           if (t.id === s.owner && !s.bounced && s.age < 0.25) continue;
           if (Math.hypot(t.x - s.x, t.y - s.y) < t.r + SHELL_R) {
             dead.add(s.id);
-            if (this.mode === 'campaign' && t.team === 'p' && s.team === 'p' && t.id !== s.owner && !this.opts.friendlyFire) { this.fx.push({ type: 'puff', x: s.x, y: s.y, t: 0 }); break; }
+            // Teammates can't shoot each other (people or enemy tanks). Your own shell can still get you.
+            if (t.team === s.team && t.id !== s.owner && !this.opts.friendlyFire) { this.fx.push({ type: 'puff', x: s.x, y: s.y, t: 0 }); break; }
             this.damage(t, s.owner);
             break;
           }
@@ -302,7 +303,6 @@ export class Battle {
       for (const t of this.tanks) {
         if (!t.alive) continue;
         if (t.id === m.owner && m.age < 3) continue;
-        if (t.team === m.team && t.id !== m.owner && this.mode === 'campaign') continue;
         if (Math.hypot(t.x - m.x, t.y - m.y) < 0.9) { this.blowMine(m); break; }
       }
     }
@@ -350,6 +350,18 @@ export class Battle {
     }
   }
 
+  /** Give up: people are out and robots are stuck in an endless duel. */
+  surrender() {
+    if (this.over) return;
+    this.finish(this.mode === 'campaign' ? { cleared: false, surrendered: true } : { winner: '', surrendered: true });
+  }
+
+  /** True when no person is still driving (only robots left fighting). */
+  peopleOut() {
+    const live = this.tanks.filter((t) => t.alive);
+    return !this.over && !live.some((t) => t.human) && live.some((t) => t.kind === 'player');
+  }
+
   finish(res) {
     if (this.over) return;
     this.overAt = this.t;
@@ -360,7 +372,7 @@ export class Battle {
 
   // ---------- robots ----------
   /** Trace a shell's path from (x, y) at angle a, with bounces. Returns the first tank it would hit. */
-  trace(x, y, a, bounces, speed, self, maxLen = 26) {
+  trace(x, y, a, bounces, speed, self, maxLen = 34) {
     let vx = Math.cos(a), vy = Math.sin(a), b = bounces, len = 0, bounced = false;
     const step = 0.14;
     const path = [];
@@ -441,15 +453,19 @@ export class Battle {
   wander(t, k, dt) {
     let vx = 0, vy = 0;
     // Dodge: a shell heading our way gets priority.
-    if (k.dodge || Math.random() < 0.02) {
+    if (k.dodge) {
+      t.noticed ||= {};
       for (const s of this.shells) {
         if (s.team === t.team && !s.bounced) continue;
+        // Each tank gets one chance to notice each shell; good dodgers notice more often.
+        if (t.noticed[s.id] === undefined) t.noticed[s.id] = Math.random() < (k.dodge === true ? 0.5 : k.dodge);
+        if (!t.noticed[s.id]) continue;
         const rx = t.x - s.x, ry = t.y - s.y, sp = Math.hypot(s.vx, s.vy);
         const along = (rx * s.vx + ry * s.vy) / sp;
         if (along < 0 || along > 3.2) continue;
         const px = rx - s.vx / sp * along, py = ry - s.vy / sp * along;
         const miss = Math.hypot(px, py);
-        if (miss < 0.9) { const d = miss > 0.01 ? miss : 1; vx += (miss > 0.01 ? px / d : -s.vy / sp) * 1.6; vy += (miss > 0.01 ? py / d : s.vx / sp) * 1.6; }
+        if (miss < 0.85) { const d = miss > 0.01 ? miss : 1; vx += (miss > 0.01 ? px / d : -s.vy / sp) * 1.2; vy += (miss > 0.01 ? py / d : s.vx / sp) * 1.2; }
       }
     }
     // Stay away from mines.

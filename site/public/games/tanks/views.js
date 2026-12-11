@@ -28,6 +28,9 @@ function styles() {
   .tk-canvas { display: block; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); touch-action: none; }
   .tk-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   .tk-over[hidden] { display: none; }
+  .tk-giveup { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); z-index: 6; background: rgba(247,240,220,.95); color: var(--ink); font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .tk-giveup[hidden] { display: none; }
+  .tk-solo .tk-giveup { bottom: auto; top: 3rem; }
   .tk-banner { pointer-events: auto; background: rgba(247,240,220,.95); color: var(--ink); border-radius: 18px; padding: 1.1rem 2rem 1.3rem;
     text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.4); max-width: 92%; animation: tk-pop .35s cubic-bezier(.2,1.4,.4,1); }
   .tk-banner h2 { font-size: clamp(1.4rem, 4.2vw, 3rem); margin: .1rem 0 .4rem; display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; }
@@ -91,7 +94,18 @@ function styles() {
   @media (orientation: portrait) {
     .tk-turn { display: block; position: absolute; left: 0; right: 0; top: 3rem; z-index: 4; text-align: center; font-size: .9rem; opacity: .75; pointer-events: none; }
   }
-  .tk-phone { height: calc(100dvh - 7rem); }
+  /* Controller for TV games: the whole phone is two thumb areas, the mine sits bottom-left. */
+  .tk-phone { position: fixed; left: 0; right: 0; bottom: 0; top: 2.9rem; z-index: 40; height: auto; display: block; padding: .4rem .6rem env(safe-area-inset-bottom); }
+  .tk-phone .tk-me { position: relative; z-index: 3; pointer-events: none; }
+  .tk-phone .tk-msg { position: relative; z-index: 6; margin-top: .5rem; }
+  .tk-phone .tk-msg:empty { display: none; }
+  .tk-phone .tk-sticks { position: absolute; inset: 0; display: flex; z-index: 2; gap: 0; min-height: 0; }
+  .tk-phone .tk-pad { flex: 1; border: 0; border-radius: 0; background: none; }
+  .tk-phone .tk-pad[data-side="move"] { border-right: 1px dashed rgba(255,255,255,.12); }
+  .tk-phone .tk-hint { bottom: 1.2rem; font-weight: 700; opacity: .45; }
+  .tk-phone .tk-pad[data-side="move"] .tk-hint, .tk-solo .tk-pad[data-side="move"] .tk-hint { padding-left: 4.5rem; }
+  .tk-phone .tk-mine { position: absolute; left: calc(.8rem + env(safe-area-inset-left)); bottom: calc(.8rem + env(safe-area-inset-bottom)); width: 62px; height: 62px; z-index: 4; }
+  .tk-phone .tk-mine:active { transform: scale(.92); }
   @media (orientation: landscape) {
     .tk-phone .tk-sticks { min-height: 140px; }
   }
@@ -119,10 +133,13 @@ export class Runner {
     this.inputs = inputs;
     this.me = me;
     this.sound = sound;
-    root.innerHTML = `<div class="tk-stage"><canvas class="tk-canvas"></canvas><div class="tk-over" hidden></div></div>`;
+    root.innerHTML = `<div class="tk-stage"><canvas class="tk-canvas"></canvas><div class="tk-over" hidden></div><button class="btn tk-giveup" hidden></button></div>`;
     this.stage = root.querySelector('.tk-stage');
     this.canvas = root.querySelector('canvas');
     this.over = root.querySelector('.tk-over');
+    // Only robots left fighting (a robot teammate stuck dueling an enemy, say): let people skip it.
+    this.giveup = root.querySelector('.tk-giveup');
+    this.giveup.addEventListener('click', () => { unlock(); this.battle?.surrender?.(); this.giveup.hidden = true; });
     this.arena = new Arena(this.canvas);
     this.arena.allowRotate = rotate;
     this.battle = null;
@@ -197,6 +214,7 @@ export class Runner {
       const m = this.source(dt);
       if (m && m !== this.battle) { this.battle = m; this.arena.reset(m); this.fit(); }
       if (this.battle && !this.hidden?.()) this.arena.draw(this.battle, { now, me: this.me });
+      if (this.battle?.surrender) this.checkGiveup(this.battle, now);   // the host's own phone can skip too
       this.countdown();
       return;
     }
@@ -206,7 +224,7 @@ export class Runner {
       const inp = this.inputs();
       for (const t of b.tanks) if (t.human) b.setInput(t.id, inp[t.id]);
       // Robots that joined as test players drive themselves.
-      for (const t of b.tanks) if (t.kind === 'player' && inp[t.id]?.bot && !t.bot) { t.human = false; t.bot = { ...KINDS.player, turn: 2.6, noise: 0.1, think: 0.2, sweep: 1, dodge: true, mineEvery: 9 }; }
+      for (const t of b.tanks) if (t.kind === 'player' && inp[t.id]?.bot && !t.bot) { t.human = false; t.bot = { ...KINDS.player, turn: 2.6, noise: 0.1, think: 0.2, sweep: 1, dodge: 0.4, mineEvery: 9 }; }
       b.step(dt);
       if (b.over && b.t - b.overAt > 1.6 && this.sent !== this.round) {
         this.sent = this.round;
@@ -214,6 +232,7 @@ export class Runner {
         if (this.sound) sfx(b.mode === 'campaign' ? (b.over.cleared ? 'win' : 'lose') : 'win');
       }
     } else b.stepFx(dt);
+    this.checkGiveup(b, now);
     if (this.broadcast) {
       for (const d of b.decals) if (d.type !== 'tread' && !d.sent) { d.sent = true; this.broadcast.note(['d', d.type, d.x, d.y, d.size ? { size: d.size } : d.color ? { color: d.color } : null]); }
       this.broadcast.frame(b, this.round, this.s?.phase, now);
@@ -221,6 +240,20 @@ export class Runner {
     if (this.hidden?.()) return;   // the host's own controller draws this battle (and its marks) instead
     this.arena.draw(b, { now, me: this.me });
     this.countdown();
+  }
+
+  checkGiveup(b, now) {
+    if (this.gaveT && now - this.gaveT < 300) return;
+    this.gaveT = now;
+    const me = this.me && b.tanks.find((t) => t.id === this.me);
+    const alive = b.tanks.filter((t) => t.alive);
+    const show = this.s?.phase === 'play' && !b.over && (me
+      ? !me.alive && (b.mode === 'battle' ? alive.length > 1 : alive.some((t) => t.team === me.team))
+      : b.peopleOut());
+    if (show === !this.giveup.hidden) return;
+    this.giveup.hidden = !show;
+    this.giveup.textContent = b.mode === 'campaign' ? '🏳 Give up this mission' : '⏭ Skip the rest of this round';
+    if (show && !this.me) this.giveup.focus({ preventScroll: true });
   }
 
   countdown() {
