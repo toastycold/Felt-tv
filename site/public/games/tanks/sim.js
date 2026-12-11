@@ -21,8 +21,8 @@ export const KINDS = {
   green:  { name: 'Green',  color: '#3aa655', speed: 0,   shells: 2, shellSpeed: 8.4, bounces: 2, reload: 1.6, turn: 3.0, noise: 0.02, rocket: true, sweep: 1, think: 0.15 },
   violet: { name: 'Violet', color: '#8e5bd6', speed: 2.3, shells: 5, shellSpeed: 4.8, bounces: 1, reload: 0.5, turn: 3.0, noise: 0.08, mines: 2, mineEvery: 6, dodge: true, sweep: 1, think: 0.15 },
   white:  { name: 'White',  color: '#f4f4f0', speed: 1.6, shells: 5, shellSpeed: 4.8, bounces: 1, reload: 0.6, turn: 2.6, noise: 0.08, mines: 2, mineEvery: 7, invisible: true, sweep: 1, think: 0.18 },
-  black:  { name: 'Black',  color: '#2d2d33', speed: 3.0, shells: 3, shellSpeed: 8.8, bounces: 0, reload: 0.7, turn: 3.6, noise: 0.04, rocket: true, mines: 2, mineEvery: 8, dodge: true, think: 0.12 },
-  boss:   { name: 'Iron Baron', color: '#c9a227', speed: 1.1, shells: 6, shellSpeed: 5.0, bounces: 1, reload: 0.5, turn: 2.2, noise: 0.06, hp: 6, heavy: true, twin: true, mines: 3, mineEvery: 6, sweep: 1, think: 0.15, r: 0.55 },
+  black:  { name: 'Black',  color: '#55555f', speed: 3.0, shells: 3, shellSpeed: 8.8, bounces: 0, reload: 0.7, turn: 3.6, noise: 0.04, rocket: true, mines: 2, mineEvery: 8, dodge: true, think: 0.12 },
+  boss:   { name: 'Iron Baron', color: '#f2c94c', speed: 1.1, shells: 6, shellSpeed: 5.0, bounces: 1, reload: 0.5, turn: 2.2, noise: 0.06, hp: 6, heavy: true, twin: true, mines: 3, mineEvery: 6, sweep: 1, think: 0.15, r: 0.55 },
 };
 const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'green', v: 'violet', w: 'white', k: 'black', X: 'boss' };
 // How strong robot players are in a battle.
