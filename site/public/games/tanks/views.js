@@ -74,8 +74,9 @@ function styles() {
   .tk-solo .tk-sticks { position: absolute; inset: 0; display: flex; z-index: 2; min-height: 0; gap: 0; }
   .tk-solo .tk-pad { flex: 1; border: 0; border-radius: 0; background: none; }
   .tk-solo .tk-hint { bottom: 2.6rem; font-weight: 700; opacity: .4; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  .tk-solo .tk-mine { position: absolute; left: 50%; bottom: .6rem; transform: translateX(-50%); width: 54px; height: 54px; z-index: 4; font-size: 1.15rem; opacity: .88; }
-  .tk-solo .tk-mine:active { transform: translateX(-50%) scale(.92); }
+  .tk-solo .tk-mine { position: absolute; left: calc(.8rem + env(safe-area-inset-left)); bottom: calc(.8rem + env(safe-area-inset-bottom)); width: 58px; height: 58px; z-index: 4; font-size: 1.2rem; opacity: .9; }
+  .tk-solo .tk-mine:active { transform: scale(.92); }
+  .tk-solo .tk-over { z-index: 5; }   /* banners (Play again, picking a mode) sit above the thumb areas */
   .tk-solo .tk-mine small { font-size: .58rem; }
   .tk-solo-bar { position: absolute; top: calc(.35rem + env(safe-area-inset-top)); left: .5rem; right: .5rem; z-index: 4; display: flex; align-items: center; gap: .5rem;
     font-weight: 700; font-size: .85rem; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
