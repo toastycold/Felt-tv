@@ -3,7 +3,7 @@
 import { COLS, ROWS, KINDS } from './sim.js';
 
 const ART = ['hull', 'turret', 'boss-hull', 'boss-turret', 'turret-rocket', 'turret-mine',
-  'hull-scout', 'hull-heavy', 'turret-twin', 'turret-sniper', 'turret-ricochet', 'turret-scout', 'turret-heavy', 'turret-sapper', 'floor', 'block-wood', 'block-cork',
+  'hull-scout', 'hull-heavy', 'turret-twin', 'turret-sniper', 'turret-ricochet', 'turret-scout', 'floor', 'block-wood', 'block-cork',
   'shell', 'rocket', 'mine', 'mine-lit', 'x', 'boom-0', 'boom-1', 'boom-2', 'boom-3', 'boom-4', 'boom-5'];
 const EDGE = 0.45;   // how much of the outer wall shows, in tiles
 const img = {};
@@ -50,7 +50,7 @@ function tinted(name, color) {
 // parts, falling back to the classic ones until that art exists.
 const STYLE_ART = {
   rocket: ['hull', 'turret-rocket'], scout: ['hull-scout', 'turret-scout'], ricochet: ['hull', 'turret-ricochet'],
-  heavy: ['hull-heavy', 'turret-heavy'], sapper: ['hull', 'turret-sapper', 'turret-mine'], twin: ['hull', 'turret-twin', 'boss-turret'],
+  heavy: ['hull-heavy', 'turret-heavy', 'turret'], sapper: ['hull', 'turret-sapper', 'turret-mine'], twin: ['hull', 'turret-twin', 'boss-turret'],
   sniper: ['hull', 'turret-sniper'],
 };
 export function artFor(t, k) {

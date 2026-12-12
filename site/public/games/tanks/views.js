@@ -6,6 +6,12 @@ import { sfx, unlock, isMuted, setMuted } from './sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
 import { Broadcaster, Mirror } from './mirror.js';
 
+// Picture of each tank style for the pick screen: [hull, turret, turret width %, turret left %].
+const PIC = {"classic": ["hull", "turret", 90.2, 22.5], "rocket": ["hull", "turret-rocket", 74.6, 33.2], "scout": ["hull-scout", "turret-scout", 54.4, 33.4], "ricochet": ["hull", "turret-ricochet", 78.0, 28.0], "heavy": ["hull-heavy", "turret", 90.2, 22.5], "sapper": ["hull", "turret-mine", 49.5, 32.2], "twin": ["hull", "turret-twin", 72.6, 25.3], "sniper": ["hull", "turret-sniper", 116.2, 27.2]};
+const artUrl = (n) => new URL(`./art/${n}.png`, import.meta.url).href;
+export const tankPic = (k) => { const p = PIC[k] || PIC.classic; return `<span class="tk-pic"><img src="${artUrl(p[0])}" alt=""><img src="${artUrl(p[1])}" alt="" style="width:${p[2]}%;left:${p[3]}%"></span>`; };
+
+
 const MISSIONS = CAMPAIGN.length;
 const SOLO_PAGE = /solo\.html$/.test(location.pathname);
 loadArt();
@@ -44,7 +50,9 @@ function styles() {
   .tk-count { font-family: var(--display); font-size: clamp(2rem, 6vw, 4rem); color: #d35400; line-height: 1; margin-top: .3rem; min-height: 1em; }
   .tk-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: .6rem 0 .8rem; }
   .tk-style { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: .15rem; text-align: center; padding: .55rem .4rem; border-radius: 14px; background: var(--card, #f7f0dc); color: #2a2216; border: 3px solid transparent; }
-  .tk-style .ic { font-size: 1.8rem; line-height: 1; }
+  .tk-pic { position: relative; display: block; width: 4.6rem; aspect-ratio: 2.1; }
+  .tk-pic img { position: absolute; top: 50%; transform: translateY(-50%); left: 0; width: 100%; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+  .tk-style.taken .tk-pic img, button.tk-style.mine .tk-pic img { filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)) ; }
   .tk-style b { font: 800 1.05rem var(--display); }
   .tk-style small { font: 600 .72rem var(--body); opacity: .8; line-height: 1.25; }
   .tk-style .by { font: 700 .8rem var(--body); margin-top: .15rem; display: flex; align-items: center; gap: .25rem; }
@@ -327,7 +335,7 @@ export class Runner {
       const waiting = players.filter((p) => !s.loadouts?.[p.id]).length;
       html = `<div class="tk-banner tk-pickboard"><h2>Pick your tanks</h2><p class="muted">Everyone picks on their phone. No two the same.</p>
         <div class="tk-styles">${LOADOUT_ORDER.map((k) => { const id = who(k), L = LOADOUTS[k];
-          return `<div class="tk-style ${id ? 'taken' : ''}" style="${id ? `--pc:${colorOf(s, id)}` : ''}"><span class="ic">${L.icon}</span><b>${L.name}</b><small>${L.blurb}</small>
+          return `<div class="tk-style ${id ? 'taken' : ''}" style="${id ? `--pc:${colorOf(s, id)}` : ''}">${tankPic(k)}<b>${L.name}</b><small>${L.blurb}</small>
             <span class="by">${id ? `${dot(colorOf(s, id))} ${esc(nameOf(players, id))}` : '&nbsp;'}</span></div>`; }).join('')}</div>
         ${this.buttons ? `<button class="btn btn-primary btn-big" data-rollout>${waiting ? `Roll out (${waiting} still picking)` : 'Roll out!'}</button>` : ''}</div>`;
     } else if (s.phase === 'choose') {
@@ -505,7 +513,7 @@ export function renderPlayer(el, ctx) {
     const mine = s.loadouts?.[me];
     const takenBy = (k) => Object.keys(s.loadouts || {}).find((id) => s.loadouts[id] === k);
     msg = `<div class="tk-pickphone"><p><b>Pick your tank</b></p><div class="tk-styles sm">${LOADOUT_ORDER.map((k) => { const L = LOADOUTS[k], by = takenBy(k);
-      return `<button class="tk-style ${by === me ? 'mine' : by ? 'taken' : ''}" data-load="${k}" ${by && by !== me ? 'disabled' : ''} style="${by ? `--pc:${colorOf(s, by)}` : ''}"><span class="ic">${L.icon}</span><b>${L.name}</b><small>${L.blurb}</small></button>`; }).join('')}</div>
+      return `<button class="tk-style ${by === me ? 'mine' : by ? 'taken' : ''}" data-load="${k}" ${by && by !== me ? 'disabled' : ''} style="${by ? `--pc:${colorOf(s, by)}` : ''}">${tankPic(k)}<b>${L.name}</b><small>${L.blurb}</small></button>`; }).join('')}</div>
       ${vip ? `<button class="btn btn-primary" data-rollout>${mine ? 'Roll out!' : 'Roll out'}</button>` : `<p class="muted small">${mine ? `You're the ${LOADOUTS[mine].name}. Waiting for the host…` : 'Tap one. Taken ones are grayed out.'}</p>`}</div>`;
   } else if (s.phase === 'over') msg = vip ? '<button class="btn btn-primary" data-again>Play again</button>' : '<p class="muted">Game over! Look at the TV.</p>';
   else if (s.phase === 'intro') msg = '<p class="muted">Get ready! Look at the TV.</p>';
