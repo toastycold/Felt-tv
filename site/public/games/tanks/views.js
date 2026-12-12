@@ -1,5 +1,5 @@
 // Tanks: the TV arena, the phone controller, and story mode on one phone.
-import { Battle, KINDS, PLAYER_COLORS, PLAYER_COLOR_NAMES, enemyCounts } from './sim.js';
+import { Battle, KINDS, PLAYER_COLORS, PLAYER_COLOR_NAMES, enemyCounts, LOADOUTS, LOADOUT_ORDER } from './sim.js';
 import { Arena, loadArt } from './draw.js';
 import { CAMPAIGN, BATTLE } from './maps.js';
 import { sfx, unlock, isMuted, setMuted } from './sound.js';
@@ -42,6 +42,23 @@ function styles() {
   .tk-lives b { color: #c0392b; letter-spacing: .1em; }
   .tk-bonus { color: #c0392b; font-weight: 800; }
   .tk-count { font-family: var(--display); font-size: clamp(2rem, 6vw, 4rem); color: #d35400; line-height: 1; margin-top: .3rem; min-height: 1em; }
+  .tk-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: .6rem 0 .8rem; }
+  .tk-style { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: .15rem; text-align: center; padding: .55rem .4rem; border-radius: 14px; background: var(--card, #f7f0dc); color: #2a2216; border: 3px solid transparent; }
+  .tk-style .ic { font-size: 1.8rem; line-height: 1; }
+  .tk-style b { font: 800 1.05rem var(--display); }
+  .tk-style small { font: 600 .72rem var(--body); opacity: .8; line-height: 1.25; }
+  .tk-style .by { font: 700 .8rem var(--body); margin-top: .15rem; display: flex; align-items: center; gap: .25rem; }
+  .tk-style.taken { border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc); }
+  button.tk-style { cursor: pointer; }
+  button.tk-style.taken { opacity: .38; filter: grayscale(.7); }
+  button.tk-style.mine { border-color: var(--pc, var(--gold)); box-shadow: 0 0 12px var(--pc, var(--gold)); }
+  .tk-styles.sm { gap: .35rem; }
+  .tk-styles.sm .tk-style { padding: .35rem .2rem; }
+  .tk-styles.sm .tk-style .ic { font-size: 1.3rem; }
+  .tk-styles.sm .tk-style b { font-size: .85rem; }
+  .tk-styles.sm .tk-style small { font-size: .58rem; }
+  .tk-pickphone { width: 100%; text-align: center; }
+  .tk-pickphone p { margin: .1rem 0; }
   .tk-choose { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin: .6rem 0; }
   .tk-banner .btn-ghost { color: var(--ink); border-color: rgba(0,0,0,.25); }
   .tk-banner .muted { color: var(--ink-soft); max-width: 40em; margin: .3rem auto 0; font-size: .95rem; }
@@ -179,7 +196,7 @@ export class Runner {
     for (const id of ids) if (live[id]?.bot) botIds[id] = live[id].bot;
     this.battle = new Battle({
       rows, mode: s.mode,
-      players: ids.map((id) => ({ id, name: nameOf(players, id), color: colorOf(s, id) })),
+      players: ids.map((id) => ({ id, name: nameOf(players, id), color: colorOf(s, id), loadout: s.mode === 'campaign' ? s.loadouts?.[id] : '' })),
       botIds,
       on: (type, d) => this.event(type, d),
     });
@@ -266,7 +283,7 @@ export class Runner {
 
   /** Banners on top of the arena: mission intro, round results, game over, picking a mode. */
   overlay(s, players) {
-    const key = `${s.phase}|${s.round}|${s.mode}|${JSON.stringify(s.result)}|${players.length}|${JSON.stringify(s.wins)}`;
+    const key = `${s.phase}|${s.round}|${s.mode}|${JSON.stringify(s.result)}|${players.length}|${JSON.stringify(s.wins)}|${s.phase === 'pick' ? JSON.stringify(s.loadouts) : ''}`;
     if (key === this.overKey) return;
     this.overKey = key;
     let html = '';
@@ -304,6 +321,15 @@ export class Runner {
           <div class="tk-enemies">${Object.keys(s.colors || {}).filter((id) => players.some((p) => p.id === id)).map((id) => `<span>${dot(colorOf(s, id))} ${esc(nameOf(players, id))} ${'★'.repeat(s.wins?.[id] || 0)} · ${s.kills?.[id] || 0} hits</span>`).join('')}</div>
           ${this.buttons ? '<button class="btn btn-primary btn-big" data-again>Play again</button>' : ''}</div>`;
       }
+    } else if (s.phase === 'pick') {
+      // Team story mode: everyone picks a tank style on their phone (like picking a racer).
+      const who = (k) => Object.keys(s.loadouts || {}).find((id) => s.loadouts[id] === k && players.some((p) => p.id === id));
+      const waiting = players.filter((p) => !s.loadouts?.[p.id]).length;
+      html = `<div class="tk-banner tk-pickboard"><h2>Pick your tanks</h2><p class="muted">Everyone picks on their phone. No two the same.</p>
+        <div class="tk-styles">${LOADOUT_ORDER.map((k) => { const id = who(k), L = LOADOUTS[k];
+          return `<div class="tk-style ${id ? 'taken' : ''}" style="${id ? `--pc:${colorOf(s, id)}` : ''}"><span class="ic">${L.icon}</span><b>${L.name}</b><small>${L.blurb}</small>
+            <span class="by">${id ? `${dot(colorOf(s, id))} ${esc(nameOf(players, id))}` : '&nbsp;'}</span></div>`; }).join('')}</div>
+        ${this.buttons ? `<button class="btn btn-primary btn-big" data-rollout>${waiting ? `Roll out (${waiting} still picking)` : 'Roll out!'}</button>` : ''}</div>`;
     } else if (s.phase === 'choose') {
       html = `<div class="tk-banner"><h2>What kind of game?</h2>
         ${this.buttons ? `<div class="tk-choose">
@@ -318,6 +344,7 @@ export class Runner {
     this.over.innerHTML = html;
     this.over.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { unlock(); this.send('game:mode', { mode: b.dataset.mode, n: Number(b.dataset.n) || 3 }); }));
     this.over.querySelector('[data-again]')?.addEventListener('click', () => { unlock(); this.send('game:again'); });
+    this.over.querySelector('[data-rollout]')?.addEventListener('click', () => { unlock(); this.send('game:rollout'); });
     this.over.querySelector('.btn-primary')?.focus?.({ preventScroll: true });
   }
 }
@@ -474,16 +501,24 @@ export function renderPlayer(el, ctx) {
     msg = vip ? `<div class="tk-pick"><button class="btn btn-primary" data-mode="battle" data-n="3">⚔ Battle each other</button>
       <button class="btn btn-ghost" data-mode="battle" data-n="5">Best of 5</button><button class="btn btn-ghost" data-mode="campaign">🛡 Team up vs enemy tanks</button></div>`
       : '<p class="muted">The host is picking a game…</p>';
+  } else if (s.phase === 'pick') {
+    const mine = s.loadouts?.[me];
+    const takenBy = (k) => Object.keys(s.loadouts || {}).find((id) => s.loadouts[id] === k);
+    msg = `<div class="tk-pickphone"><p><b>Pick your tank</b></p><div class="tk-styles sm">${LOADOUT_ORDER.map((k) => { const L = LOADOUTS[k], by = takenBy(k);
+      return `<button class="tk-style ${by === me ? 'mine' : by ? 'taken' : ''}" data-load="${k}" ${by && by !== me ? 'disabled' : ''} style="${by ? `--pc:${colorOf(s, by)}` : ''}"><span class="ic">${L.icon}</span><b>${L.name}</b><small>${L.blurb}</small></button>`; }).join('')}</div>
+      ${vip ? `<button class="btn btn-primary" data-rollout>${mine ? 'Roll out!' : 'Roll out'}</button>` : `<p class="muted small">${mine ? `You're the ${LOADOUTS[mine].name}. Waiting for the host…` : 'Tap one. Taken ones are grayed out.'}</p>`}</div>`;
   } else if (s.phase === 'over') msg = vip ? '<button class="btn btn-primary" data-again>Play again</button>' : '<p class="muted">Game over! Look at the TV.</p>';
   else if (s.phase === 'intro') msg = '<p class="muted">Get ready! Look at the TV.</p>';
   else if (s.phase === 'result') msg = '<p class="muted">Round over…</p>';
-  const mkey = `${s.phase}|${vip}|${s.round}`;
+  const mkey = `${s.phase}|${vip}|${s.round}|${s.phase === 'pick' ? JSON.stringify(s.loadouts || {}) : ''}`;
   if (phone.mkey !== mkey) {
     phone.mkey = mkey;
     const m = phone.root.querySelector('.tk-msg');
     m.innerHTML = msg;
     m.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => sendAction('game:mode', { mode: b.dataset.mode, n: Number(b.dataset.n) || 3 })));
     m.querySelector('[data-again]')?.addEventListener('click', () => sendAction('game:again'));
+    m.querySelectorAll('[data-load]').forEach((b) => (b.onclick = () => sendAction('game:loadout', { kind: b.dataset.load })));
+    m.querySelector('[data-rollout]')?.addEventListener('click', () => sendAction('game:rollout'));
   }
 }
 

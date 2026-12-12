@@ -24,6 +24,21 @@ export const KINDS = {
   black:  { name: 'Black',  color: '#55555f', speed: 2.8, shells: 3, shellSpeed: 8.8, bounces: 0, reload: 0.7, turn: 3.4, noise: 0.05, rocket: true, mines: 2, mineEvery: 8, dodge: 0.5, think: 0.12 },
   boss:   { name: 'Iron Baron', color: '#f2c94c', speed: 1.1, shells: 6, shellSpeed: 5.0, bounces: 1, reload: 0.5, turn: 2.2, noise: 0.06, hp: 6, heavy: true, twin: true, mines: 3, mineEvery: 6, sweep: 1, think: 0.15, r: 0.55 },
 };
+// Tank styles people pick in team story mode (no two players the same). Each is the player tank
+// with a few things changed. A shell slot comes back when that shell is done, as always.
+export const LOADOUTS = {
+  classic:  { name: 'Classic',  icon: '🛡', blurb: 'Normal speed · 5 shells · 1 bounce' },
+  rocket:   { name: 'Rocket',   icon: '🚀', blurb: '1 fast rocket at a time · bounces twice', shells: 1, shellSpeed: 8.6, bounces: 2, rocket: true, speed: 2.4 },
+  scout:    { name: 'Scout',    icon: '💨', blurb: 'Much faster · 3 shells', speed: 3.7, shells: 3 },
+  ricochet: { name: 'Ricochet', icon: '🔁', blurb: '3 shells · bounce 3 times', shells: 3, bounces: 3, shellSpeed: 4.6, speed: 2.4 },
+  heavy:    { name: 'Heavy',    icon: '🪨', blurb: 'Slower · 4 shells · takes 2 hits', speed: 1.9, shells: 4, hp: 2 },
+  sapper:   { name: 'Sapper',   icon: '💣', blurb: '3 shells · 4 mines down at once', shells: 3, mineCap: 4 },
+  twin:     { name: 'Twin',     icon: '⏸', blurb: 'Fires 2 shells side by side · 3 pairs', shells: 6, twin: true, speed: 2.4 },
+  sniper:   { name: 'Sniper',   icon: '🎯', blurb: '2 very fast shells · 1 bounce', shells: 2, shellSpeed: 9.2, speed: 2.4 },
+};
+export const LOADOUT_ORDER = ['classic', 'rocket', 'scout', 'ricochet', 'heavy', 'sapper', 'twin', 'sniper'];
+const specOf = (key) => ({ ...KINDS.player, ...(LOADOUTS[key] || {}) });
+
 const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'green', v: 'violet', w: 'white', k: 'black', X: 'boss' };
 // How strong robot players are in a battle.
 const BOT_LEVEL = {
@@ -67,11 +82,14 @@ export class Battle {
       let s = spawns[String(i + 1)];
       if (!s) s = this.freeNear(spawns['1'] || { x: 2.5, y: 7.5 }, i);
       const bot = opts.botIds?.[p.id];
-      const kind = KINDS.player;
-      this.tanks.push(this.makeTank({
-        id: p.id, name: p.name, team: this.mode === 'campaign' ? 'p' : p.id, human: !bot, bot: bot ? { ...KINDS.player, ...BOT_LEVEL[bot] || BOT_LEVEL.medium, speed: kind.speed, mines: 2, mineEvery: 9 } : null,
+      const spec = specOf(p.loadout);   // Classic unless they picked another tank style
+      const t = this.makeTank({
+        id: p.id, name: p.name, team: this.mode === 'campaign' ? 'p' : p.id, human: !bot, spec, loadout: p.loadout || 'classic',
+        bot: bot ? { ...spec, ...BOT_LEVEL[bot] || BOT_LEVEL.medium, speed: spec.speed, mines: 2, mineEvery: 9 } : null,
         kind: 'player', color: p.color, x: s.x, y: s.y, ang: this.mode === 'campaign' ? 0 : Math.atan2(ROWS / 2 - s.y, COLS / 2 - s.x),
-      }));
+      });
+      t.hp = spec.hp || 1;
+      this.tanks.push(t);
     });
     for (const e of enemies) {
       this.tanks.push(this.makeTank({ id: `e${this.uid++}`, name: KINDS[e.kind].name, team: 'e', kind: e.kind, color: KINDS[e.kind].color, x: e.x, y: e.y, ang: Math.PI, bot: KINDS[e.kind] }));
@@ -132,13 +150,14 @@ export class Battle {
     let mx = +inp.mx || 0, my = +inp.my || 0;
     const m = Math.hypot(mx, my);
     if (m > 1) { mx /= m; my /= m; }
-    if (m > 0.15) this.move(t, mx * KINDS.player.speed, my * KINDS.player.speed, dt);
+    const sp = (t.spec || KINDS.player).speed;
+    if (m > 0.15) this.move(t, mx * sp, my * sp, dt);
     if (Math.hypot(+inp.ax || 0, +inp.ay || 0) > 0.2) t.aim = Math.atan2(inp.ay, inp.ax);
     // The turret swings fast but not instantly, so it reads as a turret.
     t.tur += Math.max(-12 * dt, Math.min(12 * dt, angDiff(t.tur, t.aim)));
     const fire = inp.fire | 0, mine = inp.mine | 0;
     if (t.fireSeen === undefined) { t.fireSeen = fire; t.mineSeen = mine; }
-    if (fire > t.fireSeen) { t.fireSeen = fire; t.tur = t.aim; this.fire(t, KINDS.player); }
+    if (fire > t.fireSeen) { t.fireSeen = fire; t.tur = t.aim; this.fire(t, t.spec || KINDS.player); }
     if (mine > t.mineSeen) { t.mineSeen = mine; this.layMine(t); }
   }
 
@@ -221,7 +240,7 @@ export class Battle {
 
   layMine(t) {
     if (t.minesLeft <= 0 || this.t - t.lastMine < 0.6) return;
-    if (this.mines.filter((m) => m.owner === t.id).length >= 2) return;
+    if (this.mines.filter((m) => m.owner === t.id).length >= ((t.human && t.spec?.mineCap) || 2)) return;
     t.minesLeft -= t.human ? 0 : 1;   // people get two mines down at a time, forever
     t.lastMine = this.t;
     this.mines.push({ id: this.uid++, x: t.x, y: t.y, owner: t.id, team: t.team, age: 0, fuse: 9 });

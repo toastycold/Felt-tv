@@ -2,6 +2,7 @@
 // this engine keeps score: missions, lives, battle wins, and whose turn it is to pick.
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { CAMPAIGN, BATTLE } from './maps.js';
+import { LOADOUTS, LOADOUT_ORDER } from './sim.js';
 
 export const MISSIONS = CAMPAIGN.length;
 const BONUS_AFTER = [5, 10, 15];   // an extra tank after clearing these missions
@@ -11,11 +12,11 @@ const INTRO_MS = 3200, RESULT_MS = 3200;
 export default class TanksEngine extends BaseGameEngine {
   onInit() {
     this.state = {
-      phase: 'lobby',    // lobby | choose | intro | play | result | over
+      phase: 'lobby',    // lobby | choose | pick (team story: everyone picks a tank style) | intro | play | result | over
       mode: 'battle', round: 0, map: 0, startAt: 0,
       mission: 1, lives: START_LIVES, kills: {}, score: 0, won: false,
       bestOf: 3, wins: {}, champ: '', matchOver: false,
-      colors: {}, result: null, boards: {},
+      colors: {}, result: null, boards: {}, loadouts: {},
     };
   }
 
@@ -43,7 +44,7 @@ export default class TanksEngine extends BaseGameEngine {
   newMatch() {
     const s = this.state;
     clearTimeout(this.timer);
-    Object.assign(s, { wins: {}, kills: {}, champ: '', matchOver: false, result: null, won: false, score: 0 });
+    Object.assign(s, { wins: {}, kills: {}, champ: '', matchOver: false, result: null, won: false, score: 0, loadouts: {} });
     // One person (maybe with robot teammates on their phone): straight into story mode.
     // (Solo vs robots on a phone picks battle or story mode like a TV game would.)
     const vsRobots = typeof location !== 'undefined' && /[?&]mode=solo\b/.test(location.search);
@@ -57,7 +58,22 @@ export default class TanksEngine extends BaseGameEngine {
     if (mode === 'campaign') Object.assign(s, { mission: 1, lives: START_LIVES, kills: {}, score: 0, won: false });
     else Object.assign(s, { bestOf: n || 3, wins: {}, kills: {} });
     s.mapOrder = shuffle(BATTLE.map((_, i) => i));
+    s.loadouts = {};
+    // Team story mode with two or more people: everyone picks their own tank style first.
+    if (mode === 'campaign' && !this.soloRun()) { s.phase = 'pick'; return; }
     this.next();
+  }
+
+  /** Anyone who didn't pick (robots too) gets one of the styles nobody took. */
+  fillLoadouts() {
+    const s = this.state;
+    if (s.mode !== 'campaign') return;
+    const taken = new Set(Object.values(s.loadouts));
+    for (const p of this.players) {
+      if (s.loadouts[p.id]) continue;
+      const k = LOADOUT_ORDER.find((x) => !taken.has(x)) || 'classic';
+      s.loadouts[p.id] = k; taken.add(k);
+    }
   }
 
   /** The next battle: a mission, or another round on a fresh battle map. */
@@ -66,6 +82,7 @@ export default class TanksEngine extends BaseGameEngine {
     s.round += 1;
     s.map = s.mode === 'campaign' ? s.mission - 1 : s.mapOrder[(s.round - 1) % s.mapOrder.length];
     s.fighters = this.players.map((p) => p.id);   // who's in this battle (late joiners wait for the next)
+    this.fillLoadouts();
     s.phase = 'intro';
     s.startAt = Date.now() + INTRO_MS;
     s.result = null;
@@ -119,6 +136,16 @@ export default class TanksEngine extends BaseGameEngine {
         else return;
         break;
       }
+      case 'game:loadout': {   // pick a tank style (nobody else may have it)
+        if (s.phase !== 'pick' || !LOADOUTS[p.kind] || !this.players.some((x) => x.id === meta.playerId)) return;
+        if (Object.entries(s.loadouts).some(([id, k]) => k === p.kind && id !== meta.playerId)) return;
+        s.loadouts[meta.playerId] = p.kind;
+        break;
+      }
+      case 'game:rollout':   // everyone's picked (or the host is done waiting): first mission
+        if (s.phase !== 'pick' || !(meta.isBoard || meta.isVip)) return;
+        this.next();
+        break;
       case 'game:result':
         if (!arena || s.phase !== 'play' || p.round !== s.round) return;
         this.result(p);
