@@ -105,7 +105,7 @@ function showSetup() {
       ${ARCADE && !TEAM ? '' : maxBots > minBots ? `<div class="field"><label>${TEAM ? 'Robot teammates' : 'Robots'}</label><div class="seg" id="solo-bots">${Array.from({ length: maxBots - minBots + 1 }, (_, k) => `<button type="button" data-n="${k + minBots}">${k + minBots}</button>`).join('')}</div></div>` : ''}
       ${TEAM ? `<div class="field" id="team-level"><label>Teammates' skill</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>` : ''}
       ${ARCADE ? '<div class="field"><label>High scores</label><div id="arcade-top"><p class="muted center">Loading…</p></div></div>' : `<div class="field"><label>Difficulty</label><div class="seg" id="level">${LEVELS.map(([v, t, sub]) => `<button type="button" data-v="${v}">${t}<small>${sub}</small></button>`).join('')}</div></div>`}
-      <button class="btn btn-primary btn-big" id="go" style="width:100%">Start</button>
+      <button class="btn btn-primary btn-big solo-go" id="go" style="width:100%">Start</button>
       ${hasHowTo(cfg) ? '<button class="btn btn-ghost" data-howto style="width:100%;margin-top:.6rem">How to play</button>' : ''}
     </div>`;
   const nameEl = $('#solo-name');
@@ -115,7 +115,7 @@ function showSetup() {
     // Everyone fits on one row at the same height, however many robots there are, so nothing jumps.
     const w = Math.max(240, $('#cast').clientWidth || 340);
     const cell = ARCADE && !(TEAM && bots) ? 160 : Math.floor((w - 64) / (bots + 1));
-    const sz = ARCADE && !(TEAM && bots) ? 150 : Math.min(84, Math.round(cell * 1.4));   // arcade: just you, so you can be big   // the pictures have empty space around them, so they can overlap a bit
+    const sz = ARCADE && !(TEAM && bots) ? 120 : Math.min(84, Math.round(cell * 1.4));   // arcade: just you, so you can be big   // the pictures have empty space around them, so they can overlap a bit
     $('#cast').style.setProperty('--cell', `${Math.min(cell, 90)}px`);
     $('#cast').classList.toggle('solo-cast-big', ARCADE && !(TEAM && bots));
     $('#cast').innerHTML = `<figure>${spriteHtml(person, 'waving', sz) || `<div style="font-size:${sz * 0.6}px">🙂</div>`}<figcaption>${escapeHtml(personName(person) || nameEl.value.trim() || 'You')}</figcaption></figure>
@@ -132,7 +132,7 @@ function showSetup() {
   $('#level')?.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) { level = v; draw(); } });
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
   draw();
-  if (ARCADE) topScores(cfg.id).then((rows) => { $('#arcade-top') && ($('#arcade-top').innerHTML = boardHtml(rows)); })
+  if (ARCADE) topScores(cfg.id, 5).then((rows) => { $('#arcade-top') && ($('#arcade-top').innerHTML = boardHtml(rows)); })
     .catch(() => { $('#arcade-top') && ($('#arcade-top').innerHTML = '<p class="muted center">High scores need the internet.</p>'); });
   $('#go').onclick = () => {
     const real = nameEl.value.trim().replace(/\s+/g, ' ');
