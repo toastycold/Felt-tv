@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#1f4d3a"/>
+<g transform="translate(70 20) rotate(-6 130 130)"><rect x="-8" y="-8" width="276" height="276" rx="14" fill="#6b4a2b"/>
+<rect x="0" y="0" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="24" y="31" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">7♦</text>
+<rect x="52" y="0" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="76" y="31" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">K♠</text>
+<rect x="104" y="0" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="128" y="31" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">3♥</text>
+<circle cx="128" cy="24" r="19" fill="#2f7bd6"/><circle cx="128" cy="27" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="156" y="0" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="180" y="31" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">A♣</text>
+<rect x="208" y="0" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="232" y="31" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">9♦</text>
+<rect x="0" y="52" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="24" y="83" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">Q♥</text>
+<circle cx="24" cy="76" r="19" fill="#2f9e5b"/><circle cx="24" cy="79" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="52" y="52" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="76" y="83" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">5♠</text>
+<circle cx="76" cy="76" r="19" fill="#2f9e5b"/><circle cx="76" cy="79" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="104" y="52" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="128" y="83" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">2♣</text>
+<circle cx="128" cy="76" r="19" fill="#2f9e5b"/><circle cx="128" cy="79" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="156" y="52" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="180" y="83" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">10♥</text>
+<circle cx="180" cy="76" r="19" fill="#2f9e5b"/><circle cx="180" cy="79" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="208" y="52" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="232" y="83" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">8♠</text>
+<circle cx="232" cy="76" r="19" fill="#2f9e5b"/><circle cx="232" cy="79" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="0" y="104" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="24" y="135" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">4♦</text>
+<rect x="52" y="104" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="76" y="135" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">6♣</text>
+<rect x="104" y="104" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="128" y="135" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">8♣</text>
+<rect x="156" y="104" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="180" y="135" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">A♥</text>
+<circle cx="180" cy="128" r="19" fill="#2f7bd6"/><circle cx="180" cy="131" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="208" y="104" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="232" y="135" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">K♦</text>
+<rect x="0" y="156" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="24" y="187" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">3♣</text>
+<rect x="52" y="156" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="76" y="187" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">9♠</text>
+<circle cx="76" cy="180" r="19" fill="#2f7bd6"/><circle cx="76" cy="183" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="104" y="156" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="128" y="187" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">2♥</text>
+<rect x="156" y="156" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="180" y="187" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">7♣</text>
+<rect x="208" y="156" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="232" y="187" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">Q♦</text>
+<rect x="0" y="208" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="24" y="239" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">5♥</text>
+<rect x="52" y="208" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="76" y="239" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">8♦</text>
+<rect x="104" y="208" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="128" y="239" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">6♠</text>
+<rect x="156" y="208" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="180" y="239" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#22201b">10♣</text>
+<rect x="208" y="208" width="48" height="48" rx="5" fill="#f7f0dc"/>
+<text x="232" y="239" font-family="Arial Black,Arial" font-weight="900" font-size="17" text-anchor="middle" fill="#c2382f">4♥</text>
+<circle cx="232" cy="232" r="19" fill="#2f7bd6"/><circle cx="232" cy="235" r="19" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+<rect x="-3" y="49" width="266" height="54" rx="10" fill="none" stroke="#f2c230" stroke-width="5"/></g>
+<g transform="translate(300 175) rotate(12)"><rect width="70" height="98" rx="8" fill="#f7f0dc" stroke="#d9cfb2" stroke-width="2"/><text x="35" y="46" font-family="Arial Black,Arial" font-weight="900" font-size="30" text-anchor="middle" fill="#c2382f">J</text><text x="35" y="80" font-size="30" text-anchor="middle" fill="#c2382f">♦</text></g>
+</svg>

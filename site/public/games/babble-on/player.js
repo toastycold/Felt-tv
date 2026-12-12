@@ -4,7 +4,8 @@ import { babbleStyles } from './styles.js';
 import { TEAM_NAME } from './engine.js';
 import { cardHtml, scoresHtml, flashHtml } from './board.js';
 
-export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction }) {
+export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction, peek }) {
+  const where = peek ? 'your phone' : 'the TV';
   babbleStyles();
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
   const isVip = players[0]?.id === me;
@@ -22,7 +23,7 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
   } else if (s.phase === 'ready') {
     html = `<span class="bo-pill ${s.turn}">${s.coop ? 'Everyone' : `${team} team`}</span>
       <div class="bo-h" style="font-size:1.9rem">${onClock ? "You're up!" : `${team} is up`}</div>
-      <p class="bo-sub">${onClock ? 'Watch the TV and read the words out loud until you hear the real phrase.'
+      <p class="bo-sub">${onClock ? `The words will show up on ${where}. Read them out loud, faster and faster, until you hear the real phrase.`
         : "You're the judge. You'll see the answers here. Tap when they say it."}</p>
       ${isVip ? '<button class="btn btn-primary btn-big bo-big-btn" id="bo-go">Start the clock</button>' : ''}`;
   } else if (s.phase === 'play') {
@@ -40,7 +41,7 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
         ${flashHtml(s, players)}
         <button class="btn btn-ghost" id="bo-pass">They passed</button>`;
     } else {
-      html = `<p class="bo-sub">${team} is playing. Watch the TV!</p>${cardHtml(s)}`;
+      html = `<p class="bo-sub">${team} is playing.</p>${cardHtml(s)}`;
     }
   } else if (s.phase === 'turnover' || s.phase === 'over') {
     const end = s.phase === 'over';
