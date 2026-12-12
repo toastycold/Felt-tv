@@ -37,6 +37,8 @@ export function shStyles() {
     .sh-role.liberal { background-image: linear-gradient(to bottom, transparent 35%, rgba(20,50,80,.95) 70%), url(${art('role-liberal')}); background-color: #2c5f8a; }
     .sh-role.fascist { background-image: linear-gradient(to bottom, transparent 35%, rgba(90,20,15,.95) 70%), url(${art('role-fascist')}); background-color: #8f2f26; }
     .sh-role.hitler { background-image: linear-gradient(to bottom, transparent 35%, rgba(60,10,8,.97) 70%), url(${art('role-hitler')}); background-color: #8f2f26; }
+    .sh-picks { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+    .sh-picks .choice-btn { margin: 0; }
     .sh-role h2 { font-size: 2.2rem; margin: .2rem 0; }
     .sh-cover { background: var(--felt-deep); border: 2px dashed var(--felt-line); border-radius: 16px; padding: 1rem; text-align: center; }
     .sh-cards { display: flex; gap: .6rem; justify-content: center; margin: 1rem 0; }

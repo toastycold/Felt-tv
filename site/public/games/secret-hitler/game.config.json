@@ -17,5 +17,6 @@
   "averageDurationMinutes": 40,
   "difficultyToLearn": "Medium",
   "cover": "cover.webp",
-  "suggestions": []
+  "suggestions": [],
+  "steadyZoom": true
 }

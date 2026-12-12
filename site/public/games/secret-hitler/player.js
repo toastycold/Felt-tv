@@ -39,7 +39,7 @@ export function renderPlayer(el, ctx) {
         const alive = s.seats.filter((id) => !s.dead.includes(id));
         const eligible = alive.filter((id) => id !== s.president && id !== s.lastChancellor && !(alive.length > 5 && id === s.lastPresident));
         action = `<div class="display-l">You're President. Pick a Chancellor.</div>
-          ${eligible.map((id) => `<button class="choice-btn" data-pick="${id}">${n(id)}</button>`).join('')}`;
+          <div class="sh-picks">${eligible.map((id) => `<button class="choice-btn" data-pick="${id}">${n(id)}</button>`).join('')}</div>`;
       } else action = `<p class="center">${n(s.president)} is picking a Chancellor.</p>`;
       break;
     case 'vote': {
@@ -82,7 +82,7 @@ export function renderPlayer(el, ctx) {
         const targets = s.seats.filter((id) => id !== me && !s.dead.includes(id) && !(s.power === 'investigate' && s.investigated.includes(id)));
         const verb = { investigate: 'Investigate', 'special-election': 'Make President', execute: 'Execute' }[s.power];
         action = `<div class="display-l">${POWER_TEXT[s.power].replace('President', 'You')}</div>
-          ${targets.map((id) => `<button class="choice-btn" data-power="${id}">${verb}: ${n(id)}</button>`).join('')}`;
+          <div class="sh-picks">${targets.map((id) => `<button class="choice-btn" data-power="${id}">${verb}: ${n(id)}</button>`).join('')}</div>`;
       }
       break;
     case 'over':

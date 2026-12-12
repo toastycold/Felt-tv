@@ -24,15 +24,16 @@
       "fields": [
         {
           "key": "stay",
-          "label": "If nobody pulls the lever, it hits\u2026",
+          "label": "If nobody pulls the lever, it hits…",
           "placeholder": "Five people who chew loudly"
         },
         {
           "key": "pull",
-          "label": "If you pull the lever, it hits\u2026",
+          "label": "If you pull the lever, it hits…",
           "placeholder": "One person who hums constantly"
         }
       ]
     }
-  ]
+  ],
+  "steadyZoom": true
 }

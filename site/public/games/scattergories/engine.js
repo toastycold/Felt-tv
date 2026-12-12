@@ -154,4 +154,13 @@ export default class ScattergoriesEngine extends BaseGameEngine {
     }
     this.sync();
   }
+
+  /** The host screen reloaded while people were answering: restart the clock. */
+  onResume() {
+    const s = this.state;
+    if (s.phase !== 'answer' || !s.deadline) return;
+    clearTimeout(this.timer);
+    const left = Math.max(0, s.deadline - Date.now());
+    this.timer = setTimeout(() => { if (this.state.phase === 'answer') { this.startReview(); this.sync(); } }, left);
+  }
 }

@@ -194,5 +194,15 @@ export default class BabbleEngine extends BaseGameEngine {
     this.sync();
   }
 
+  /** The host screen reloaded: restart the turn clock (or end the turn if time already ran out). */
+  onResume() {
+    const s = this.state;
+    if (s.phase !== 'play') return;
+    clearTimeout(this.timer);
+    const left = s.deadline - Date.now();
+    if (left <= 0) { this.endTurn(); this.sync(); return; }
+    this.timer = setTimeout(() => { this.endTurn(); this.sync(); }, left + 300);
+  }
+
   destroy() { clearTimeout(this.timer); }
 }

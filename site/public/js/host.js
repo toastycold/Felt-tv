@@ -163,6 +163,8 @@ function runRoom({ code, game, user, resume }) {
     engine.private = resume.private || {};
     engine.state = resume.state;
     engine.hasStarted = status === 'playing';
+    // Games with timers set them up again after the host screen reloads.
+    if (engine.hasStarted) setTimeout(() => safely(() => engine.onResume?.()), 0);
   } else {
     engine.onInit();
     engine.sync();
@@ -364,9 +366,13 @@ function runRoom({ code, game, user, resume }) {
         : '<li class="waiting">Nobody yet. Scan the code to join.</li>';
       $('#clear-bots').hidden = !botHolder.children.length;
       $('#add-bot').disabled = players.length >= max;
-      const enough = players.length >= min;
+      // Some games can't split evenly into teams at certain sizes (config players.not).
+      const odd = (game.config.players.not || []).includes(players.length);
+      const enough = players.length >= min && !odd;
       $('#start').disabled = !enough;
-      $('#start-hint').textContent = enough ? '' : `${game.config.name} needs at least ${min} player${min > 1 ? 's' : ''}.`;
+      $('#start-hint').textContent = enough ? '' : odd
+        ? (game.config.players.notHint || `${game.config.name} can't be played with ${players.length} players.`)
+        : `${game.config.name} needs at least ${min} player${min > 1 ? 's' : ''}.`;
       if (motion) {
         if (!codeShown) { codeShown = true; motion.roomCode($('.code-tiles')); }
         motion.scan($('#player-list'));
@@ -379,7 +385,9 @@ function runRoom({ code, game, user, resume }) {
       const cast = game.config.cast === false ? '' : castHtml(players, engine.state);
       if ($('#cast').dataset.html !== cast) { $('#cast').innerHTML = cast; $('#cast').dataset.html = cast; motion?.scan($('#cast')); }
       // A new phase or round is a new screen: the picture may grow back to fit it.
-      const phaseKey = `${engine.state?.phase}|${engine.state?.round ?? ''}`;
+      // Games whose screens change size a lot between phases keep one zoom for the whole game
+      // (it only ever shrinks), so the TV doesn't keep zooming in and out (config steadyZoom).
+      const phaseKey = game.config.steadyZoom ? String(engine.state?.phase === 'over') : `${engine.state?.phase}|${engine.state?.round ?? ''}`;
       if (phaseKey !== lastPhaseKey) { lastPhaseKey = phaseKey; fitMayGrow = true; }
       fitToScreen();
     }

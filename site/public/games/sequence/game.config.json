@@ -3,9 +3,23 @@
   "name": "Sequence",
   "version": "1.0.0",
   "subtitle": "Play a card, place a chip, and get five in a row.",
-  "description": "Every card in your hand matches two spaces on a board of playing cards. Play one and put your team's chip on its space. Two-eyed Jacks go anywhere and one-eyed Jacks knock a chip off. Get five in a row to make a sequence: 2 sequences wins with two teams, 1 with three teams. 2–12 players; play alone against robots too.",
-  "tags": ["Strategy", "Cards", "Teams"],
-  "players": { "min": 2, "max": 12, "recommended": 4 },
+  "description": "Every card in your hand matches two spaces on a board of playing cards. Play one and put your team's chip on its space. Two-eyed Jacks go anywhere and one-eyed Jacks knock a chip off. Get five in a row to make a sequence: 2 sequences wins with two teams, 1 with three teams. 2, 3, 4, 6, 8, 9, 10 or 12 players; play alone against robots too.",
+  "tags": [
+    "Strategy",
+    "Cards",
+    "Teams"
+  ],
+  "players": {
+    "min": 2,
+    "max": 12,
+    "recommended": 4,
+    "not": [
+      5,
+      7,
+      11
+    ],
+    "notHint": "Sequence teams have to be even: play with 2, 3, 4, 6, 8, 9, 10 or 12."
+  },
   "averageDurationMinutes": 25,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
@@ -22,8 +36,15 @@
       "If both spaces for a card are already taken, it's dead: trade it in for a new card before you play (once per turn). You draw a new card after every turn."
     ],
     "phone": "Tap a card in your hand and its spaces glow on the board. Tap a glowing space to place your chip. Dead cards look faded; tap one to trade it.",
-    "tips": ["Block the other team when they have four in a row.", "Save your wild Jacks for when they win or save the game."]
+    "tips": [
+      "Block the other team when they have four in a row.",
+      "Save your wild Jacks for when they win or save the game."
+    ]
   },
-  "solo": { "max": 3, "table": "none", "soloText": "You against one or two robots, on this phone." },
+  "solo": {
+    "max": 3,
+    "table": "none",
+    "soloText": "You against one or two robots, on this phone."
+  },
   "party": true
 }

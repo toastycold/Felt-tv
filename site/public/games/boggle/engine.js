@@ -129,4 +129,13 @@ export default class BoggleEngine extends BaseGameEngine {
   }
 
   destroy() { clearTimeout(this.timer); }
+
+  /** The host screen reloaded mid-round: restart the clock. */
+  onResume() {
+    const s = this.state;
+    if (s.phase !== 'play' || !s.deadline) return;
+    clearTimeout(this.timer);
+    const left = Math.max(0, s.deadline - Date.now());
+    this.timer = setTimeout(() => { if (this.state.phase === 'play') { this.endRound(); this.sync(); } }, left + 500);
+  }
 }

@@ -204,4 +204,14 @@ export default class TelestrationsEngine extends BaseGameEngine {
     }
     this.sync();
   }
+
+  /** The host screen reloaded mid-step: restart the clock for this step. */
+  onResume() {
+    const s = this.state;
+    if (s.phase !== 'play' || !s.deadline) return;
+    clearTimeout(this.timer);
+    const step = s.step;
+    const left = Math.max(0, s.deadline - Date.now());
+    this.timer = setTimeout(() => { if (this.state.phase === 'play' && this.state.step === step) { this.advance(); this.sync(); } }, left + GRACE_MS);
+  }
 }
