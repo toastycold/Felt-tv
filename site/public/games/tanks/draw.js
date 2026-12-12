@@ -3,7 +3,7 @@
 import { COLS, ROWS, KINDS } from './sim.js';
 
 const ART = ['hull', 'turret', 'boss-hull', 'boss-turret', 'turret-rocket', 'turret-mine', 'floor', 'block-wood', 'block-cork',
-  'shell', 'rocket', 'mine', 'mine-lit', 'scorch', 'tread', 'x', 'boom-0', 'boom-1', 'boom-2', 'boom-3', 'boom-4', 'boom-5'];
+  'shell', 'rocket', 'mine', 'mine-lit', 'x', 'boom-0', 'boom-1', 'boom-2', 'boom-3', 'boom-4', 'boom-5'];
 const EDGE = 0.45;   // how much of the outer wall shows, in tiles
 const img = {};
 let meta = {};
@@ -323,7 +323,7 @@ export class Arena {
         const life = f.t / 0.9, size = f.size * T;
         const frame = Math.min(5, Math.floor(life * 6));
         const art = img[`boom-${frame}`];
-        if (art) { const s = size * (0.7 + life * 0.6); g.drawImage(art, x - s / 2, y - s / 2, s, s); }
+        if (art) { const s = size * (1.1 + life * 0.7); g.drawImage(art, x - s / 2, y - s / 2, s, s); }
         else {
           const r = size * (0.25 + life * 0.45);
           if (life < 0.45) {
