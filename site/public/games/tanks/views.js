@@ -7,7 +7,7 @@ import { escapeHtml as esc } from '../../js/catalog.js';
 import { Broadcaster, Mirror } from './mirror.js';
 
 // Picture of each tank style for the pick screen: [hull, turret, turret width %, turret left %].
-const PIC = {"classic": ["hull", "turret", 90.2, 22.5], "rocket": ["hull", "turret-rocket", 74.6, 33.2], "scout": ["hull-scout", "turret-scout", 54.4, 33.4], "ricochet": ["hull", "turret-ricochet", 78.0, 28.0], "heavy": ["hull-heavy", "turret", 90.2, 22.5], "sapper": ["hull", "turret-mine", 49.5, 32.2], "twin": ["hull", "turret-twin", 72.6, 25.3], "sniper": ["hull", "turret-sniper", 116.2, 27.2]};
+const PIC = {"classic": ["hull", "turret", 90.2, 22.5], "rocket": ["hull", "turret-rocket", 74.6, 33.2], "scout": ["hull-scout", "turret-scout", 54.4, 33.4], "ricochet": ["hull", "turret-ricochet", 78.0, 28.0], "heavy": ["hull-heavy", "turret-heavy", 85.3, 23.1], "sapper": ["hull", "turret-sapper", 76.2, 17.9], "twin": ["hull", "turret-twin", 72.6, 25.3], "sniper": ["hull", "turret-sniper", 116.2, 27.2]};
 const artUrl = (n) => new URL(`./art/${n}.png`, import.meta.url).href;
 export const tankPic = (k) => { const p = PIC[k] || PIC.classic; return `<span class="tk-pic"><img src="${artUrl(p[0])}" alt=""><img src="${artUrl(p[1])}" alt="" style="width:${p[2]}%;left:${p[3]}%"></span>`; };
 
