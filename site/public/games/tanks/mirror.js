@@ -19,7 +19,7 @@ export class Broadcaster {
     this.write({
       r: round, ph: phase, t: r2(b.t), mode: b.mode,
       g: b.grid.join(''),
-      tk: b.tanks.map((t) => [t.id, t.kind, t.color, t.name || '', r2(t.x), r2(t.y), r2(t.hull), r2(t.tur), t.alive ? 1 : 0, r2(Math.max(-1, t.seen)), t.hp, r2(Math.min(9, b.t - t.hitT))]),
+      tk: b.tanks.map((t) => [t.id, t.kind, t.color, t.name || '', r2(t.x), r2(t.y), r2(t.hull), r2(t.tur), t.alive ? 1 : 0, r2(Math.max(-1, t.seen)), t.hp, r2(Math.min(9, b.t - t.hitT)), t.loadout || '']),
       sh: b.shells.map((s) => [r2(s.x), r2(s.y), r2(s.vx), r2(s.vy), s.rocket ? 1 : 0]),
       mi: b.mines.map((m) => [r2(m.x), r2(m.y), r2(m.age), m.fuse]),
       ev: this.log.slice(-30),
@@ -48,10 +48,10 @@ export class Mirror {
     this.recv = performance.now();
     // Tanks: keep the same objects so they glide toward where they are now.
     const next = [];
-    for (const [id, kind, color, name, x, y, hull, tur, alive, seen, hp, hitAgo] of snap.tk || []) {
+    for (const [id, kind, color, name, x, y, hull, tur, alive, seen, hp, hitAgo, loadout] of snap.tk || []) {
       let t = this.tmap[id];
       if (!t) { t = this.tmap[id] = { id, kind, color, name, x, y, hull, tur, r: KINDS[kind]?.r || R, tread: 0 }; }
-      Object.assign(t, { tx: x, ty: y, thull: hull, ttur: tur, alive: !!alive, seen, hp, hitT: b.t - hitAgo });
+      Object.assign(t, { tx: x, ty: y, thull: hull, ttur: tur, alive: !!alive, seen, hp, hitT: b.t - hitAgo, loadout: loadout || '' });
       next.push(t);
     }
     b.tanks = next;

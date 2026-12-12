@@ -98,6 +98,93 @@ Saying | Watt Sun Hew | What's new
 Saying | Thumb Sup | Thumbs up
 Saying | Hoe Lee Cow | Holy cow
 Place | Dizz Knee Land | Disneyland
+Food | Sir Ree Ull | Cereal
+Food | Pop Pie Corn | Popcorn
+Food | Chick Hen Nug Gets | Chicken nuggets
+Food | Peet Saw Pie | Pizza pie
+Food | Hot Fudge Sun Day | Hot fudge sundae
+Food | Ban Nan Ah Bread | Banana bread
+Food | Mill Kand Cook Keys | Milk and cookies
+Food | Wham Burr Grr | Hamburger
+Food | Pan Cakes Ear Up | Pancake syrup
+Food | Tay Ter Tots | Tater tots
+Food | Shrimp Sky Bob | Shrimp kabob
+Food | Pump Kin Pie | Pumpkin pie
+Food | Gar Lick Bread | Garlic bread
+Food | Sink Ah Men Roll | Cinnamon roll
+Food | Chock Lit Milk | Chocolate milk
+Saying | Hole Dee Phone | Hold the phone
+Saying | Know Pain No Gain | No pain, no gain
+Saying | Bee Tarr Ound The Bush | Beat around the bush
+Saying | Cost Tan Arm Mend Ale Egg | Cost an arm and a leg
+Saying | Kill Two Burr Swiss Wan Stone | Kill two birds with one stone
+Saying | Hit Thin Ale On The Head | Hit the nail on the head
+Saying | Leth Thick Hat Out Off The Bag | Let the cat out of the bag
+Saying | Bawl Isn't Your Court | Ball's in your court
+Saying | Weigh Tuh Mint | Wait a minute
+Saying | Ink Ace You Miss Dit | In case you missed it
+Saying | Oh Ver Thim Moon | Over the moon
+Saying | Hed Oh Ver Heals | Head over heels
+Greeting | Hap Peep Earth Day | Happy birthday
+Greeting | Goo Dafter Noon | Good afternoon
+Greeting | Mare Ree Kris Muss | Merry Christmas
+Greeting | Hap Pee New Ear | Happy New Year
+Greeting | Well Come Hum | Welcome home
+Greeting | Gude Nigh Tan Sweet Dreams | Good night and sweet dreams
+Place | Grate Wall Ov China | Great Wall of China
+Place | Eye Full Tower | Eiffel Tower
+Place | Nigh Agra Falls | Niagara Falls
+Place | Yell Oh Stone | Yellowstone
+Place | Laws Ann Jealous | Los Angeles
+Place | Sand Fran Sis Co | San Francisco
+Place | Sought Lake Sit Tee | Salt Lake City
+Place | Wash Ink Ton Dee See | Washington, D.C.
+Place | Grow Sir Ree Store | Grocery store
+Place | Tray Nest Ache Shun | Train station
+Place | Hoss Pit All | Hospital
+Place | Hi Skull | High school
+Place | Pet Tin Zoo | Petting zoo
+Thing | Sell Foe Ann | Cell phone
+Thing | Lap Top Comb Pew Tur | Laptop computer
+Thing | Tea Vee Rim Ote | TV remote
+Thing | Ump Brella | Umbrella
+Thing | Rub Burr Duck Key | Rubber duckie
+Thing | Tram Pole Lean | Trampoline
+Thing | Fry Ink Pan | Frying pan
+Thing | Ail Arm Clock | Alarm clock
+Thing | Bee Chum Brella | Beach umbrella
+Thing | Swing Sat | Swing set
+Thing | Pick Nick Bass Kit | Picnic basket
+Thing | Sun Glass Is | Sunglasses
+Animal | Ally Gay Tor | Alligator
+Animal | Oh Strich | Ostrich
+Animal | Rain Deer | Reindeer
+Animal | Oct Oh Puss | Octopus
+Animal | Chimp Ann Zee | Chimpanzee
+Animal | Pork You Pine | Porcupine
+Animal | Flam Ming Go | Flamingo
+Animal | Sea Hearse | Seahorse
+Animal | Cat Tur Pill Lure | Caterpillar
+Animal | Arm Ah Dill Oh | Armadillo
+Animal | Rat Tull Snake | Rattlesnake
+Person | Moe Zart | Mozart
+Person | Al Burr Tie Ann Stine | Albert Einstein
+Person | Sand Duh Claws | Santa Claus
+Person | Toot Faire Ree | Tooth fairy
+Person | East Her Bun Knee | Easter Bunny
+Person | Christ Oh Fur Co Lum Bus | Christopher Columbus
+Holiday | Moth Earth's Day | Mother's Day
+Holiday | Saint Pad Tricks Day | Saint Patrick's Day
+Holiday | Knew Yea Rive | New Year's Eve
+Holiday | Lay Burr Day | Labor Day
+Activity | Jump Brope | Jump rope
+Activity | Ten Pin Bowl Ink | Tenpin bowling
+Activity | Ska Teh Board Ding | Skateboarding
+Activity | Ruff Hen Tum Bull | Rough and tumble
+Activity | Fort Bill Ding | Fort building
+Activity | Pill Oh Fight | Pillow fight
+Activity | Sand Cass Ull | Sand castle
+Activity | Snow Bawl Fight | Snowball fight
 `;
 
 export const PHRASES = raw.trim().split('\n').map((line) => {

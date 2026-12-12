@@ -2,7 +2,8 @@
 // simple painted shapes when it isn't, so the game always works.
 import { COLS, ROWS, KINDS } from './sim.js';
 
-const ART = ['hull', 'turret', 'boss-hull', 'boss-turret', 'turret-rocket', 'turret-mine', 'floor', 'block-wood', 'block-cork',
+const ART = ['hull', 'turret', 'boss-hull', 'boss-turret', 'turret-rocket', 'turret-mine',
+  'hull-scout', 'hull-heavy', 'turret-twin', 'turret-sniper', 'turret-ricochet', 'turret-scout', 'turret-heavy', 'turret-sapper', 'floor', 'block-wood', 'block-cork',
   'shell', 'rocket', 'mine', 'mine-lit', 'x', 'boom-0', 'boom-1', 'boom-2', 'boom-3', 'boom-4', 'boom-5'];
 const EDGE = 0.45;   // how much of the outer wall shows, in tiles
 const img = {};
@@ -43,6 +44,25 @@ function tinted(name, color) {
   g.drawImage(src, 0, 0);
   tintCache.set(key, c);
   return c;
+}
+
+// Which hull and turret art a tank uses. Player tank styles (team story mode) have their own
+// parts, falling back to the classic ones until that art exists.
+const STYLE_ART = {
+  rocket: ['hull', 'turret-rocket'], scout: ['hull-scout', 'turret-scout'], ricochet: ['hull', 'turret-ricochet'],
+  heavy: ['hull-heavy', 'turret-heavy'], sapper: ['hull', 'turret-sapper', 'turret-mine'], twin: ['hull', 'turret-twin', 'boss-turret'],
+  sniper: ['hull', 'turret-sniper'],
+};
+export function artFor(t, k) {
+  const st = t.kind === 'player' && STYLE_ART[t.loadout];
+  if (st) {
+    const turret = [st[1], st[2], 'turret'].find((n) => n && img[n]) || 'turret';
+    return { hull: img[st[0]] ? st[0] : 'hull', turret };
+  }
+  return {
+    hull: k.heavy ? 'boss-hull' : 'hull',
+    turret: k.heavy ? 'boss-turret' : k.rocket ? 'turret-rocket' : k.mines && t.kind !== 'player' && !k.dodge ? 'turret-mine' : 'turret',
+  };
 }
 
 const shade = (hex, f) => {
@@ -234,7 +254,8 @@ export class Arena {
       g.beginPath(); g.ellipse(x + T * 0.06, y + T * 0.1, s * 0.56, s * 0.5, 0, 0, Math.PI * 2); g.fill();
       // Hull
       g.save(); g.translate(x, y); g.rotate(t.hull);
-      const hname = k.heavy ? 'boss-hull' : 'hull';
+      const look = artFor(t, k);
+      const hname = look.hull;
       const hull = tinted(hname, flash ? '#ffffff' : t.color);
       const hw = s * 1.3;
       if (hull) { const h = hw * hull.height / hull.width; g.drawImage(hull, -hw / 2, -h / 2, hw, h); }
@@ -246,7 +267,7 @@ export class Arena {
       g.restore();
       // Turret (kicks back when it fires)
       g.save(); g.translate(x, y); g.rotate(t.tur); g.translate(-(t.kick || 0) * T * 0.1, 0);
-      const tname = k.heavy ? 'boss-turret' : k.rocket ? 'turret-rocket' : k.mines && t.kind !== 'player' && !k.dodge ? 'turret-mine' : 'turret';
+      const tname = look.turret;
       const tur = tinted(tname, flash ? '#ffffff' : t.color);
       if (tur) {
         const w = hw * ((meta[tname]?.w || 500) / (meta[hname]?.w || 550)), h = w * tur.height / tur.width;
