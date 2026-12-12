@@ -1,0 +1,33 @@
+{
+  "id": "babble-on",
+  "name": "Babble On",
+  "version": "1.0.0",
+  "subtitle": "Say the nonsense out loud until it sounds like a real phrase.",
+  "description": "The TV shows a string of words like EYES SCREAM CONE. Say them out loud, faster and faster, until someone hears the real phrase (ice cream cone). Teams race a 60-second clock while the other team judges from their phones. With 2 or 3 players, everyone works together and types their guesses.",
+  "tags": ["Party", "Word", "Teams"],
+  "players": { "min": 2, "max": 16, "recommended": 6 },
+  "averageDurationMinutes": 15,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [
+    { "kind": "phrase", "label": "A Babble On card", "fields": [
+      { "key": "card", "label": "Words on the card", "placeholder": "Eyes Scream Cone" },
+      { "key": "answer", "label": "What it sounds like", "placeholder": "Ice cream cone" },
+      { "key": "hint", "label": "Hint (Food, Place, Saying…)", "placeholder": "Food" }
+    ] }
+  ],
+  "howTo": {
+    "goal": "Your team solves more cards than the other team. With 2 or 3 players, everyone's on one team and tries to solve as many as you can.",
+    "steps": [
+      "With 4 or more players you split into Red and Blue. Each team gets 3 turns of 60 seconds.",
+      "On your turn, the TV shows a card of real words, like EYES SCREAM CONE, plus a hint like Food.",
+      "Read the words out loud, over and over, faster and faster, until they blur into a real phrase: ice cream cone!",
+      "Shout it out. The other team sees the answer on their phones and taps They said it! You can also type it on your phone to be checked.",
+      "Stuck? Pass and get a new card. There's no penalty, but the clock keeps running.",
+      "When time runs out, the TV shows the answers. Then the other team goes."
+    ],
+    "phone": "On your team's turn: type the phrase and tap Check, or tap Pass. On the other team's turn you're the judge: the answer is on your screen, so tap They said it! when you hear it.",
+    "tips": ["Don't read the words carefully. Say them quickly and listen.", "The hint tells you what kind of thing the answer is."]
+  },
+  "party": true
+}

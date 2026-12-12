@@ -1,0 +1,38 @@
+{
+  "id": "you-must-be-an-idiot",
+  "name": "You Must Be an Idiot!",
+  "version": "1.0.0",
+  "subtitle": "Trivia where some of you secretly have to get it wrong.",
+  "description": "Each round one player is the Genius and picks a question. Everyone else gets a secret card: Brainiacs try to answer right, but IDIOTS must answer wrong without getting caught. Then everyone accuses the wrong answers they think were on purpose.",
+  "tags": ["Party", "Trivia", "Bluffing"],
+  "players": { "min": 3, "max": 10, "recommended": 5 },
+  "averageDurationMinutes": 25,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [
+    { "kind": "question", "label": "A trivia question", "fields": [
+      { "key": "q", "label": "Question", "placeholder": "How many legs does a spider have?" },
+      { "key": "a", "label": "Right answer", "placeholder": "8" },
+      { "key": "w1", "label": "Wrong answer", "placeholder": "6" },
+      { "key": "w2", "label": "Wrong answer", "placeholder": "10" },
+      { "key": "w3", "label": "Wrong answer", "placeholder": "12" }
+    ] }
+  ],
+  "howTo": {
+    "goal": "Score the most points over the rounds. Everyone takes turns being the Genius.",
+    "steps": [
+      "The Genius sees four questions on their phone, from Easy (1 point) to Brutal (4 points), and picks one for everyone else.",
+      "Everyone else secretly gets a card. Most are Brainiacs, who try to answer right. Some are IDIOTS, who must answer wrong. There might be no Idiots at all this round.",
+      "Everyone picks an answer on their phone. Then the TV shows who picked what, and the right answer.",
+      "Now accuse! Tap anyone who answered wrong that you think is an Idiot. Talk it over first: who should have known that one?",
+      "Brainiacs score the question's points for a right answer. An Idiot nobody accused scores 3. You get 1 point for each Idiot you catch.",
+      "A Brainiac who answered wrong gets 1 point for every person who wrongly accused them. The Genius scores the question's points if some Brainiacs got it right and some got it wrong."
+    ],
+    "phone": "Your card shows at the top: blue for Brainiac, red for IDIOT!. Tap an answer to lock it in (you can change it until everyone's done), then tap the people you want to accuse.",
+    "tips": [
+      "Idiots: pick a wrong answer that a normal person might believe.",
+      "If you don't know an answer, a wrong guess can get you points when people accuse you."
+    ]
+  },
+  "party": true
+}
