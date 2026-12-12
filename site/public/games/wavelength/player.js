@@ -26,12 +26,12 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
       html = `<div class="display-l">Your secret cards</div>
         <p class="muted">Only you can see these targets. Write a clue for each one.</p>
         <form id="wl-clue" class="stack">
-          ${cards.map((c, k) => `<div class="wl-card">
+          <div class="wl-pair">${cards.map((c, k) => `<div class="wl-card">
             <h3>Card ${k + 1}</h3>
             ${dialSvg({ spectrum: c.spectrum, target: c.target })}
             <input id="wl-clue-${k}" class="big-text-input" maxlength="60" placeholder="Clue for card ${k + 1}" autocomplete="off" required>
-            ${priv.skipped ? '' : `<button type="button" class="btn btn-ghost wl-skip" data-k="${k}">Swap this card (once)</button>`}
-          </div>`).join('')}
+            ${priv.skipped ? '' : `<button type="button" class="btn btn-ghost wl-skip" data-k="${k}">Swap (once)</button>`}
+          </div>`).join('')}</div>
           <button class="btn btn-primary btn-big">Send both clues</button>
         </form>
         ${priv.skipped ? '<p class="muted small">You already used your swap.</p>' : ''}`;

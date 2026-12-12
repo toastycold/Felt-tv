@@ -91,9 +91,12 @@ export function renderPlayer(el, ctx) {
   for (const c of hand) auto[c] = 'yours';
   for (const c of s.faceUp || []) auto[c] = 'face up';
   for (const x of priv.shown || []) auto[x.card] = `from ${name(x.from)}`;
-  const noteRows = (list) => list.map((x) => `<tr class="${auto[x.id] ? 'mine' : ''}"><td>${esc(x.name)}</td><td class="who">${auto[x.id] ? esc(auto[x.id]) : ''}</td><td class="mk" data-mark="${x.id}">${auto[x.id] ? '✗' : marks[x.id] || ''}</td></tr>`).join('');
-  const notes = `<table class="cl-note"><tr><th colspan="3">Suspects</th></tr>${noteRows(SUSPECTS)}<tr><th colspan="3">Weapons</th></tr>${noteRows(WEAPONS)}<tr><th colspan="3">Rooms</th></tr>${noteRows(ROOMS)}</table>
-    <p class="small muted center">Tap the right column to mark ✗, ?, or ✓. Cards you've seen are crossed off for you.</p>`;
+  // Two columns of short rows, so the whole notepad fits on one screen.
+  const noteRows = (list) => list.map((x) => `<div class="cl-n ${auto[x.id] ? 'mine' : ''}" ${auto[x.id] ? `title="${esc(auto[x.id])}"` : `data-mark="${x.id}"`}>
+    <span class="nm">${esc(x.name)}</span>${auto[x.id] && auto[x.id].startsWith('from') ? `<small>${esc(auto[x.id])}</small>` : ''}<b class="mk">${auto[x.id] ? '✗' : marks[x.id] || ''}</b></div>`).join('');
+  const section = (title, list) => `<div class="cl-nh">${title}</div><div class="cl-ng">${noteRows(list)}</div>`;
+  const notes = `<div class="cl-note">${section('Suspects', SUSPECTS)}${section('Weapons', WEAPONS)}${section('Rooms', ROOMS)}</div>
+    <p class="small muted center" style="margin:.3rem 0 0">Tap a name to mark it ✗, ?, or ✓. Cards you've seen are crossed off.</p>`;
   const cards = `<div class="cl-row cl-hand">${hand.map((c) => cardHtml(c)).join('')}</div>${s.faceUp?.length ? `<h3>Face up for everyone</h3><div class="cl-row cl-hand">${s.faceUp.map((c) => cardHtml(c)).join('')}</div>` : ''}`;
   const hist = `<ul class="cl-hist">${(s.history || []).map((h) => `<li><strong>${name(h.by)}</strong>: ${esc(NAME[h.suspect])}, ${esc(NAME[h.weapon])}, ${esc(NAME[h.room])} · ${h.shower === '' ? 'nobody showed' : `${name(h.shower)} showed`}</li>`).join('') || '<li>No suggestions yet.</li>'}</ul>`;
   const tabs = `<div class="cl-tabs">${[['notes', 'Notepad'], ['cards', `My cards (${hand.length})`], ['hist', 'Suggestions']].map(([k, l]) => `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -101,7 +104,7 @@ export function renderPlayer(el, ctx) {
   const err = s.error?.to === me ? s.error.text : '';
   el.innerHTML = `<div class="cl cl-phone">
     ${top}${shownNow}<div class="cl-err">${esc(err)}</div><div class="cl-acts">${acts}</div>
-    ${ui.mode === 'accuse' ? '' : `${tabs}${ui.tab === 'notes' ? notes : ui.tab === 'cards' ? cards : hist}`}</div>`;
+    ${ui.mode === 'accuse' || (['walk', 'suggest'].includes(s.step) && s.seats[s.turn] === me) ? '' : `${tabs}${ui.tab === 'notes' ? notes : ui.tab === 'cards' ? cards : hist}`}</div>`;   // picking a room: just the rooms
 
   // ---------- wiring ----------
   const on = (sel, fn) => el.querySelector(sel)?.addEventListener('click', fn);

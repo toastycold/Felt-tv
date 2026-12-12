@@ -37,18 +37,18 @@ export function renderPlayer(el, ctx) {
       [usedRack.includes(i) ? 'used' : '', ui.selected === i ? 'sel' : '', ui.swap.includes(i) ? 'swap' : ''].join(' '))).join('')}</div>` : ''}
     <div class="sc-tools">
       ${myTurn && !ui.swapping ? `
-        <button class="btn btn-primary" id="sc-play" ${ui.placed.length ? '' : 'disabled'}>Play word</button>
-        <button class="btn btn-ghost" id="sc-recall" ${ui.placed.length ? '' : 'disabled'}>Take back</button>
-        <button class="btn btn-ghost" id="sc-shuffle">Shuffle</button>
-        <button class="btn btn-ghost" id="sc-swap">Exchange</button>
+        <button class="btn btn-primary" id="sc-play" ${ui.placed.length ? '' : 'disabled'}>Play</button>
+        <button class="btn btn-ghost" id="sc-recall" ${ui.placed.length ? '' : 'disabled'}>Undo</button>
+        <button class="btn btn-ghost" id="sc-shuffle">Mix</button>
+        <button class="btn btn-ghost" id="sc-swap">Swap</button>
         <button class="btn btn-ghost" id="sc-pass">Pass</button>` : ''}
       ${myTurn && ui.swapping ? `
         <button class="btn btn-primary" id="sc-swap-go" ${ui.swap.length ? '' : 'disabled'}>Exchange ${ui.swap.length}</button>
         <button class="btn btn-ghost" id="sc-swap-cancel">Cancel</button>` : ''}
-      <button class="btn btn-ghost" id="sc-zoom">${ui.zoom ? 'Fit board' : 'Zoom board'}</button>
+      <button class="btn btn-ghost" id="sc-zoom">${ui.zoom ? 'Fit' : 'Zoom'}</button>
       ${s.phase === 'over' && isVip ? '<button class="btn btn-primary" id="sc-again">Play again</button>' : ''}
     </div>
-    ${myTurn && !ui.swapping ? '<p class="small muted center" style="margin-top:.5rem">Tap a tile, then tap a square. Tap a placed tile to take it back.</p>' : ''}`;
+    ${myTurn && !ui.swapping && !ui.placed.length ? '<p class="small muted center" style="margin:.3rem 0 0">Tap a tile, then a square. Tap a placed tile to take it back.</p>' : ''}`;
 
   // Rack taps
   el.querySelectorAll('[data-rack]').forEach((b) => (b.onclick = () => {

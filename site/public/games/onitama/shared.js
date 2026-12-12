@@ -85,7 +85,7 @@ export function onitamaStyles() {
 
     /* ----- phone ----- */
     .on-phone { color: inherit; --cw: min(44vw, 180px); }
-    .on-phone .on-board { width: min(94vw, 420px); margin: .4rem auto; }
+    .on-phone .on-board { width: min(94vw, 420px, calc(100dvh - 530px)); margin: .4rem auto; }   /* never pushes the cards off the screen */
     .on-phone .row { display: flex; gap: .5rem; justify-content: center; align-items: center; }
     .on-phone .opp { --cw: min(30vw, 120px); opacity: .9; }
     .on-phone .hint { text-align: center; font: 600 .95rem var(--body); margin: .3rem 0; min-height: 1.3rem; }

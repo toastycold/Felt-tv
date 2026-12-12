@@ -112,7 +112,7 @@ export function clueStyles() {
     .cl-phone .cl-card.dim { opacity: .35; }
     .cl-hand { --cw: min(22vw, 90px); }
     .cl-roomsel { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
-    .cl-roomsel button { all: unset; position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1.2; background: #2b1d14 center / cover; color: #fff; font: 800 .85rem var(--display);
+    .cl-roomsel button { all: unset; position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1.6; background: #2b1d14 center / cover; color: #fff; font: 800 .85rem var(--display);
       display: flex; flex-direction: column; justify-content: flex-end; padding: .3rem; text-shadow: 0 2px 4px #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.2); cursor: pointer; }
     .cl-roomsel button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,.7)); }
     .cl-roomsel button > * { position: relative; }
@@ -120,12 +120,15 @@ export function clueStyles() {
     .cl-roomsel button small { font: 700 .72rem var(--body); }
     .cl-roomsel button.empty { visibility: hidden; }
     .cl-acts { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin: .7rem 0; }
-    .cl-note { width: 100%; border-collapse: collapse; background: var(--paper); color: var(--ink2); border-radius: 12px; overflow: hidden; font: 700 .95rem var(--body); }
-    .cl-note th { text-align: left; background: #5b1520; color: #f3ead3; padding: .35rem .6rem; font: 800 .85rem var(--display); }
-    .cl-note td { padding: .3rem .6rem; border-top: 1px solid rgba(0,0,0,.08); }
-    .cl-note td.mk { width: 2.6rem; text-align: center; font-size: 1.1rem; cursor: pointer; user-select: none; }
-    .cl-note tr.mine td:first-child, .cl-note tr.seen td:first-child { text-decoration: line-through; opacity: .55; }
-    .cl-note td.who { font: 600 .75rem var(--body); opacity: .7; text-align: right; }
+    .cl-note { background: var(--paper); color: var(--ink2); border-radius: 12px; overflow: hidden; font: 700 .85rem var(--body); }
+    .cl-nh { background: #5b1520; color: #f3ead3; padding: .2rem .6rem; font: 800 .8rem var(--display); }
+    .cl-ng { display: grid; grid-template-columns: 1fr 1fr; }
+    .cl-n { display: flex; align-items: center; gap: .3rem; padding: .28rem .5rem; border-top: 1px solid rgba(0,0,0,.08); cursor: pointer; user-select: none; min-width: 0; }
+    .cl-n:nth-child(odd) { border-right: 1px solid rgba(0,0,0,.08); }
+    .cl-n .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cl-n small { font: 600 .6rem var(--body); opacity: .7; white-space: nowrap; }
+    .cl-n .mk { width: 1.2rem; text-align: center; font-size: 1rem; }
+    .cl-n.mine { cursor: default; } .cl-n.mine .nm { text-decoration: line-through; opacity: .55; }
     .cl-tabs { display: flex; gap: .3rem; justify-content: center; margin: .5rem 0; }
     .cl-tabs button { border: 0; border-radius: 999px; padding: .4rem .9rem; font: 800 .9rem var(--body); background: rgba(255,255,255,.12); color: inherit; }
     .cl-tabs button.on { background: var(--gold); color: #2a2111; }

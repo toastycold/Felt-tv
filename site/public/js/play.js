@@ -164,10 +164,9 @@ async function join(user, code, name) {
     push(ref(db, `${roomPath}/actions`), { uid: user.uid, type, payload, ts: serverTimestamp() });
 
   $('#app').innerHTML = `
-    <div class="phone-bar"><span>${escapeHtml(name)}</span><span>${escapeHtml(game.config.name)} <span class="room">${code}</span>${SOLO && params.has('auto') ? '<button class="bar-end" id="bar-end">End</button>' : ''}</span></div>
+    <div class="phone-bar"><span>${escapeHtml(name)}</span><span>${escapeHtml(game.config.name)} <span class="room">${code}</span>${hasHowTo(game.config) ? '<button class="bar-help" data-howto aria-label="How to play">?</button>' : ''}${SOLO && params.has('auto') ? '<button class="bar-end" id="bar-end">End</button>' : ''}</span></div>
     <div id="notice" class="banner" hidden></div>
     <div id="controller" class="controller"></div>
-    ${hasHowTo(game.config) ? '<button class="btn btn-ghost howto-phone" data-howto>How to play</button>' : ''}
     <a class="suggest-link" href="suggest.html?game=${encodeURIComponent(meta.gameId)}" target="_blank">Suggest something for ${escapeHtml(game.config.name)}</a>`;
   $('#app [data-howto]')?.addEventListener('click', () => openHowTo(game.config));
   // Hosting from this phone: End asks the host page (around this controller) to end the game.
@@ -249,14 +248,16 @@ async function join(user, code, name) {
       liveOn = true;
       onValue(ref(db, `${roomPath}/live`), (snap) => { liveAll = snap.val() || {}; });
     }
+    // The Suggest link only shows between games, so it never pushes the game off the screen or
+    // gets hit by a thumb mid-game. (Set before drawing, so games that size themselves count it.)
+    const sl = $('#app > .suggest-link');
+    if (sl) sl.hidden = !(!state?.phase || /^(lobby|over|gameover|game-over|end|ended|final|results?)$/i.test(state.phase));
     game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
     // Test bots: games that know how to play well get to decide the bot's moves.
     if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };
     // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a
     // finger still mashing game controls can't open it by accident.
     // Fast games (Tetris): no Suggest link mid-game, where a thumb can hit it by accident.
-    const sl = $('#app > .suggest-link');
-    if (sl && game.config.hideSuggestWhilePlaying) sl.hidden = !['lobby', 'over'].includes(state?.phase);
     const screenKey = `${state?.phase}|${state?.round}`;
     if (screenKey !== lastScreen) {
       lastScreen = screenKey;

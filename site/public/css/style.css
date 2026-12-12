@@ -535,3 +535,74 @@ html.is-phone .nearby .sub { margin: .2rem 0 .6rem; font-size: 1rem; }
 .solo-setup .arcade-list li { padding: .15rem .45rem; font-size: .88rem; }
 .solo-setup .arcade-list li:first-child { grid-column: 1 / -1; }
 .solo-setup .solo-go { margin-top: .2rem; }
+.bar-help { margin-left: .45rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font: 800 .9rem system-ui, sans-serif; line-height: 1; }
+.suggest-link[hidden] { display: none !important; }
+
+/* ---------- Phone screens that ran past the bottom ---------- */
+/* Clue: accuse / suggest picker, six small cards to a row */
+.cl-row:has(> .cl-card.pick) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.cl-row > .cl-card.pick { width: 100%; }
+.cl-row > .cl-card.pick .cl-name, .cl-row > .cl-card.pick small { font-size: .5rem; }
+/* Wavelength: the clue cards' dials can be smaller */
+.wl-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.wl-pair .wl-card { padding: .4rem .35rem !important; margin: 0 !important; min-width: 0; }
+.wl-pair .wl-card .wl-dial { max-width: 100%; min-width: 0; margin-bottom: .1rem; }
+.wl-pair .wl-dial svg, .wl-pair .wl-dialbox { width: 100% !important; max-width: 100%; height: auto; }
+.wl-pair > *, #wl-clue { min-width: 0; max-width: 100%; }
+.wl-pair .wl-card .big-text-input { font-size: .95rem; padding: .45rem .5rem; width: 100%; box-sizing: border-box; }
+.wl-pair .wl-card .wl-skip { font-size: .8rem; padding: .3rem .6rem; margin-top: .3rem; }
+.wl-pair .wl-card h3 { margin: 0 0 .2rem; font-size: .9rem; }
+.wl-card h3 { margin: .1rem 0; }
+/* Secret Hitler: shorter role card */
+.sh-role { padding-top: min(10rem, 14vh) !important; }
+/* Scattergories: tighter answer rows */
+.sg-phone-list .sg-row { padding-top: .1rem !important; padding-bottom: .1rem !important; }
+.sg-phone-list .sg-field span { font-size: .72rem; }
+.sg-phone-list input { padding-top: .15rem !important; padding-bottom: .15rem !important; }
+/* Boggle: your word list scrolls in its own box instead of pushing the page */
+.bg-phone .bg-mine { max-height: 24vh; overflow-y: auto; }
+
+/* TV, in a game: the board fills the screen and the cast row stays on the bottom edge. */
+body.in-game #game:not([hidden]) { display: flex; flex-direction: column; box-sizing: border-box; }
+body.in-game #game > #board { flex: 1 0 auto; }
+body.in-game #game > .cast { margin-top: auto; }
+
+/* ---------- Phone home: everything up to the game scroller fits one screen ---------- */
+.linkish { all: unset; cursor: pointer; font: 700 .85rem var(--body); text-decoration: underline; text-underline-offset: 3px; opacity: .85; margin-left: .5rem; vertical-align: middle; }
+#browse2 { display: none; }
+html.is-phone #browse2 { display: inline; }
+html.is-phone .phone-head h2 { display: flex; justify-content: space-between; align-items: baseline; }
+html.is-phone .all-sec #browse { display: none; }
+html.is-phone .all-sec { margin-top: .4rem; }
+html.is-phone .join-card { padding: 1rem 1.1rem 1.1rem !important; }
+html.is-phone .join-card h2 { font-size: 1.5rem; margin: 0 0 .1rem; }
+html.is-phone .join-card .tile-input input { height: 3.4rem !important; font-size: 1.6rem !important; }
+html.is-phone .join-card .btn { padding-top: .55rem; padding-bottom: .55rem; }
+html.is-phone .shelf-sec .cf { height: 215px; }
+html.is-phone .shelf-sec .cf-blurb, html.is-phone .shelf-sec .cf-extra { display: none; }
+html.is-phone .shelf-sec .cf-name { margin: 0; }
+
+/* ---------- Hosting from a phone: the lobby fits one screen ---------- */
+body.phone-host .lobby-join .how { margin: 0 0 .3rem; font-size: .95rem; }
+body.phone-host .code-tiles span { width: 3rem; height: 3.3rem; font-size: 1.8rem; }
+body.phone-host .qr-wrap canvas { width: 140px !important; height: 140px !important; }
+body.phone-host .lobby-side h1 { font-size: 1.6rem; margin: .2rem 0; }
+body.phone-host .lobby-side > p.muted { display: none; }
+body.phone-host .lobby-side h3 { margin: .5rem 0 .3rem; }
+body.phone-host .lobby-side { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+body.phone-host .lobby-side > h1, body.phone-host .lobby-side > h3, body.phone-host .lobby-side > ul, body.phone-host #start, body.phone-host #start-hint { flex-basis: 100%; }
+body.phone-host .lobby-side .btn { margin: 0; }
+body.phone-host .bot-tools { margin: 0; }
+html.is-phone main.page, html.is-phone #app { padding-top: .2rem; }
+html.is-phone .hero { padding-top: 0 !important; margin-top: 0 !important; }
+html.is-phone .join-card h2 + p { display: none; }
+html.is-phone .join-card .tile-input { margin-top: .5rem; }
+html.is-phone .shelf-sec .cf { height: 205px; }
+html.is-phone .shelf-sec .cf-box { width: 180px; }
+html.is-phone .phone-head { margin-top: .9rem !important; }
+html.is-phone .shelf-sec .cf-foot, html.is-phone .shelf-sec .cf-facts { margin-top: .2rem; }
+html.is-phone main.page { padding-bottom: .4rem; }
+}
+/* Scrabble phone: all the turn buttons on one row */
+.sc-tools { gap: .3rem !important; flex-wrap: wrap; justify-content: center; }
+.sc-tools .btn { padding: .45rem .6rem; font-size: .88rem; margin: 0; }

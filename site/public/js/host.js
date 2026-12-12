@@ -10,8 +10,10 @@ import { loadCatalog, loadGame, escapeHtml } from './catalog.js';
 import { hasHowTo, openHowTo } from './howto.js';
 import { groupApproved } from './suggestions.js';
 import { spriteHtml, castHtml, pickRobots } from './people.js';
+import { startTvFocus } from './tv-focus.js';
 
 const $ = (s) => document.querySelector(s);
+startTvFocus();   // the remote's focus always lands on the yellow button
 // Animations load on the side: if they ever fail, the games still work, just without the bounce.
 let motion = null;
 const motionReady = import('./motion.js').then((m) => (motion = m)).catch((err) => console.warn('[motion] off:', err.message));
@@ -28,15 +30,6 @@ main().catch((err) => {
  * TV remotes: put the cursor on the yellow (main) button so pressing OK does the obvious thing.
  * Leaves it alone if someone has already moved to another button on the screen.
  */
-function focusMainButton() {
-  const board = document.querySelector('#board');
-  if (!board || document.querySelector('.end-ask')) return;
-  const active = document.activeElement;
-  if (active && active !== document.body && document.body.contains(active) && (board.contains(active) || active.id === 'end')) return;
-  const main = [...board.querySelectorAll('.btn-primary:not(:disabled), button.btn-primary')].find((b) => b.offsetParent && !b.disabled);
-  main?.focus({ preventScroll: true });
-}
-
 async function main() {
   if (warnIfNotConfigured()) return;
   const user = await ensureUser();
@@ -248,10 +241,9 @@ function runRoom({ code, game, user, resume }) {
         <ul id="player-list" class="player-list"></ul>
         <button id="start" class="btn btn-primary btn-big">Start the game</button>
         <button id="change-game" class="btn btn-ghost">Pick a different game</button>
-        <div class="bot-tools"><span class="muted small">Test mode:</span>
-          <button id="add-bot" class="btn btn-ghost">Add a bot</button>
-          <button id="clear-bots" class="btn btn-ghost" hidden>Remove bots</button>
-          <button id="phone-test" class="btn btn-ghost">Test on this phone</button></div>
+        <div class="bot-tools">
+          <button id="add-bot" class="btn btn-ghost">Add a robot</button>
+          <button id="clear-bots" class="btn btn-ghost" hidden>Remove robots</button></div>
         <p id="start-hint" class="muted small" style="margin-top:.75rem"></p>
       </div>
     </section>
@@ -346,7 +338,6 @@ function runRoom({ code, game, user, resume }) {
     for (const p of players) if (botHolder.querySelector(`[data-bot="${p.name}"]`)) remove(ref(db, `${roomPath}/players/${p.id}`));
     botHolder.innerHTML = '';
   };
-  $('#phone-test').onclick = () => startPhoneTest(code);
   if (PHONE) startPhoneHost(code, status !== 'lobby');
   document.querySelectorAll('[data-howto]').forEach((b) => (b.onclick = () => openHowTo(game.config, { tv: true })));
   $('#player-list').onclick = (e) => {
@@ -387,8 +378,10 @@ function runRoom({ code, game, user, resume }) {
       motion?.scan($('#board'), { state: engine.state });
       const cast = game.config.cast === false ? '' : castHtml(players, engine.state);
       if ($('#cast').dataset.html !== cast) { $('#cast').innerHTML = cast; $('#cast').dataset.html = cast; motion?.scan($('#cast')); }
+      // A new phase or round is a new screen: the picture may grow back to fit it.
+      const phaseKey = `${engine.state?.phase}|${engine.state?.round ?? ''}`;
+      if (phaseKey !== lastPhaseKey) { lastPhaseKey = phaseKey; fitMayGrow = true; }
       fitToScreen();
-      focusMainButton();
     }
   }
   render();
@@ -451,6 +444,7 @@ function startPhoneTest(code) {
  * the screen without scrolling. Only ever shrinks, never grows.
  */
 let fitQueued = false;
+let fitZoom = 1, fitMayGrow = true, lastPhaseKey = '';
 function fitToScreen() {
   if (fitQueued) return;
   fitQueued = true;
@@ -458,15 +452,35 @@ function fitToScreen() {
     fitQueued = false;
     const game = document.querySelector('#game');
     if (!game || game.hidden) return;
+    // Measure at full size (no paint happens in between, so this never shows).
     game.style.zoom = 1;
-    const top = game.getBoundingClientRect().top + window.scrollY;
-    const room = window.innerHeight - top - 8;
-    const need = game.scrollHeight;
-    const z = need > room ? Math.max(0.5, room / need) : 1;
-    game.style.zoom = z;
+    game.style.minHeight = '';
+    const box = game.getBoundingClientRect();
+    const room = window.innerHeight - (box.top + window.scrollY) - 8;
+    const roomW = document.documentElement.clientWidth - box.left - 4;
+    let z = Math.min(1, room / Math.max(1, game.scrollHeight), roomW / Math.max(1, game.scrollWidth));
+    z = Math.max(0.35, z);
+    // Shrink right away when something no longer fits, but only grow back on a new screen (phase
+    // or round). Little changes (a line of text, a card played) never make the whole TV bounce.
+    if (z < fitZoom || (fitMayGrow && z > fitZoom + 0.01)) fitZoom = z;
+    fitMayGrow = false;
+    game.style.zoom = fitZoom;
+    // Anything still spilling past the bottom (page padding, the cast row): shrink a little more.
+    const over = document.scrollingElement.scrollHeight - window.innerHeight;
+    if (over > 0) {
+      fitZoom = Math.max(0.35, fitZoom - (over + 2) / Math.max(1, game.scrollHeight) - 0.005);
+      game.style.zoom = fitZoom;
+    }
+    // Fill the screen top to bottom, so the cast row sits on the bottom edge and never jumps when
+    // the board above it changes height.
+    if (document.body.classList.contains('in-game') && !document.body.classList.contains('phone-host')) {
+      game.style.minHeight = `${Math.floor(room / fitZoom)}px`;
+      const extra = document.scrollingElement.scrollHeight - window.innerHeight;   // page padding below
+      if (extra > 0) game.style.minHeight = `${Math.max(0, Math.floor((room - extra) / fitZoom))}px`;
+    }
   });
 }
-addEventListener('resize', fitToScreen);
+addEventListener('resize', () => { fitMayGrow = true; fitToScreen(); });
 // (Confetti and sparkles from motion.js come and go in their own layer: those never change the size.)
 new MutationObserver((recs) => { if (recs.some((r) => !r.target.closest?.('.fx-layer'))) fitToScreen(); })
   .observe(document.documentElement, { subtree: true, childList: true });

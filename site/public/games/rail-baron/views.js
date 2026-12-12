@@ -42,11 +42,13 @@ function styles() {
     .rb-me { display: flex; justify-content: space-between; align-items: center; border-left: 6px solid var(--c); padding: .3rem .6rem; border-radius: 10px; background: rgba(0,0,0,.2); font-weight: 700; }
     .rb-me .cash { font: 800 1.3rem var(--display); color: var(--gold); }
     .rb-card { background: rgba(0,0,0,.22); border-radius: 12px; padding: .7rem; margin: .5rem 0; }
-    .rb-opt { display: block; width: 100%; text-align: left; border: 2px solid transparent; background: var(--card); color: var(--ink); border-radius: 12px; padding: .6rem .7rem; margin: .4rem 0; font: 600 .9rem/1.35 var(--body); }
-    .rb-opt b { font: 800 1.05rem var(--display); }
+    .rb-opts { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; margin: .3rem 0; }
+    .rb-opts .rb-opt { margin: 0; }
+    .rb-opt { display: block; width: 100%; box-sizing: border-box; text-align: left; border: 2px solid transparent; background: var(--card); color: var(--ink); border-radius: 12px; padding: .4rem .5rem; margin: .2rem 0; font: 600 .74rem/1.3 var(--body); }
+    .rb-opt b { font: 800 .9rem var(--display); display: block; }
     .rb-opt.pick { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242,194,48,.45); }
     .rb-opt small { display: block; opacity: .75; }
-    .rb-mapwrap { overflow: auto; max-height: 52vh; border-radius: 12px; }
+    .rb-mapwrap { overflow: auto; max-height: min(52vh, calc(100dvh - 590px)); min-height: 110px; border-radius: 12px; }
     .rb-mapwrap .rb-map { width: calc(100% * var(--z, 1)); max-width: none; }
     .rb-zoom { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: .3rem 0; font-weight: 700; }
     .rb-zoom button { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 0; background: var(--card); color: var(--ink); font: 800 1.3rem var(--display); }
@@ -189,9 +191,9 @@ export function renderPlayer(el, { state: s, me, players, sendAction }) {
         if (sel) route = { from: mine.pos, edges: sel.edges, steps: sel.steps };
         panel = `<h2>You rolled ${s.moveRoll}${diceHtml(s.dice)}</h2>
           ${s.bonus != null ? `<p class="muted">You'll get a bonus roll of ${s.bonus} after this.</p>` : ''}
-          ${s.routes.map((r) => `<button class="rb-opt ${r.key === pickKey ? 'pick' : ''}" data-route="${r.key}"><b>${esc(r.label)}</b>
+          <div class="rb-opts">${s.routes.map((r) => `<button class="rb-opt ${r.key === pickKey ? 'pick' : ''}" data-route="${r.key}"><b>${esc(r.label)}</b>
             <small>${r.total} dots to ${esc(mine.dest)} · moving ${r.steps} now${r.steps >= r.total ? ' (arrive!)' : ''}</small>
-            <small>Fees this turn so far: ${money(r.fee)} · ${r.rrs.map(ab).join(', ')}</small></button>`).join('')}
+            <small>Fees this turn so far: ${money(r.fee)} · ${r.rrs.map(ab).join(', ')}</small></button>`).join('')}</div>
           ${s.error ? `<p class="error">${esc(s.error)}</p>` : ''}
           <p class="muted small">Want another way? Tap any city or town on the map to route through it.</p>
           <div class="rb-actions"><button class="btn btn-primary btn-big" id="rb-go">Go!</button></div>`;

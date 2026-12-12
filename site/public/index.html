@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=50">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1f4d3a">
   <link rel="icon" type="image/png" href="icons/favicon.png">
@@ -71,7 +71,7 @@
           <div class="counts" id="counts"></div>
         </div>
       </div>
-      <div class="phone-head"><h2>Play on your phone</h2><p class="sub">No TV needed. Play solo, or with someone nearby.</p></div>
+      <div class="phone-head"><h2>Play on your phone <button type="button" class="linkish" id="browse2">All games</button></h2><p class="sub">No TV needed. Play solo, or with someone nearby.</p></div>
       <div id="games" class="flow-home"></div>
     </section>
 
@@ -123,6 +123,12 @@
         <span class="ag-tags">${g.solo ? '<span class="tag solo">📱 Solo on your phone</span>' : ''}${g.party ? '<span class="tag solo">👥 Play nearby, no TV</span>' : ''}${g.party ? '' : `<span class="tag host">📺 Needs a host screen${g.solo ? ' for group play' : ''}</span>`}</span></div>
       <div class="ag-acts">${g.solo ? `<a class="btn btn-primary ag-btn" href="solo.html?game=${encodeURIComponent(g.id)}">📱 Solo</a>` : ''}${g.party ? `<a class="btn btn-primary ag-btn" href="host.html?game=${encodeURIComponent(g.id)}&phone=1">👥 Nearby</a>` : ''}
         <a class="ag-host" href="host.html?game=${encodeURIComponent(g.id)}">Host it here</a></div></li>`).join('');
+    // Phones: a small "All games" link by the heading opens the same list (keeps the page short).
+    document.querySelector('#browse2').onclick = () => {
+      const b = document.querySelector('#browse');
+      if (document.querySelector('#all-games').hidden) b.click();
+      document.querySelector('#all-games').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     document.querySelector('#browse').onclick = (e) => {
       const ul = document.querySelector('#all-games'), open = ul.hidden;
       ul.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
