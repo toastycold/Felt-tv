@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#06101e"/>
+<g stroke="#2ee6ff" stroke-opacity=".08">
+<path d="M0 50H400M0 100H400M0 150H400M0 200H400M0 250H400M50 0V300M100 0V300M150 0V300M200 0V300M250 0V300M300 0V300M350 0V300"/></g>
+<path d="M20 230H160V120H300V60" fill="none" stroke="#2ee6ff" stroke-width="16" stroke-opacity=".3"/><path d="M20 230H160V120H300V60" fill="none" stroke="#2ee6ff" stroke-width="6"/>
+<path d="M380 250H250V180H120V90" fill="none" stroke="#ff9a1f" stroke-width="16" stroke-opacity=".3"/><path d="M380 250H250V180H120V90" fill="none" stroke="#ff9a1f" stroke-width="6"/>
+<rect x="292" y="50" width="16" height="16" fill="#fff"/><rect x="112" y="80" width="16" height="16" fill="#fff"/>
+<text x="200" y="285" font-family="Arial Black,Arial" font-weight="900" font-size="34" text-anchor="middle" fill="#e8f6ff">LIGHT CYCLES</text></svg>

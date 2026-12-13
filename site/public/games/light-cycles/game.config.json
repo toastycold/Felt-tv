@@ -1,0 +1,42 @@
+{
+  "id": "light-cycles",
+  "name": "Light Cycles",
+  "version": "1.0.0",
+  "subtitle": "Ride, leave a wall of light, and box everyone else in.",
+  "description": "Everyone rides at once on the TV, leaving a glowing trail behind them. Steer with your phone. Hit a wall or any trail (even your own) and you're out. Last rider left wins the round; first to 3 wins. Play solo against robots too.",
+  "tags": [
+    "Action",
+    "Real-time",
+    "Party"
+  ],
+  "players": {
+    "min": 2,
+    "max": 8,
+    "recommended": 4
+  },
+  "averageDurationMinutes": 5,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "howTo": {
+    "goal": "Be the last rider left. First to win 3 rounds wins the game.",
+    "steps": [
+      "Everyone starts at the edge of the arena and rides forward on their own. You can't stop!",
+      "Steer with the arrows on your phone, or swipe in the direction you want to go.",
+      "Your light cycle leaves a solid wall of light behind it. Crash into any wall or trail, even your own, and you're out for the round.",
+      "Tap Boost for a burst of speed to cut someone off. It takes a few seconds to recharge.",
+      "The riders speed up the longer a round goes."
+    ],
+    "phone": "Your phone is the controller: tap an arrow or swipe to turn, and tap Boost to speed up.",
+    "tips": [
+      "Cut in front of people, not behind them.",
+      "Don't trap yourself in a small space: keep an escape route open."
+    ]
+  },
+  "solo": {
+    "max": 5,
+    "table": "none",
+    "soloText": "You against robot riders, on this phone."
+  }
+}
