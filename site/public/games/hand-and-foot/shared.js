@@ -103,5 +103,29 @@ export function handFootStyles() {
     .hf-hint { text-align: center; font-size: .85rem; opacity: .85; margin: 0; }
     .hf-discard { display: flex; align-items: center; gap: .5rem; }
     .hf-discard .hf-card { width: 2.2rem; height: 3rem; font-size: .9rem; }
+    /* Tablets (iPad): use the room. */
+    @media (min-width: 700px) and (min-height: 600px) {
+      body.phone .page:has(.hf-phone) { max-width: min(96vw, 1000px); }
+      .hf-phone { gap: .9rem; font-size: 1.2rem; }
+      .hf-status { font-size: 1.9rem; }
+      .hf-bar { font-size: 1.15rem; }
+      .hf-box { padding: .8rem 1rem; border-radius: 16px; }
+      .hf-box h4 { font-size: 1.2rem; }
+      .hf-phone .hf-pilecard { width: 3.2rem; height: 4.3rem; font-size: 1.4rem; }
+      .hf-count { font-size: .95rem; }
+      .hf-hand { gap: .5rem; }
+      .hf-hand .hf-card { width: 4.6rem; height: 6.4rem; font-size: 1.9rem; border-radius: 11px; }
+      .hf-hand .hf-card.on { transform: translateY(-12px); }
+      .hf-discard .hf-card { width: 3rem; height: 4.1rem; font-size: 1.25rem; }
+      .hf-hint { font-size: 1.1rem; }
+      .hf-actions .btn { font-size: 1.3rem; padding: .9rem 1.2rem; }
+      .hf-books i { width: 1.1rem; height: 1.1rem; }
+      .hf-res td, .hf-res th { font-size: 1.15rem; }
+    }
+    @media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+      .hf-phone { gap: 1.2rem; }
+      .hf-hand .hf-card { width: 5.6rem; height: 7.8rem; font-size: 2.3rem; }
+      .hf-phone .hf-pilecard { width: 3.8rem; height: 5.1rem; font-size: 1.7rem; }
+    }
   `);
 }
