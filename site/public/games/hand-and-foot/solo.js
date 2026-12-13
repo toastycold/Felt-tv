@@ -1,5 +1,5 @@
 // Hand and Foot robots: one step per call (draw, a pile, then a discard).
-import { isWild, isThree, isRedThree, rankOf, validPile, pileDone, pileClean, canGoOut, books, value, cardsPoints, PILE } from './rules.js';
+import { isWild, isThree, isRedThree, rankOf, validPile, canAdd, pileDone, pileClean, canGoOut, books, value, cardsPoints, PILE } from './rules.js';
 
 const SMART = { easy: 0.45, medium: 0.8, hard: 1 };
 
@@ -49,11 +49,16 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
     if (stage.length) return ['game:unstage', {}, 200];
   } else {
     const goingOut = (n, after) => inFoot && hand.length === n && canGoOut(after);
-    // 1. Add naturals to our unfinished piles.
-    for (let pi = 0; pi < piles.length; pi++) {
+    // 1. Add naturals to our unfinished piles (up to 7). Leftover naturals that can't start a new
+    //    pile (fewer than 3) go on a finished pile of their rank, since piles can keep growing.
+    const order = piles.map((p, i) => i).sort((a, b) => Number(pileDone(piles[a])) - Number(pileDone(piles[b])));
+    for (const pi of order) {
       const p = piles[pi];
-      if (pileDone(p)) continue;
-      const ids = (byRank[p.rank] || []).slice(0, PILE - p.cards.length);
+      const all = byRank[p.rank] || [];
+      if (!all.length) continue;
+      const done = pileDone(p);
+      if (done && all.length >= 3 && !piles.some((q) => q.rank === p.rank && !pileDone(q))) continue;
+      const ids = done ? all : all.slice(0, Math.max(0, PILE - p.cards.length));
       if (!ids.length) continue;
       const after = piles.map((x, i) => (i === pi ? { ...x, cards: [...x.cards, ...ids.map((i2) => hand[i2])] } : x));
       if (hand.length - ids.length >= keep || goingOut(ids.length, after) || (!inFoot && hand.length === ids.length)) {
@@ -83,7 +88,7 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
     if (ready && wilds.length) {
       for (let pi = 0; pi < piles.length; pi++) {
         const p = piles[pi];
-        if (pileDone(p) || !validPile(p.rank, [...p.cards, hand[wilds[0]]])) continue;
+        if (!canAdd(p, [hand[wilds[0]]])) continue;
         const after = piles.map((x, i) => (i === pi ? { ...x, cards: [...x.cards, hand[wilds[0]]] } : x));
         if (hand.length - 1 >= keep || goingOut(1, after)) return ['game:meld', { cards: [wilds[0]], pile: pi }, wait];
       }
@@ -111,7 +116,7 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
     if (isWild(c)) return 1000;
     const r = rankOf(c);
     const n = (byRank[r] || []).length;
-    const open = piles.some((p) => p.rank === r && !pileDone(p));
+    const open = piles.some((p) => p.rank === r);
     return (open ? 300 : 0) + n * 50 + value(c);
   };
   let best = 0, bestScore = Infinity;

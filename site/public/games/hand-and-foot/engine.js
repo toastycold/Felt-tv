@@ -5,7 +5,7 @@ import { BaseGameEngine } from '../../js/engine-base.js';
 import { shuffle } from '../../js/ui.js';
 import {
   MINIMUMS, HAND_SIZE, PICKUP, PILE, CLEAN_BONUS, DIRTY_BONUS, OUT_BONUS,
-  newShoe, isWild, isThree, rankOf, validPile, rankFor, pileDone, pileClean, cardsPoints, canGoOut, sortHand, value,
+  newShoe, canAdd, isWild, isThree, rankOf, validPile, rankFor, pileDone, pileClean, cardsPoints, canGoOut, sortHand, value,
 } from './rules.js';
 
 export default class HandFootEngine extends BaseGameEngine {
@@ -185,7 +185,7 @@ export default class HandFootEngine extends BaseGameEngine {
           let newPile = null;
           if (pileIdx >= 0) {
             const pile = s.piles[team][pileIdx];
-            if (!pile || pileDone(pile) || !validPile(pile.rank, [...pile.cards, ...cards])) return;
+            if (!pile || !canAdd(pile, cards)) return;
           } else {
             const rank = rankFor(cards);
             if (!rank || !validPile(rank, cards)) return;

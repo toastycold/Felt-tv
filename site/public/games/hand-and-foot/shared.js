@@ -20,9 +20,9 @@ export function pileHtml(p, i, { pick = false } = {}) {
   const done = pileDone(p);
   const wild = p.cards.filter(isWild).length;
   const kind = done ? (pileClean(p) ? 'clean' : 'dirty') : '';
-  return `<span class="hf-pile ${kind}" ${pick && !done ? `data-pile="${i}"` : ''}>
+  return `<span class="hf-pile ${kind}" ${pick ? `data-pile="${i}"` : ''}>
     <span class="hf-pilecard ${'HD'.includes(p.cards.find((c) => !isWild(c))?.[1]) ? 'red' : ''}">${rankLabel(p.rank)}</span>
-    <span class="hf-count">${done ? (pileClean(p) ? 'Clean' : 'Dirty') : `${p.cards.length}/${PILE}`}${!done && wild ? ` · ${wild}w` : ''}</span></span>`;
+    <span class="hf-count">${done ? `${pileClean(p) ? 'Clean' : 'Dirty'}${p.cards.length > PILE ? ` · ${p.cards.length}` : ''}` : `${p.cards.length}/${PILE}`}${!done && wild ? ` · ${wild}w` : ''}</span></span>`;
 }
 
 export function booksHtml(piles) {

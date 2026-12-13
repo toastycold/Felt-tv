@@ -48,15 +48,15 @@ export function counts(cards, rank) {
 }
 
 /**
- * Can these cards be a pile of `rank`? At least 3 cards, at most 7, more naturals than wilds,
- * no more than 3 wilds, and never 3s or wilds as the rank.
+ * Can these cards be a pile of `rank`? At least 3 cards (no top limit: a finished pile of 7 can
+ * keep growing), more naturals than wilds, no more than 3 wilds, and never 3s or wilds as the rank.
  */
 export function validPile(rank, cards) {
   if (!RANKS.includes(rank)) return false;
   const c = counts(cards, rank);
   if (!c) return false;
   const n = c.nat + c.wild;
-  return n >= 3 && n <= PILE && c.nat > c.wild && c.wild <= 3;
+  return n >= 3 && c.nat > c.wild && c.wild <= 3;
 }
 
 /** The rank a set of cards would make a pile of (the one natural rank in it), or null. */
@@ -66,6 +66,12 @@ export function rankFor(cards) {
 }
 
 export const pileDone = (p) => p.cards.length >= PILE;
+
+/** Can these cards go on this pile? A finished clean pile only takes more real cards, so it stays clean. */
+export function canAdd(pile, cards) {
+  if (pileDone(pile) && pileClean(pile) && cards.some(isWild)) return false;
+  return validPile(pile.rank, [...pile.cards, ...cards]);
+}
 export const pileClean = (p) => p.cards.every((c) => !isWild(c));
 export const pilePoints = (p) => p.cards.reduce((a, c) => a + value(c), 0);
 
