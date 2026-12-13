@@ -1,6 +1,6 @@
 // Phone view for Sequence: your hand plus the board, so you can tap where your chip goes.
 import { esc, nameOf } from '../../js/ui.js';
-import { sequenceStyles, boardHtml, cardFace, cardName } from './shared.js';
+import { sequenceStyles, boardHtml, cardFace, cardName, cardPic } from './shared.js';
 import { targets, isDead, isRed, isJack, isOneEyed, isTwoEyed } from './rules.js';
 import { TEAM_NAMES } from './engine.js';
 
@@ -40,7 +40,7 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
     ${status}
     ${teamLine}
     ${boardHtml(s, { targets: tg, pick: true })}
-    ${s.phase === 'play' ? `<div class="sq-hand">${hand.map((c, i) => `<button data-card="${i}" class="${i === selected ? 'on' : ''} ${isDead(c, s.chips) ? 'dead' : ''} ${isJack(c) ? 'jack' : ''}"><span class="sq-card ${isRed(c) ? 'red' : ''}">${cardFace(c)}</span></button>`).join('')}</div>` : ''}
+    ${s.phase === 'play' ? `<div class="sq-hand">${hand.map((c, i) => `<button data-card="${i}" class="${i === selected ? 'on' : ''} ${isDead(c, s.chips) ? 'dead' : ''} ${isJack(c) ? 'jack' : ''}"><span class="sq-card">${cardPic(c)}</span></button>`).join('')}</div>` : ''}
     ${hint ? `<div class="sq-note">${hint}</div>` : ''}
     ${mine && dead && !s.traded ? '<button class="btn btn-primary" id="sq-trade">Trade it for a new card</button>' : ''}
     ${mine && s.stuck && card ? '<button class="btn btn-primary" id="sq-discard">Throw this one away</button>' : ''}
