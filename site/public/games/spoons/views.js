@@ -1,10 +1,10 @@
 // Spoons: the TV table and the phone hand.
 import { injectStyles, esc, nameOf } from '../../js/ui.js';
-import { WORD, fourKind, rankOf } from './engine.js';
+import { fourKind, rankOf } from './engine.js';
 
 const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
 export const cardHtml = (c, cls = '', attrs = '') => `<span class="sp-card ${'HD'.includes(c.slice(-1)) ? 'red' : ''} ${cls}" ${attrs}><span class="r">${c.slice(0, -1)}</span><span class="s">${SUIT[c.slice(-1)]}</span></span>`;
-const lettersHtml = (n) => `<span class="sp-letters">${[...WORD].map((L, i) => `<i class="${i < n ? 'on' : ''}">${L}</i>`).join('')}</span>`;
+const SOLO_PAGE = /solo\.html$/.test(location.pathname);
 const spoon = (cls = '') => `<span class="sp-spoon ${cls}">🥄</span>`;
 
 function styles() {
@@ -54,9 +54,9 @@ function styles() {
     .sp-hand { display: flex; gap: .35rem; justify-content: center; flex-wrap: nowrap; }
     .sp-hand .sp-card { width: min(17vw, 4.4rem); height: min(24vw, 6.2rem); font-size: min(6.4vw, 1.7rem); cursor: pointer; }
     .sp-hand .sp-card.new { transform: translateY(-8px); box-shadow: 0 4px 0 #cfc3a3, 0 0 0 3px var(--gold); }
-    .sp-grab { width: min(90vw, 360px); padding: 1.1rem; border: 0; border-radius: 18px; background: #c2382f; color: #fff; font: 800 1.6rem var(--display);
-      box-shadow: 0 6px 0 #8d241c; touch-action: manipulation; }
-    .sp-grab.go { background: #2f9e5b; box-shadow: 0 6px 0 #1f6e3e; animation: sp-pulse .5s ease-in-out infinite alternate; }
+    .sp-grab { width: min(90vw, 360px); padding: 1.1rem; border: 0; border-radius: 18px; background: #2f9e5b; color: #fff; font: 800 1.6rem var(--display);
+      box-shadow: 0 6px 0 #1f6e3e; touch-action: manipulation; }
+    .sp-grab:active { transform: translateY(3px); box-shadow: 0 3px 0 #1f6e3e; }
     .sp-grab:disabled { opacity: .45; animation: none; }
     @keyframes sp-pulse { to { transform: scale(1.04); } }
     .sp-msg { font-weight: 700; min-height: 1.3em; }
@@ -72,7 +72,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
   const who = (id) => esc(nameOf(id, players));
   const all = [...s.active, ...s.out];
   let flash = '';
-  if (s.phase === 'roundend') flash = s.loser ? `${who(s.loser)} didn't get a spoon! ${s.letters[s.loser] >= WORD.length ? 'They spelled SPOON and they\'re out!' : `That's ${WORD.slice(0, s.letters[s.loser])}.`}` : '';
+  if (s.phase === 'roundend') flash = s.loser ? `${who(s.loser)} didn't get a spoon. They're out!` : '';
   else if (s.phase === 'over') flash = `🏆 ${s.winner.map(who).join(' & ')} wins!`;
   else if (s.flash) flash = s.flash.first ? `${who(s.flash.id)} grabbed a spoon! GRAB ONE!` : `${who(s.flash.id)} got a spoon`;
   else if (s.falseGrab && (s.frozen[s.falseGrab.id] || 0) > Date.now()) flash = `${who(s.falseGrab.id)} grabbed too early! Frozen.`;
@@ -80,7 +80,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     const out = s.out.includes(id);
     const cls = [s.dealer === id && !out ? 'dealer' : '', s.grabbed.includes(id) ? 'got' : '', s.loser === id && s.phase !== 'play' ? 'lost' : '', (s.frozen[id] || 0) > Date.now() ? 'frozen' : '', out ? 'out' : ''].join(' ');
     return `<div class="sp-seat ${cls}" data-key="seat-${id}">${s.grabbed.includes(id) ? '<span class="sp-got">🥄</span>' : ''}
-      <b>${who(id)}</b>${lettersHtml(s.letters[id] || 0)}
+      <b>${who(id)}</b>
       <small>${out ? 'Out' : s.phase === 'play' ? (s.dealer === id ? `Deck: ${s.deckLeft}` : `${s.queues[id] || 0} waiting`) : ''}</small></div>`;
   }).join('');
   el.innerHTML = `<div class="sp-tv">
@@ -126,30 +126,32 @@ export function renderPlayer(el, ctx) {
   const got = s.grabbed.includes(me);
   const anyGrab = s.grabbed.length > 0;
   const four = fourKind(hand);
+  // With a TV, the spoons are only on the TV: you have to look up to notice one's gone.
+  const showSpoons = SOLO_PAGE || !!ctx.peek;
   // The card you just picked up gets a little lift so you can see it.
   const fresh = hand.length === 5 ? hand.findIndex((c, i) => i === 4 && !lastHand.includes(c)) : -1;
   lastHand = hand;
 
   let msg = '';
-  if (s.phase === 'roundend') msg = s.loser === me ? `No spoon! You have ${WORD.slice(0, s.letters[me])}.` : got ? 'You got a spoon! 🥄' : '';
+  if (s.phase === 'roundend') msg = s.loser === me ? 'No spoon! You\'re out.' : got ? 'You got a spoon! 🥄' : '';
   else if (s.phase === 'over') msg = s.winner.includes(me) ? '🏆 You win!' : `${s.winner.map(who).join(' & ')} wins!`;
-  else if (!active) msg = 'You spelled SPOON. Watch the others!';
+  else if (!active) msg = 'You\'re out. Watch the others!';
   else if (got) msg = 'Got one! 🥄 Wait for the others…';
   else if (frozenFor > 0) msg = 'Too early! You don\'t have four of a kind. Frozen…';
-  else if (anyGrab) msg = 'Someone grabbed a spoon! GRAB!';
+  else if (anyGrab && showSpoons) msg = 'Someone grabbed a spoon! GRAB!';
   else if (four) msg = 'Four of a kind! Grab a spoon!';
   else if (full) msg = 'Tap a card to pass it on.';
   else msg = waiting ? (dealer ? 'Tap the deck to draw.' : 'Tap the pile to pick up.') : 'Waiting for a card…';
 
   el.innerHTML = `<div class="sp-phone">
-    <div class="sp-top"><span>${lettersHtml(s.letters[me] || 0)}</span><span>Round ${s.round}${dealer ? ' · Dealer' : ''}</span></div>
-    <div class="sp-spoons">${Array.from({ length: s.spoonsTotal }, (_, i) => spoon(i < s.spoons ? '' : 'gone')).join('')}</div>
+    <div class="sp-top"><span>${s.active.length} players left</span><span>Round ${s.round}${dealer ? ' · Dealer' : ''}</span></div>
+    ${showSpoons ? `<div class="sp-spoons">${Array.from({ length: s.spoonsTotal }, (_, i) => spoon(i < s.spoons ? '' : 'gone')).join('')}</div>` : '<div class="sp-msg" style="opacity:.8">👀 Watch the spoons on the TV!</div>'}
     ${playing ? `<div class="sp-pile"><button id="sp-take" ${waiting && !full && !got ? '' : 'disabled'} aria-label="${dealer ? 'Draw' : 'Pick up'}">
       <span class="sp-card back"></span>${waiting ? `<span class="n">${waiting}</span>` : ''}</button>
       <span style="text-align:left;font-weight:700">${dealer ? 'Deck' : `From ${who(prevSeat(s, me))}`}<br><small style="opacity:.8">${full ? 'Pass one first' : ''}</small></span></div>
     <div class="sp-hand">${hand.map((c, i) => cardHtml(c, i === fresh ? 'new' : '', `data-i="${i}"`)).join('')}</div>` : ''}
     <div class="sp-msg">${msg}</div>
-    ${playing && !got ? `<button class="sp-grab ${anyGrab || four ? 'go' : ''}" id="sp-grab" ${frozenFor > 0 ? 'disabled' : ''}>🥄 Grab a spoon</button>` : ''}
+    ${playing && !got ? `<button class="sp-grab" id="sp-grab" ${frozenFor > 0 ? 'disabled' : ''}>🥄 Grab a spoon</button>` : ''}
     ${s.phase === 'roundend' && isVip ? '<button class="btn btn-primary btn-big" id="sp-next">Next round</button>' : ''}
     ${s.phase === 'over' && isVip ? '<button class="btn btn-primary btn-big" id="sp-again">Play again</button>' : ''}
   </div>`;

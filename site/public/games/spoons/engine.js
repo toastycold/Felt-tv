@@ -1,7 +1,7 @@
 // Spoons. Runs on the host screen.
 // Everyone holds 4 cards and passes cards around the circle as fast as they can, hunting for four of
 // a kind. Get one and grab a spoon; once anyone grabs, everyone grabs. There's one spoon fewer than
-// players, so somebody's left empty-handed and gets a letter: S, P, O, O, N. Spell SPOON and you're out.
+// players, so somebody's left empty-handed, and they're out. Last one in wins.
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { shuffle } from '../../js/ui.js';
 
@@ -84,10 +84,7 @@ export default class SpoonsEngine extends BaseGameEngine {
     const s = this.state;
     const loser = s.active.find((id) => !s.grabbed.includes(id));
     s.loser = loser || '';
-    if (loser) {
-      s.letters[loser] = (s.letters[loser] || 0) + 1;
-      if (s.letters[loser] >= WORD.length) { s.active = s.active.filter((id) => id !== loser); s.out.push(loser); }
-    }
+    if (loser) { s.active = s.active.filter((id) => id !== loser); s.out.push(loser); }
     if (s.active.length <= 1) { s.winner = [...s.active]; s.phase = 'over'; return; }
     s.phase = 'roundend';
     this.timer = setTimeout(() => { if (this.state.phase === 'roundend') this.deal(); }, NEXT_MS);
