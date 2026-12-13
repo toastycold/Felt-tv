@@ -58,7 +58,17 @@ function styles() {
   .tk-style .by { font: 700 .8rem var(--body); margin-top: .15rem; display: flex; align-items: center; gap: .25rem; }
   .tk-style.taken { border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc); }
   button.tk-style { cursor: pointer; }
+  @media (max-height: 460px) {
+    .tk-pickboard h2 { font-size: 1.3rem; margin: 0; }
+    .tk-pickboard p { margin: .1rem 0; font-size: .85rem; }
+    .tk-pickboard .tk-styles { gap: .35rem; margin: .3rem 0 .4rem; }
+    .tk-pickboard .tk-style { padding: .3rem .25rem; }
+    .tk-pickboard .tk-style small { font-size: .65rem; }
+    .tk-pickboard .tk-pic { width: 3.6rem; }
+    .tk-pickboard .btn-big { padding: .5rem 1.4rem; font-size: 1rem; }
+  }
   button.tk-style.taken { opacity: .38; filter: grayscale(.7); }
+  .tk-style.taken.mine { opacity: 1; filter: none; }
   button.tk-style.mine { border-color: var(--pc, var(--gold)); box-shadow: 0 0 12px var(--pc, var(--gold)); }
   .tk-styles.sm { gap: .35rem; }
   .tk-styles.sm .tk-style { padding: .35rem .2rem; }
@@ -333,11 +343,15 @@ export class Runner {
       // Team story mode: everyone picks a tank style on their phone (like picking a racer).
       const who = (k) => Object.keys(s.loadouts || {}).find((id) => s.loadouts[id] === k && players.some((p) => p.id === id));
       const waiting = players.filter((p) => !s.loadouts?.[p.id]).length;
-      html = `<div class="tk-banner tk-pickboard"><h2>Pick your tanks</h2><p class="muted">Everyone picks on their phone. No two the same.</p>
+      // On a solo phone this screen is also where you pick (tap a tank); robot teammates get the rest.
+      const pickHere = !!this.me && players.some((p) => p.id === this.me);
+      const solo = pickHere && players.filter((p) => !p.bot).length <= 1;
+      html = `<div class="tk-banner tk-pickboard"><h2>${solo ? 'Pick your tank' : 'Pick your tanks'}</h2><p class="muted">${solo ? 'Tap one to try it. Robot teammates get the others.' : 'Everyone picks on their phone. No two the same.'}</p>
         <div class="tk-styles">${LOADOUT_ORDER.map((k) => { const id = who(k), L = LOADOUTS[k];
-          return `<div class="tk-style ${id ? 'taken' : ''}" style="${id ? `--pc:${colorOf(s, id)}` : ''}">${tankPic(k)}<b>${L.name}</b><small>${L.blurb}</small>
-            <span class="by">${id ? `${dot(colorOf(s, id))} ${esc(nameOf(players, id))}` : '&nbsp;'}</span></div>`; }).join('')}</div>
-        ${this.buttons ? `<button class="btn btn-primary btn-big" data-rollout>${waiting ? `Roll out (${waiting} still picking)` : 'Roll out!'}</button>` : ''}</div>`;
+          const tag = pickHere && (!id || id === this.me) ? 'button' : 'div';
+          return `<${tag} class="tk-style ${id ? 'taken' : ''} ${id && id === this.me ? 'mine' : ''}" ${tag === 'button' ? `data-pick="${k}"` : ''} style="${id ? `--pc:${colorOf(s, id)}` : ''}">${tankPic(k)}<b>${L.name}</b><small>${L.blurb}</small>
+            <span class="by">${id ? `${dot(colorOf(s, id))} ${esc(nameOf(players, id))}` : '&nbsp;'}</span></${tag}>`; }).join('')}</div>
+        ${this.buttons ? `<button class="btn btn-primary btn-big" data-rollout>${solo ? 'Roll out!' : waiting ? `Roll out (${waiting} still picking)` : 'Roll out!'}</button>` : ''}</div>`;
     } else if (s.phase === 'choose') {
       html = `<div class="tk-banner"><h2>What kind of game?</h2>
         ${this.buttons ? `<div class="tk-choose">
@@ -353,6 +367,7 @@ export class Runner {
     this.over.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { unlock(); this.send('game:mode', { mode: b.dataset.mode, n: Number(b.dataset.n) || 3 }); }));
     this.over.querySelector('[data-again]')?.addEventListener('click', () => { unlock(); this.send('game:again'); });
     this.over.querySelector('[data-rollout]')?.addEventListener('click', () => { unlock(); this.send('game:rollout'); });
+    this.over.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { unlock(); this.send('game:loadout', { kind: b.dataset.pick }); }));
     this.over.querySelector('.btn-primary')?.focus?.({ preventScroll: true });
   }
 }

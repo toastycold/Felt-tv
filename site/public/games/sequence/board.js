@@ -1,6 +1,6 @@
 // TV view for Sequence.
 import { esc, nameOf } from '../../js/ui.js';
-import { sequenceStyles, boardHtml, teamsHtml, cardFace, cardName, cardPic } from './shared.js';
+import { sequenceStyles, boardHtml, teamsHtml, cardFace, cardName } from './shared.js';
 import { isRed } from './rules.js';
 import { TEAM_NAMES } from './engine.js';
 
@@ -9,7 +9,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
   const who = (id) => esc(nameOf(id, players));
   const last = s.last;
-  const lastHtml = last ? `<div class="sq-last"><span class="sq-card">${cardPic(last.card)}</span>
+  const lastHtml = last ? `<div class="sq-last"><span class="sq-card ${isRed(last.card) ? 'red' : ''}">${cardFace(last.card)}</span>
     <div>${who(last.by)} ${last.kind === 'remove' ? 'removed a chip with a' : last.kind === 'trade' ? 'traded in a dead' : 'played the'} ${esc(cardName(last.card))}${last.made ? `<br><b>Sequence!</b>` : ''}</div></div>` : '';
   const over = s.phase === 'over';
   const head = over
@@ -25,7 +25,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
       ${over ? '<button class="btn btn-primary btn-big" id="sq-again">Play again</button>' : ''}
     </div></div>`;
   // Size the board to the TV's height.
-  const size = Math.max(280, Math.min(560, (innerHeight - 150) * 0.737));
+  const size = Math.max(360, Math.min(640, innerHeight - 150));
   el.querySelector('.sq-board').style.setProperty('--sq-size', `${size}px`);
   el.querySelector('#sq-again')?.addEventListener('click', () => sendAction('game:play-again'));
 }

@@ -59,8 +59,8 @@ export default class TanksEngine extends BaseGameEngine {
     else Object.assign(s, { bestOf: n || 3, wins: {}, kills: {} });
     s.mapOrder = shuffle(BATTLE.map((_, i) => i));
     s.loadouts = {};
-    // Team story mode with two or more people: everyone picks their own tank style first.
-    if (mode === 'campaign' && !this.soloRun()) { s.phase = 'pick'; return; }
+    // Story missions start with a pick-your-tank screen (solo too, for now, so every style can be tried).
+    if (mode === 'campaign') { s.phase = 'pick'; return; }
     this.next();
   }
 
