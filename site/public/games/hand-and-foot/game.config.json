@@ -1,0 +1,44 @@
+{
+  "id": "hand-and-foot",
+  "name": "Hand and Foot",
+  "version": "1.0.0",
+  "subtitle": "The family card game of big piles: play your hand, then your foot.",
+  "description": "Everyone gets two piles of 11 cards: a hand and a foot. Make piles of 7 matching cards (clean with no wilds, dirty with 2s and Jokers), play through your hand, then your foot. To go out your team needs 3 clean and 2 dirty piles. Four rounds, and the points needed to first lay down go up each round: 50, 90, 120, 150. Teams of 2 with 4, 6 or 8 players; otherwise everyone plays for themselves. Play alone against robots too.",
+  "tags": [
+    "Card game",
+    "Classic",
+    "Teams"
+  ],
+  "players": {
+    "min": 2,
+    "max": 8,
+    "recommended": 4
+  },
+  "averageDurationMinutes": 60,
+  "difficultyToLearn": "Medium",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "howTo": {
+    "goal": "Score the most points over 4 rounds. Points come from the cards in your piles, bonuses for finished piles, and going out. Cards stuck in your hand or foot count against you.",
+    "steps": [
+      "Everyone gets a hand and a foot of 11 cards each. You play your hand first. When it's gone, you pick up your foot.",
+      "On your turn, draw 2 from the deck. Or, if you hold two cards that match the top of the discard pile, pick up the top 5 cards instead.",
+      "Make piles of the same rank: at least 3 cards, up to 7. 2s and Jokers are wild, but a pile needs more real cards than wilds, and no more than 3 wilds.",
+      "Your first lay-down each round must be worth enough points: 50 in round 1, then 90, 120 and 150. After that, play any piles you like.",
+      "A pile of 7 is finished: clean (no wilds) is worth 500, dirty is worth 300. 3s can never go in a pile: black 3s are -5 and red 3s are -500, so get rid of them!",
+      "End your turn by discarding one card. To go out you must be in your foot and your team needs 3 clean and 2 dirty piles; going out is worth 100."
+    ],
+    "phone": "Tap cards in your hand to pick them, then tap New pile, or tap one of your piles to add them. Tap one card and Discard to end your turn. Before you've laid down, your piles wait in a lay-down box until they add up to enough points.",
+    "tips": [
+      "Card values: Jokers 50, Aces and 2s 20, 8 through King 10, 4 through 7 5.",
+      "Partners share piles, so help finish your partner's piles too."
+    ]
+  },
+  "solo": {
+    "max": 4,
+    "table": "none",
+    "soloText": "You against 1 to 3 robots on this phone. With 4, you and a robot partner team up."
+  },
+  "party": true
+}

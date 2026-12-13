@@ -1,0 +1,110 @@
+// Phone view for Hand and Foot: your hand, your team's piles, and what you can do.
+import { esc, nameOf } from '../../js/ui.js';
+import { handFootStyles, cardHtml, pileHtml, booksHtml, teamName, TEAM_COLORS } from './shared.js';
+import { isWild, isThree, rankOf, rankFor, validPile, pileDone, cardsPoints, canGoOut, rankLabel } from './rules.js';
+import { resultsHtml } from './board.js';
+
+let sel = new Set(), selKey = '';
+
+export function renderPlayer(el, ctx) {
+  const { state: s, priv = {}, me, players, sendAction } = ctx;
+  handFootStyles();
+  if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
+  const isVip = players[0]?.id === me;
+  const who = (id) => esc(nameOf(id, players));
+
+  if (s.phase === 'roundover' || s.phase === 'over') {
+    const end = s.phase === 'over';
+    el.innerHTML = `<div class="hf-phone" style="text-align:center">
+      <div class="hf-status mine">${end ? (s.winner.includes(me) ? 'You win!' : `${teamName(s, s.teamOf[s.winner[0]], players)} win`) : `Round ${s.round} done`}</div>
+      <p class="hf-hint">${s.outBy ? `${who(s.outBy)} went out.` : 'The deck ran out.'}</p>
+      ${resultsHtml(s, players)}
+      ${isVip ? `<button class="btn btn-primary btn-big" id="hf-next">${end ? 'Play again' : `Start round ${s.round + 1}`}</button>` : ''}</div>`;
+    el.querySelector('#hf-next')?.addEventListener('click', () => sendAction(end ? 'game:play-again' : 'game:next-round'));
+    return;
+  }
+
+  const hand = priv.hand || [];
+  const stage = priv.stage || [];
+  const team = s.teamOf[me];
+  const piles = s.piles[team] || [];
+  const down = s.down[team];
+  const mine = s.current === me;
+  const key = `${s.moveN}|${s.step}|${hand.join(',')}|${stage.length}`;
+  if (key !== selKey) { selKey = key; sel = new Set(); }
+  if (!mine) sel = new Set();
+  const picked = [...sel].sort((a, b) => a - b).map((i) => hand[i]).filter(Boolean);
+  const top = s.discard[s.discard.length - 1];
+  const canPick = mine && s.step === 'draw' && top && !isWild(top) && !isThree(top) && hand.filter((c) => rankOf(c) === rankOf(top)).length >= 2;
+  const newRank = picked.length ? rankFor(picked) : null;
+  const canNew = mine && s.step === 'play' && newRank && validPile(newRank, picked);
+  const staged = stage.reduce((a, p) => a + cardsPoints(p.cards), 0);
+  const inFoot = s.inFoot[me];
+  const lastCard = hand.length === 1 && inFoot && !canGoOut(piles);
+
+  let status, hint = '';
+  if (!mine) status = `<div class="hf-status">${who(s.current)}'s turn</div>`;
+  else if (s.step === 'draw') { status = '<div class="hf-status mine">Your turn: draw</div>'; hint = canPick ? `You have two ${rankLabel(rankOf(top))}s, so you can pick up the top ${Math.min(5, s.discard.length)} from the discard pile.` : 'Draw 2 from the deck.'; }
+  else {
+    status = '<div class="hf-status mine">Your turn: play, then discard</div>';
+    if (!picked.length) hint = down ? 'Tap cards to make a pile or add to one. Tap one card to discard it.' : `Make piles worth ${s.minimum}+ points to lay down, or just discard.`;
+    else if (picked.length === 1 && !canNew) hint = down ? 'Tap one of your piles to add it, or discard it.' : 'Discard it, or pick more cards to make a pile.';
+    else if (canNew) hint = down ? 'Make a new pile, or tap one of your piles to add these.' : 'Add this pile to your lay-down.';
+    else hint = 'A pile needs 3+ of the same rank, more real cards than wilds, and at most 3 wilds.';
+  }
+
+  const others = Array.from({ length: s.teams }, (_, t) => t).filter((t) => t !== team);
+  el.innerHTML = `<div class="hf-phone ${mine && s.step === 'play' && picked.length && down ? 'picking' : ''}">
+    ${status}
+    <div class="hf-bar"><span>Round ${s.round + 1} · need ${s.minimum}</span>
+      <span class="hf-discard">Discard ${top ? cardHtml(top) : '—'} ${s.discard.length}</span>
+      <span>${inFoot ? '🦶 In your foot' : `🦶 ${s.footCounts[me]} waiting`}</span></div>
+    <div class="hf-box"><h4><i class="hf-dot" style="background:${TEAM_COLORS[team]}"></i>${s.teamMode ? `You & ${s.seats.filter((id) => s.teamOf[id] === team && id !== me).map(who).join(' & ')}` : 'Your piles'} ${booksHtml(piles)}<span style="margin-left:auto">${s.scores[team]}</span></h4>
+      ${piles.length ? `<div class="hf-piles">${piles.map((p, i) => pileHtml(p, i, { pick: true })).join('')}</div>` : `<div class="hf-hint" style="text-align:left">${down ? '' : `Not laid down yet. You need ${s.minimum} points.`}</div>`}</div>
+    ${stage.length ? `<div class="hf-box"><h4>Ready to lay down: ${staged} / ${s.minimum}</h4>
+      <div class="hf-piles">${stage.map((p, i) => pileHtml(p, i)).join('')}</div>
+      <div class="hf-actions" style="margin-top:.4rem"><button class="btn btn-primary" id="hf-lay" ${staged >= s.minimum ? '' : 'disabled'}>Lay down</button><button class="btn btn-ghost" id="hf-unstage">Take back</button></div></div>` : ''}
+    <div class="hf-hand">${hand.map((c, i) => cardHtml(c, `${sel.has(i) ? 'on' : ''} ${isThree(c) ? 'three' : ''}`, `data-i="${i}"`)).join('')}</div>
+    ${hint ? `<p class="hf-hint">${hint}</p>` : ''}
+    ${mine && s.step === 'draw' ? `<div class="hf-actions"><button class="btn btn-primary" id="hf-draw">Draw 2</button>${canPick ? `<button class="btn btn-primary" id="hf-pick">Pick up ${Math.min(5, s.discard.length)}</button>` : ''}</div>` : ''}
+    ${mine && s.step === 'play' ? `<div class="hf-actions">
+      ${canNew ? `<button class="btn btn-primary" id="hf-new">${down ? 'New pile' : 'Add to lay-down'}</button>` : ''}
+      <button class="btn ${picked.length === 1 ? 'btn-primary' : 'btn-ghost'}" id="hf-discard" ${picked.length === 1 && !lastCard ? '' : 'disabled'}>Discard${picked.length === 1 ? ` ${rankLabel(rankOf(picked[0]))}` : ''}</button></div>` : ''}
+    <div class="hf-bar" style="justify-content:center;flex-wrap:wrap;gap:.6rem">${others.map((t) => `<span><i class="hf-dot" style="background:${TEAM_COLORS[t]}"></i> ${teamName(s, t, players)} ${booksHtml(s.piles[t])} ${s.scores[t]}</span>`).join('')}</div>
+  </div>`;
+
+  const rerender = () => renderPlayer(el, ctx);
+  el.querySelectorAll('.hf-hand [data-i]').forEach((c) => (c.onclick = () => {
+    if (!mine || s.step !== 'play') return;
+    const i = Number(c.dataset.i);
+    if (sel.has(i)) sel.delete(i); else sel.add(i);
+    rerender();
+  }));
+  el.querySelectorAll('[data-pile]').forEach((p) => (p.onclick = () => {
+    if (!mine || s.step !== 'play' || !picked.length || !down) return;
+    sendAction('game:meld', { cards: [...sel], pile: Number(p.dataset.pile) }); sel = new Set();
+  }));
+  el.querySelector('#hf-draw')?.addEventListener('click', () => sendAction('game:draw'));
+  el.querySelector('#hf-pick')?.addEventListener('click', () => sendAction('game:pickup'));
+  el.querySelector('#hf-new')?.addEventListener('click', () => { sendAction('game:meld', { cards: [...sel], pile: -1 }); sel = new Set(); });
+  el.querySelector('#hf-discard')?.addEventListener('click', () => { sendAction('game:discard', { i: [...sel][0] }); sel = new Set(); });
+  el.querySelector('#hf-lay')?.addEventListener('click', () => sendAction('game:laydown'));
+  el.querySelector('#hf-unstage')?.addEventListener('click', () => sendAction('game:unstage'));
+}
+
+export { soloMove } from './solo.js';
+import { soloMove as think } from './solo.js';
+
+/** Test robots on a real phone play like a medium solo robot. */
+let botSent = '';
+export function botMove({ state: s, priv, me, sendAction }) {
+  if (s.phase !== 'play') return s.phase === 'roundover';
+  if (s.current !== me) return true;
+  const k = `${s.moveN}|${s.step}|${(priv.hand || []).length}|${(priv.stage || []).length}`;
+  if (botSent === k) return true;
+  const mv = think({ state: s, priv, me, level: 'medium' });
+  if (!mv) return true;
+  botSent = k;
+  setTimeout(() => sendAction(mv[0], mv[1]), 300);
+  return true;
+}

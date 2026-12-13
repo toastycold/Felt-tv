@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#1f4d3a"/>
+<g font-family="Arial Black,Arial" font-weight="900" text-anchor="middle">
+<g transform="rotate(-14 150 170)"><rect x="90" y="90" width="80" height="112" rx="9" fill="#f7f0dc"/><text x="130" y="160" font-size="40" fill="#c2382f">K♥</text></g>
+<g transform="rotate(-4 175 170)"><rect x="125" y="85" width="80" height="112" rx="9" fill="#f7f0dc"/><text x="165" y="155" font-size="40" fill="#22201b">K♠</text></g>
+<g transform="rotate(8 210 170)"><rect x="160" y="85" width="80" height="112" rx="9" fill="#fff1b8"/><text x="200" y="155" font-size="40" fill="#8a5cc9">★</text></g>
+<g transform="translate(270 110)"><rect width="80" height="112" rx="9" fill="#9d2d26"/><rect x="6" y="6" width="68" height="100" rx="6" fill="none" stroke="#f7f0dc" stroke-width="3"/><text x="40" y="70" font-size="34">🦶</text></g>
+<text x="200" y="265" font-size="34" fill="#f2c230">HAND AND FOOT</text></g></svg>
