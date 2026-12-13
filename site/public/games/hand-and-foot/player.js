@@ -54,12 +54,18 @@ export function renderPlayer(el, ctx) {
   }
 
   const others = Array.from({ length: s.teams }, (_, t) => t).filter((t) => t !== team);
+  // Where everyone is: still in their hand (and how big their foot is) or already in their foot.
+  const where = (id) => s.inFoot[id]
+    ? `<span class="hf-where foot">${who(id)}: 🦶 in foot · ${s.handCounts[id]} left</span>`
+    : `<span class="hf-where">${who(id)}: ✋ ${s.handCounts[id]} · 🦶 ${s.footCounts[id]} waiting</span>`;
+  const mates = s.seats.filter((id) => s.teamOf[id] === team && id !== me);
   el.innerHTML = `<div class="hf-phone ${mine && s.step === 'play' && picked.length && down ? 'picking' : ''}">
     ${status}
     <div class="hf-bar"><span>Round ${s.round + 1} · need ${s.minimum}</span>
       <span class="hf-discard">Discard ${top ? cardHtml(top) : '—'} ${s.discard.length}</span>
       <span>${inFoot ? '🦶 In your foot' : `🦶 ${s.footCounts[me]} waiting`}</span></div>
     <div class="hf-box"><h4><i class="hf-dot" style="background:${TEAM_COLORS[team]}"></i>${s.teamMode ? `You & ${s.seats.filter((id) => s.teamOf[id] === team && id !== me).map(who).join(' & ')}` : 'Your piles'} ${booksHtml(piles)}<span style="margin-left:auto">${s.scores[team]}</span></h4>
+      ${mates.length ? `<div class="hf-wheres">${mates.map(where).join('')}</div>` : ''}
       ${piles.length ? `<div class="hf-piles">${piles.map((p, i) => pileHtml(p, i, { pick: true })).join('')}</div>` : `<div class="hf-hint" style="text-align:left">${down ? '' : `Not laid down yet. You need ${s.minimum} points.`}</div>`}</div>
     ${stage.length ? `<div class="hf-box"><h4>Ready to lay down: ${staged} / ${s.minimum}</h4>
       <div class="hf-piles">${stage.map((p, i) => pileHtml(p, i)).join('')}</div>
@@ -71,6 +77,7 @@ export function renderPlayer(el, ctx) {
       ${canNew ? `<button class="btn btn-primary" id="hf-new">${down ? 'New pile' : 'Add to lay-down'}</button>` : ''}
       <button class="btn ${picked.length === 1 ? 'btn-primary' : 'btn-ghost'}" id="hf-discard" ${picked.length === 1 && !lastCard ? '' : 'disabled'}>Discard${picked.length === 1 ? ` ${rankLabel(rankOf(picked[0]))}` : ''}</button></div>` : ''}
     <div class="hf-bar" style="justify-content:center;flex-wrap:wrap;gap:.6rem">${others.map((t) => `<span><i class="hf-dot" style="background:${TEAM_COLORS[t]}"></i> ${teamName(s, t, players)} ${booksHtml(s.piles[t])} ${s.scores[t]}</span>`).join('')}</div>
+    <div class="hf-wheres" style="justify-content:center">${s.seats.filter((id) => s.teamOf[id] !== team).map(where).join('')}</div>
   </div>`;
 
   const rerender = () => renderPlayer(el, ctx);

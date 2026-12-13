@@ -101,6 +101,9 @@ export function handFootStyles() {
     .hf-actions { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: center; }
     .hf-actions .btn { flex: 1 1 8rem; }
     .hf-hint { text-align: center; font-size: .85rem; opacity: .85; margin: 0; }
+    .hf-wheres { display: flex; flex-wrap: wrap; gap: .3rem .5rem; margin: 0 0 .35rem; }
+    .hf-where { font: 700 .8rem var(--body); background: rgba(0,0,0,.25); padding: .15rem .5rem; border-radius: 99px; white-space: nowrap; }
+    .hf-where.foot { background: var(--gold); color: var(--ink); }
     .hf-discard { display: flex; align-items: center; gap: .5rem; }
     .hf-discard .hf-card { width: 2.2rem; height: 3rem; font-size: .9rem; }
     /* Tablets (iPad): use the room. */
@@ -118,6 +121,7 @@ export function handFootStyles() {
       .hf-hand .hf-card.on { transform: translateY(-12px); }
       .hf-discard .hf-card { width: 3rem; height: 4.1rem; font-size: 1.25rem; }
       .hf-hint { font-size: 1.1rem; }
+      .hf-where { font-size: 1.05rem; padding: .25rem .7rem; }
       .hf-actions .btn { font-size: 1.3rem; padding: .9rem 1.2rem; }
       .hf-books i { width: 1.1rem; height: 1.1rem; }
       .hf-res td, .hf-res th { font-size: 1.15rem; }
