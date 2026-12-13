@@ -1,0 +1,44 @@
+{
+  "id": "spoons",
+  "name": "Spoons",
+  "version": "1.0.0",
+  "subtitle": "Pass cards fast, find four of a kind, and grab a spoon before they're gone.",
+  "description": "Everyone passes cards around the circle at the same time, hunting for four of a kind. Get one and grab a spoon. Once anyone grabs, everyone grabs! There's one spoon fewer than players, so whoever's left without one gets a letter. Spell SPOON and you're out. Last one in wins.",
+  "tags": [
+    "Card game",
+    "Real-time",
+    "Party"
+  ],
+  "players": {
+    "min": 3,
+    "max": 12,
+    "recommended": 5
+  },
+  "averageDurationMinutes": 15,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "howTo": {
+    "goal": "Don't spell SPOON. Be the last player still in.",
+    "steps": [
+      "Everyone has 4 cards. The dealer draws from the deck; everyone else picks up the cards passed to them.",
+      "Pick up a card, then pass one card on to the next player. Do it as fast as you can! Everyone plays at the same time.",
+      "Get four of a kind (four 7s, four Queens…) and tap Grab a spoon.",
+      "As soon as one spoon is gone, everyone can grab, so watch the spoons on your phone and the TV!",
+      "There's one spoon fewer than players. Whoever doesn't get one gets a letter: S, P, O, O, N. Spell SPOON and you're out.",
+      "Grab without four of a kind before anyone else has, and you're frozen for 3 seconds."
+    ],
+    "phone": "Tap the pile to pick up a card, then tap a card in your hand to pass it. The big button grabs a spoon.",
+    "tips": [
+      "Collect whatever you have two of already.",
+      "Sneaky grabs are allowed: you don't have to shout when you take a spoon."
+    ]
+  },
+  "solo": {
+    "max": 5,
+    "table": "none",
+    "soloText": "You against 2 to 5 robots, on this phone."
+  },
+  "party": true
+}
