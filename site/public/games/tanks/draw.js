@@ -251,13 +251,14 @@ export class Arena {
       const flash = b.t - t.hitT < 0.15;
       // Shadow
       g.fillStyle = 'rgba(50,25,5,.25)';
-      g.beginPath(); g.ellipse(x + T * 0.06, y + T * 0.1, s * 0.56, s * 0.5, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(x + T * 0.06, y + T * 0.1, s * 0.66, s * 0.58, 0, 0, Math.PI * 2); g.fill();
       // Hull
       g.save(); g.translate(x, y); g.rotate(t.hull);
       const look = artFor(t, k);
       const hname = look.hull;
       const hull = tinted(hname, flash ? '#ffffff' : t.color);
-      const hw = s * 1.3;
+      // Drawn a bit bigger than the hit circle so the art's detail shows.
+      const hw = s * 1.55;
       if (hull) { const h = hw * hull.height / hull.width; g.drawImage(hull, -hw / 2, -h / 2, hw, h); }
       else {
         g.fillStyle = '#3b2a1c'; g.fillRect(-s * 0.6, -s * 0.55, s * 1.2, s * 0.26); g.fillRect(-s * 0.6, s * 0.29, s * 1.2, s * 0.26);

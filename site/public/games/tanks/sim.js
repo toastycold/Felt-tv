@@ -78,9 +78,11 @@ export class Battle {
       else if (LETTER[ch]) enemies.push({ kind: LETTER[ch], x: x + 0.5, y: y + 0.5 });
     }));
     // Players: missing spawn points go on open floor next to the ones the map has.
+    // Keep tanks at least ~2 cells apart so they don't start on top of each other.
+    const used = opts.players.map((_, i) => spawns[String(i + 1)]).filter(Boolean);
     opts.players.forEach((p, i) => {
       let s = spawns[String(i + 1)];
-      if (!s) s = this.freeNear(spawns['1'] || { x: 2.5, y: 7.5 }, i);
+      if (!s) { s = this.freeNear(spawns['1'] || { x: 2.5, y: 7.5 }, used); used.push(s); }
       const bot = opts.botIds?.[p.id];
       const spec = specOf(p.loadout);   // Classic unless they picked another tank style
       const t = this.makeTank({
@@ -107,16 +109,19 @@ export class Battle {
     };
   }
 
-  freeNear(s, i) {
-    const opts = [];
-    for (let r = 1; r < 6 && opts.length < 8; r++) {
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        const x = Math.floor(s.x) + dx, y = Math.floor(s.y) + dy;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || this.solid(x, y)) continue;
-        if (!opts.some((o) => o.x === x + 0.5 && o.y === y + 0.5)) opts.push({ x: x + 0.5, y: y + 0.5 });
+  /** The closest open floor to s that's at least 2 cells from every tank already placed. */
+  freeNear(s, used) {
+    for (const gap of [2, 1.5, 1]) {
+      for (let r = 1; r < 7; r++) {
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          const x = Math.floor(s.x) + dx, y = Math.floor(s.y) + dy;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || this.solid(x, y)) continue;
+          const c = { x: x + 0.5, y: y + 0.5 };
+          if (used.every((u) => Math.hypot(u.x - c.x, u.y - c.y) >= gap)) return c;
+        }
       }
     }
-    return opts[(i - 1) % Math.max(1, opts.length)] || s;
+    return s;
   }
 
   // ---------- grid ----------
