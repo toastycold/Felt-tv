@@ -67,9 +67,9 @@ export function rankFor(cards) {
 
 export const pileDone = (p) => p.cards.length >= PILE;
 
-/** Can these cards go on this pile? A finished clean pile only takes more real cards, so it stays clean. */
+/** Can these cards go on this pile? Finished piles (clean or dirty) only take more real cards. */
 export function canAdd(pile, cards) {
-  if (pileDone(pile) && pileClean(pile) && cards.some(isWild)) return false;
+  if (pileDone(pile) && cards.some(isWild)) return false;
   return validPile(pile.rank, [...pile.cards, ...cards]);
 }
 export const pileClean = (p) => p.cards.every((c) => !isWild(c));
