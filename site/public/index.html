@@ -32,6 +32,7 @@
     })();
   </script>
   <script>document.documentElement.classList.add('m-intro'); setTimeout(() => document.documentElement.classList.remove('m-intro'), 1500);</script>
+  <script type="module" src="js/autoupdate.js"></script>
   <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </head>
 <body>
