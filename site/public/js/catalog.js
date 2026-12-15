@@ -2,12 +2,14 @@
 const GAMES_ROOT = new URL('../games/', import.meta.url);
 
 export async function loadCatalog() {
+  // Covers get the deploy number on the end, so a TV that cached an old cover picks up a new one.
+  const rev = await fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).then((x) => x.v).catch(() => '');
   const ids = await fetch(new URL('index.json', GAMES_ROOT)).then((r) => r.json());
   const configs = await Promise.all(
     ids.map((id) =>
       fetch(new URL(`${id}/game.config.json`, GAMES_ROOT))
         .then((r) => r.json())
-        .then((cfg) => ({ ...cfg, coverUrl: new URL(`${id}/${cfg.cover || 'cover.svg'}`, GAMES_ROOT).href }))
+        .then((cfg) => ({ ...cfg, coverUrl: new URL(`${id}/${cfg.cover || 'cover.svg'}${rev ? `?v=${rev}` : ''}`, GAMES_ROOT).href }))
         .catch(() => null)
     )
   );
