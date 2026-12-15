@@ -71,24 +71,33 @@ export function renderPlayer(el, ctx) {
       <div class="hf-piles">${stage.map((p, i) => pileHtml(p, i)).join('')}</div>
       <div class="hf-actions" style="margin-top:.4rem"><button class="btn btn-primary" id="hf-lay" ${staged >= s.minimum ? '' : 'disabled'}>Lay down</button><button class="btn btn-ghost" id="hf-unstage">Take back</button></div></div>` : ''}
     <div class="hf-hand">${hand.map((c, i) => cardHtml(c, `${sel.has(i) ? 'on' : ''} ${isThree(c) ? 'three' : ''}`, `data-i="${i}"`)).join('')}</div>
+    <div class="hf-dyn" style="display:contents">
     ${hint ? `<p class="hf-hint">${hint}</p>` : ''}
     ${mine && s.step === 'draw' ? `<div class="hf-actions"><button class="btn btn-primary" id="hf-draw">Draw 2</button>${canPick ? `<button class="btn btn-primary" id="hf-pick">Pick up ${Math.min(5, s.discard.length)}</button>` : ''}</div>` : ''}
     ${mine && s.step === 'play' ? `<div class="hf-actions">
       ${canNew ? `<button class="btn btn-primary" id="hf-new">${down ? 'New pile' : 'Add to lay-down'}</button>` : ''}
       <button class="btn ${picked.length === 1 ? 'btn-primary' : 'btn-ghost'}" id="hf-discard" ${picked.length === 1 && !lastCard ? '' : 'disabled'}>Discard${picked.length === 1 ? ` ${rankLabel(rankOf(picked[0]))}` : ''}</button></div>` : ''}
+    </div>
     <div class="hf-bar" style="justify-content:center;flex-wrap:wrap;gap:.6rem">${others.map((t) => `<span><i class="hf-dot" style="background:${TEAM_COLORS[t]}"></i> ${teamName(s, t, players)} ${booksHtml(s.piles[t])} ${s.scores[t]}</span>`).join('')}</div>
     <div class="hf-wheres" style="justify-content:center">${s.seats.filter((id) => s.teamOf[id] !== team).map(where).join('')}</div>
   </div>`;
 
-  const rerender = () => renderPlayer(el, ctx);
+  // Picking a card only lifts that card and updates the buttons; nothing else is redrawn.
+  const refresh = () => {
+    const tmp = document.createElement('div');
+    renderPlayer(tmp, ctx);
+    el.querySelector('.hf-dyn')?.replaceWith(tmp.querySelector('.hf-dyn'));
+    el.querySelector('.hf-phone')?.classList.toggle('picking', tmp.querySelector('.hf-phone')?.classList.contains('picking'));
+  };
   el.querySelectorAll('.hf-hand [data-i]').forEach((c) => (c.onclick = () => {
     if (!mine || s.step !== 'play') return;
     const i = Number(c.dataset.i);
     if (sel.has(i)) sel.delete(i); else sel.add(i);
-    rerender();
+    c.classList.toggle('on', sel.has(i));
+    refresh();
   }));
   el.querySelectorAll('[data-pile]').forEach((p) => (p.onclick = () => {
-    if (!mine || s.step !== 'play' || !picked.length || !down) return;
+    if (!mine || s.step !== 'play' || !sel.size || !down) return;
     sendAction('game:meld', { cards: [...sel], pile: Number(p.dataset.pile) }); sel = new Set();
   }));
   el.querySelector('#hf-draw')?.addEventListener('click', () => sendAction('game:draw'));
