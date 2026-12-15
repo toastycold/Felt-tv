@@ -1,0 +1,38 @@
+{
+  "id": "bingo",
+  "name": "Bingo",
+  "version": "1.0.0",
+  "subtitle": "The TV calls the numbers, your phone is your card.",
+  "description": "Classic 75-ball bingo with no paper cards. The TV calls each number (out loud too), and everyone taps the numbers on the card on their phone. Pick what wins: any line, four corners, a big X, a picture frame or blackout. Christmas look in December, classic the rest of the year. Great for prizes like candy bar bingo.",
+  "tags": [
+    "Party",
+    "Family",
+    "Classic"
+  ],
+  "players": {
+    "min": 1,
+    "max": 40,
+    "recommended": 10
+  },
+  "averageDurationMinutes": 20,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "howTo": {
+    "goal": "Be the first to fill the winning pattern on your card and tap BINGO!",
+    "steps": [
+      "Everyone gets their own random card on their phone. The middle square is free.",
+      "The TV calls a number every few seconds (or when you tap Next) and shows every number that's been called.",
+      "If the number is on your card, tap it to mark it. Tap again to unmark.",
+      "When your marks make the winning pattern, tap BINGO! The TV checks it against the numbers really called.",
+      "Then pick Keep going to play on with the same cards for the next winner, or New game for fresh cards."
+    ],
+    "phone": "Tap numbers to mark them, then tap the big BINGO! button. Can't keep up? Help me find numbers outlines the ones that have been called.",
+    "tips": [
+      "Use Full screen on the TV so the numbers are as big as possible.",
+      "Manual calling lets a grown-up tap Next when everyone's ready."
+    ]
+  },
+  "steadyZoom": true
+}
