@@ -129,9 +129,13 @@ export default class BingoEngine extends BaseGameEngine {
     const boss = meta.isBoard || meta.isVip;
     switch (type) {
       case 'game:setup':
-        if (!boss || !['setup', 'won'].includes(s.phase)) return;
+        // Settings can change any time, even mid-game (the speed restarts the clock).
+        if (!boss || !['setup', 'won', 'play'].includes(s.phase)) return;
         if (p.pattern && PATTERNS[p.pattern]) s.pattern = p.pattern;
-        if (p.speed !== undefined && SPEEDS.includes(Number(p.speed))) s.speed = Number(p.speed);
+        if (p.speed !== undefined && SPEEDS.includes(Number(p.speed))) {
+          s.speed = Number(p.speed);
+          if (s.phase === 'play') this.schedule(s.speed ? 2000 : 0);
+        }
         if (p.theme === 'christmas' || p.theme === 'classic') s.theme = p.theme;
         break;
       case 'game:start':

@@ -150,7 +150,9 @@ export function renderBoard(el, { state: s, players, sendAction }) {
       }
       if (a === 'voice') { voice = !voice; if (voice && tv.s?.current) say(tv.s.current); tv.key = ''; return renderBoard(el, { state: tv.s, players: tv.players, sendAction }); }
       if (a === 'pattern') return sendAction('game:setup', { pattern: b.dataset.v });
-      if (a === 'speed') return sendAction(tv.s.phase === 'setup' || tv.s.phase === 'won' ? 'game:setup' : 'game:speed', { speed: Number(b.dataset.v) });
+      if (a === 'speed') return sendAction('game:setup', { speed: Number(b.dataset.v) });
+      if (a === 'settings') { tv.settings = !tv.settings; tv.key = ''; return renderBoard(el, { state: tv.s, players: tv.players, sendAction }); }
+      if (a === 'new') tv.settings = false;
       if (a === 'theme') return sendAction('game:theme', { theme: b.dataset.v });
       sendAction(`game:${a}`);
     });
@@ -185,7 +187,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     const top = `<div class="bg-top"><span class="bg-title">${xmas ? '🎄 Christmas Bingo' : 'Bingo'}</span>
       <span class="bg-chip">${PATTERNS[s.pattern].name}</span><span class="bg-chip">${s.calls.length} called</span>
       ${s.phase === 'play' ? `${!s.speed ? '' : `<button class="bg-tool ${s.paused ? 'on' : ''}" data-act="pause">${s.paused ? '▶ Resume' : '⏸ Pause'}</button><button class="bg-tool" data-act="next">Call now</button>`}` : ''}
-      ${s.phase === 'play' ? '<button class="bg-tool" data-act="new" title="Stop this game and pick a new pattern or speed">⚙ Change game</button>' : ''}
+      ${s.phase === 'play' ? '<button class="bg-tool" data-act="settings">⚙ Settings</button>' : ''}
       <button class="bg-tool" data-act="voice" title="Read numbers out loud">${voice ? '🔊' : '🔇'}</button>
       <button class="bg-tool" data-act="full" title="Full screen">⛶ Full screen</button></div>`;
     const board = `<div class="bg-boardnums">${[...LETTERS].map((L, r) => `<span class="L">${L}</span>${Array.from({ length: 15 }, (_, k) => {
@@ -206,6 +208,14 @@ export function renderBoard(el, { state: s, players, sendAction }) {
         <div class="bg-opts">Call a number every: ${speedBtns}</div>
         <div class="bg-opts">Look: <button class="bg-tool ${xmas ? 'on' : ''}" data-act="theme" data-v="christmas">🎄 Christmas</button><button class="bg-tool ${!xmas ? 'on' : ''}" data-act="theme" data-v="classic">★ Classic</button></div>
         <div class="bg-row"><button class="btn btn-primary btn-big" data-act="start">Deal the cards</button></div></div></div>`;
+    } else if (s.phase === 'play' && tv.settings) {
+      // In-game settings: change these without starting over.
+      over = `<div class="bg-over"><div class="bg-panel" data-keep-focus><h2>⚙ Settings</h2>
+        <div style="font-weight:700;font-size:2.2vh">What wins</div>
+        <div class="bg-pats">${Object.entries(PATTERNS).map(([k, v]) => `<button class="bg-pat ${s.pattern === k ? 'on' : ''}" data-act="pattern" data-v="${k}">${patternPic(k)}${v.name}</button>`).join('')}</div>
+        <div class="bg-opts">Call a number: ${speedBtns}</div>
+        <div class="bg-opts">Look: <button class="bg-tool ${xmas ? 'on' : ''}" data-act="theme" data-v="christmas">🎄 Christmas</button><button class="bg-tool ${!xmas ? 'on' : ''}" data-act="theme" data-v="classic">★ Classic</button></div>
+        <div class="bg-row"><button class="btn btn-primary btn-big" data-act="settings">Back to the game</button><button class="btn btn-ghost btn-big" data-act="new">New game (new cards)</button></div></div></div>`;
     } else if (s.phase === 'won') {
       over = `<div class="bg-over"><div class="bg-panel"><h2>${xmas ? '🎁 ' : ''}BINGO!</h2>
         <div class="bg-cards">${s.winners.map((w) => `<div><div class="bg-mini-name">${esc(nameOf(w.id, players))}</div>
@@ -213,7 +223,10 @@ export function renderBoard(el, { state: s, players, sendAction }) {
         <div style="font-weight:700;font-size:2vh;opacity:.85">Last number: ${letterOf(s.current)} ${s.current}</div>
         <div class="bg-row"><button class="btn btn-primary btn-big" data-act="keep-going">Keep going (same cards)</button><button class="btn btn-ghost btn-big" data-act="new">New game</button></div></div></div>`;
     }
+    const had = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
+    const was = had ? `[data-act="${had.dataset.act}"]${had.dataset.v !== undefined ? `[data-v="${had.dataset.v}"]` : ''}` : '';
     root.innerHTML = `${snow(xmas)}${top}<div class="bg-main">${left}${board}</div>${over}`;
+    if (was && had.dataset.act) root.querySelector(`.bg-over ${was}`)?.focus({ preventScroll: true });
     tv.size();
   }
   // The little bar that counts down to the next call.

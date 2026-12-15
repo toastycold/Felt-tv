@@ -26,6 +26,8 @@ function run() {
   const lost = !cur || cur === document.body || !cur.isConnected || !visible(cur);
   // The yellow button just appeared or became pressable (a new screen, or Start lighting up),
   // or focus got lost in a redraw: go to it. Otherwise leave the remote where it is.
+  // Panels marked data-keep-focus (like an in-game settings menu) keep the remote where it is.
+  if (!lost && cur.closest?.('[data-keep-focus]')) { prev = want; return; }
   if (want && (want !== prev || lost) && cur !== want) want.focus({ preventScroll: true });
   prev = want;
 }
