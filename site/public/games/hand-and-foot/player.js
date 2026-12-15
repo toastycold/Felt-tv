@@ -113,7 +113,7 @@ export function renderPlayer(el, ctx) {
   else {
     status = '<div class="hf-status mine">Your turn: play, then discard</div>';
     if (lastCard) hint = `You can't go out until your team has 3 clean and 2 dirty piles, so this last card has to stay.${s.undo ? ' Tap Undo to take back your last play.' : ''}`;
-    else if (!picked.length) hint = down ? 'Tap cards to make a pile or add to one. Tap one card to discard it.' : `Make piles worth ${s.minimum}+ points to lay down, or just discard.`;
+    else if (!picked.length) hint = down ? 'Tap cards to make or add to a pile, or one to discard.' : `Make piles worth ${s.minimum}+ points to lay down, or just discard.`;
     else if (picked.length === 1 && !canNew) hint = down ? 'Tap one of your piles to add it, or discard it.' : 'Discard it, or pick more cards to make a pile.';
     else if (canNew) hint = down ? 'Make a new pile, or tap one of your piles to add these.' : 'Add this pile to your lay-down.';
     else hint = 'A pile needs 3+ of the same rank, more real cards than wilds, and at most 3 wilds.';
