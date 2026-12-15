@@ -38,8 +38,12 @@ export default class HandFootEngine extends BaseGameEngine {
     this.startRound();
   }
 
+  /** Forget this turn's plays (nothing left to undo). */
+  clearUndo() { this.secret.plays = []; this.state.undo = 0; }
+
   startRound() {
     const s = this.state;
+    this.clearUndo();
     s.minimum = MINIMUMS[s.round];
     const deck = shuffle(newShoe(s.seats.length));
     this.secret.deck = deck;
@@ -131,6 +135,7 @@ export default class HandFootEngine extends BaseGameEngine {
 
   nextTurn() {
     const s = this.state;
+    this.clearUndo();
     s.turn = (s.turn + 1) % s.seats.length;
     s.step = 'draw';
   }
@@ -202,7 +207,11 @@ export default class HandFootEngine extends BaseGameEngine {
           if (pileIdx >= 0) s.piles[team][pileIdx].cards.push(...cards);
           else s.piles[team].push(newPile);
           s.moveN++;
+          // Remember it so it can be taken back this turn (e.g. you played down to a last card you can't get rid of).
+          (this.secret.plays ||= []).push({ pile: pileIdx >= 0 ? pileIdx : s.piles[team].length - 1, n: cards.length, isNew: pileIdx < 0 });
+          s.undo = this.secret.plays.length;
           if (left === 0) {
+            this.clearUndo();
             if (s.inFoot[me]) { this.say(`${this.name(me)} went out!`); this.endRound(me); break; }
             this.toFoot(me);
           }
@@ -213,6 +222,19 @@ export default class HandFootEngine extends BaseGameEngine {
           this.takeFromHand(me, idx);
           this.secret.stage[me].push({ rank, cards });
         }
+        break;
+      }
+      case 'game:undo': {
+        // Take back the last card(s) played to a pile this turn.
+        if (!mine || s.step !== 'play') return;
+        const last = (this.secret.plays || []).pop();
+        if (!last) return;
+        const pile = s.piles[team][last.pile];
+        if (!pile) { this.clearUndo(); return; }
+        this.hands[me].push(...pile.cards.splice(-last.n));
+        if (last.isNew && !pile.cards.length) s.piles[team].splice(last.pile, 1);
+        s.undo = this.secret.plays.length;
+        s.moveN++;
         break;
       }
       case 'game:unstage':

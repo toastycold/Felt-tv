@@ -55,7 +55,8 @@ export function renderPlayer(el, ctx) {
   else if (s.step === 'draw') { status = '<div class="hf-status mine">Your turn: draw</div>'; hint = canPick ? `You have two ${rankLabel(rankOf(top))}s, so you can pick up the top ${Math.min(5, s.discard.length)} from the discard pile.` : 'Draw 2 from the deck.'; }
   else {
     status = '<div class="hf-status mine">Your turn: play, then discard</div>';
-    if (!picked.length) hint = down ? 'Tap cards to make a pile or add to one. Tap one card to discard it.' : `Make piles worth ${s.minimum}+ points to lay down, or just discard.`;
+    if (lastCard) hint = `You can't go out until your team has 3 clean and 2 dirty piles, so this last card has to stay.${s.undo ? ' Tap Undo to take back your last play.' : ''}`;
+    else if (!picked.length) hint = down ? 'Tap cards to make a pile or add to one. Tap one card to discard it.' : `Make piles worth ${s.minimum}+ points to lay down, or just discard.`;
     else if (picked.length === 1 && !canNew) hint = down ? 'Tap one of your piles to add it, or discard it.' : 'Discard it, or pick more cards to make a pile.';
     else if (canNew) hint = down ? 'Make a new pile, or tap one of your piles to add these.' : 'Add this pile to your lay-down.';
     else hint = 'A pile needs 3+ of the same rank, more real cards than wilds, and at most 3 wilds.';
@@ -86,6 +87,7 @@ export function renderPlayer(el, ctx) {
     ${mine && s.step === 'draw' ? `<div class="hf-actions"><button class="btn btn-primary" id="hf-draw">Draw 2</button>${canPick ? `<button class="btn btn-primary" id="hf-pick">Pick up ${Math.min(5, s.discard.length)}</button>` : ''}</div>` : ''}
     ${mine && s.step === 'play' ? `<div class="hf-actions">
       ${canNew ? `<button class="btn btn-primary" id="hf-new">${down ? 'New pile' : 'Add to lay-down'}</button>` : ''}
+      ${s.undo ? `<button class="btn ${lastCard ? 'btn-primary' : 'btn-ghost'}" id="hf-undo">↩ Undo</button>` : ''}
       <button class="btn ${picked.length === 1 ? 'btn-primary' : 'btn-ghost'}" id="hf-discard" ${picked.length === 1 && !lastCard ? '' : 'disabled'}>Discard${picked.length === 1 ? ` ${rankLabel(rankOf(picked[0]))}` : ''}</button></div>` : ''}
     </div>
     <div class="hf-bar" style="justify-content:center;flex-wrap:wrap;gap:.6rem">${others.map((t) => `<span><i class="hf-dot" style="background:${TEAM_COLORS[t]}"></i> ${teamName(s, t, players)} ${booksHtml(s.piles[t])} ${s.scores[t]}</span>`).join('')}</div>
@@ -122,6 +124,7 @@ export function renderPlayer(el, ctx) {
   el.querySelector('#hf-new')?.addEventListener('click', () => { sendAction('game:meld', { cards: [...sel], pile: -1 }); sel = new Set(); });
   el.querySelector('#hf-discard')?.addEventListener('click', () => { sendAction('game:discard', { i: [...sel][0] }); sel = new Set(); });
   el.querySelector('#hf-lay')?.addEventListener('click', () => sendAction('game:laydown'));
+  el.querySelector('#hf-undo')?.addEventListener('click', () => { sendAction('game:undo'); sel = new Set(); });
   el.querySelector('#hf-unstage')?.addEventListener('click', () => sendAction('game:unstage'));
 }
 
