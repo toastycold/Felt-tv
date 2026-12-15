@@ -490,7 +490,8 @@ function pass(root, r) {
   const top = root.firstElementChild;
   const kids = top ? [...top.children].filter((el) => !el.matches('script, style')) : [];
   const sigs = kids.map((c) => `${c.tagName}.${c.classList[0] || ''}#${c.id}`);
-  const head = top ? `${top.tagName}.${cls(top)}` : "";
+  // Only the screen's main class counts: a state class switching on (like "picking") is not a new screen.
+  const head = top ? `${top.tagName}.${top.classList[0] || ''}` : "";
   if (r.entrance && top && !reduced) {
     let allNew = head !== r.head;
     let added = kids;
