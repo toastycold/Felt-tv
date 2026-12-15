@@ -88,7 +88,7 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
     if (ready && wilds.length) {
       for (let pi = 0; pi < piles.length; pi++) {
         const p = piles[pi];
-        if (!canAdd(p, [hand[wilds[0]]])) continue;
+        if (!canAdd(p, [hand[wilds[0]]], piles)) continue;
         const after = piles.map((x, i) => (i === pi ? { ...x, cards: [...x.cards, hand[wilds[0]]] } : x));
         if (hand.length - 1 >= keep || goingOut(1, after)) return ['game:meld', { cards: [wilds[0]], pile: pi }, wait];
       }
@@ -117,8 +117,28 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
     const r = rankOf(c);
     const n = (byRank[r] || []).length;
     const open = piles.some((p) => p.rank === r);
-    return (open ? 300 : 0) + n * 50 + value(c);
+    let v = (open ? 300 : 0) + n * 50 + value(c);
+    if (level === 'hard' && !open && n <= 1) v += feedRisk(r);
+    return v;
   };
+  // Hard robots watch the other team: don't hand them a pickup, throw what they've been throwing away,
+  // and count what's already in sight.
+  const opps = s.seats.filter((id) => s.teamOf[id] !== team);
+  const nextUp = s.seats[(s.seats.indexOf(me) + 1) % s.seats.length];
+  const pileSize = s.discard.length + 1;
+  // Cards of a rank already in sight (our hand, every pile, the discard pile) can't be in their hands.
+  const seen = {};
+  for (const c of [...hand, ...s.discard, ...s.piles.flat().flatMap((p) => p.cards)]) seen[rankOf(c)] = (seen[rankOf(c)] || 0) + 1;
+  const mostSeen = Math.max(1, ...Object.values(seen));
+  function feedRisk(r) {
+    let risk = 120 * (1 - (seen[r] || 0) / mostSeen);
+    for (const id of opps) {
+      // A rank they just threw away (or already have a pile of) is one they aren't holding a pair of.
+      if ((s.tossed?.[id] || []).includes(r)) risk -= 90;
+      if ((s.piles[s.teamOf[id]] || []).some((p) => p.rank === r && !pileDone(p))) risk -= 60;
+    }
+    return risk * Math.min(1.5, pileSize / 5);
+  }
   let best = 0, bestScore = Infinity;
   hand.forEach((c, i) => { const v = score(c, i) + (smart() ? 0 : Math.random() * 120); if (v < bestScore) { bestScore = v; best = i; } });
   return ['game:discard', { i: best }, wait];

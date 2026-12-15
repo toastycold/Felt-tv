@@ -1,6 +1,6 @@
 // Phone view for Hand and Foot: your hand, your team's piles, and what you can do.
 import { esc, nameOf } from '../../js/ui.js';
-import { handFootStyles, cardHtml, pileHtml, booksHtml, teamName, TEAM_COLORS } from './shared.js';
+import { handFootStyles, backHtml, cardHtml, pileHtml, booksHtml, teamName, TEAM_COLORS } from './shared.js';
 import { isWild, isThree, rankOf, rankFor, validPile, pileDone, cardsPoints, canGoOut, rankLabel } from './rules.js';
 import { TEAM_COLORS as TC } from './shared.js';
 
@@ -13,6 +13,44 @@ function phoneResults(s, players) {
 }
 
 let sel = new Set(), selKey = '';
+let seenView = null;   // what my hand looked like last time, to fly in the cards I just drew
+
+/** The cards in `now` that weren't in `before` (by index into `now`). */
+function newCards(before, now) {
+  const left = [...before];
+  return now.map((c, i) => { const j = left.indexOf(c); if (j >= 0) { left.splice(j, 1); return -1; } return i; }).filter((i) => i >= 0);
+}
+
+/** Cards fly from the deck (flipping face up) or from the discard pile into their spots in the hand. */
+function flyIn(el, ids, from, flip) {
+  if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const f = from.getBoundingClientRect();
+  ids.forEach((i, k) => {
+    const c = el.querySelector(`.hf-hand [data-i="${i}"]`);
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    const dx = f.left + f.width / 2 - (r.left + r.width / 2), dy = f.top + f.height / 2 - (r.top + r.height / 2);
+    const sc = Math.min(1.2, f.width / r.width || 1);
+    const time = { duration: flip ? 620 : 520, delay: k * 140, easing: 'cubic-bezier(.25,.75,.3,1)', fill: 'backwards' };
+    c.style.zIndex = 5;
+    const a = c.animate(flip ? [
+      { transform: `translate(${dx}px,${dy}px) scale(${sc})` },
+      { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 30}px) scale(0, ${(1 + sc) / 2})`, offset: 0.5 },
+      { transform: 'none' },
+    ] : [
+      { transform: `translate(${dx}px,${dy}px) scale(${sc})` },
+      { transform: `translate(${dx * 0.4}px,${dy * 0.4 - 24}px) scale(1.08)`, offset: 0.55 },
+      { transform: 'none' },
+    ], time);
+    a.onfinish = () => { c.style.zIndex = ''; };
+    if (flip) {
+      const back = document.createElement('span');
+      back.className = 'hf-flipback';
+      c.appendChild(back);
+      back.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.501 }, { opacity: 0 }], { ...time, fill: 'both' }).onfinish = () => back.remove();
+    }
+  });
+}
 
 export function renderPlayer(el, ctx) {
   const { state: s, priv = {}, me, players, sendAction } = ctx;
@@ -73,7 +111,7 @@ export function renderPlayer(el, ctx) {
   el.innerHTML = `<div class="hf-phone ${mine && s.step === 'play' && picked.length && down ? 'picking' : ''}">
     ${status}
     <div class="hf-bar"><span>Round ${s.round + 1} · need ${s.minimum}</span>
-      <span class="hf-discard">Discard ${top ? cardHtml(top) : '—'} ${s.discard.length}</span>
+      <span class="hf-discard"><span class="hf-deck" title="Deck">${backHtml(s.deckLeft ?? '')}</span><span id="hf-top">${top ? cardHtml(top) : '—'}</span> ${s.discard.length}</span>
       <span>${inFoot ? '🦶 In your foot' : `🦶 ${s.footCounts[me]} waiting`}</span></div>
     <div class="hf-box"><h4><i class="hf-dot" style="background:${TEAM_COLORS[team]}"></i>${s.teamMode ? `You & ${s.seats.filter((id) => s.teamOf[id] === team && id !== me).map(who).join(' & ')}` : 'Your piles'} ${booksHtml(piles)}<span style="margin-left:auto">${s.scores[team]}</span></h4>
       ${mates.length ? `<div class="hf-wheres">${mates.map(where).join('')}</div>` : ''}
@@ -100,6 +138,17 @@ export function renderPlayer(el, ctx) {
     el.querySelector('.hf-hand').replaceWith(oldHand);
   }
   el.querySelector('.hf-hand').dataset.sig = handSig;
+
+  // Just drew? Fly the new cards in. (Only on the real screen, once per draw.)
+  if (el.isConnected) {
+    const was = seenView;
+    seenView = { me, round: s.round, moveN: s.moveN, step: s.step, hand: [...hand], pile: s.discard.length };
+    if (was && was.me === me && was.round === s.round && mine && was.step === 'draw' && s.step === 'play' && s.moveN > was.moveN) {
+      const fresh = newCards(was.hand, hand);
+      const picked = s.discard.length < was.pile;
+      if (fresh.length) flyIn(el, fresh, el.querySelector(picked ? '#hf-top' : '.hf-deck'), !picked);
+    }
+  }
 
   // Picking a card only lifts that card and updates the buttons; nothing else is redrawn.
   const refresh = () => {

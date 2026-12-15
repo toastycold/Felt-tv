@@ -88,6 +88,10 @@ export function handFootStyles() {
     .hf-phone { display: flex; flex-direction: column; gap: .5rem; }
     .hf-status { font: 800 1.15rem var(--display); text-align: center; }
     .hf-status.mine { color: var(--gold); }
+    .hf-flipback { position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(45deg, #b8382f 0 6px, #9d2d26 6px 12px); }
+    .hf-bar .hf-deck .hf-card, .hf-bar #hf-top .hf-card { width: 2.2rem; height: 3rem; font-size: .9rem; }
+    .hf-bar .hf-deck .hf-card .n { font-size: .7rem; padding: .05rem .25rem; }
+    .hf-bar .hf-discard { gap: .3rem; }
     .hf-bar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 700; }
     .hf-box { background: rgba(0,0,0,.22); border-radius: 12px; padding: .45rem .55rem; }
     .hf-box h4 { margin: 0 0 .3rem; font: 800 .9rem var(--body); display: flex; align-items: center; gap: .4rem; }
