@@ -92,6 +92,21 @@ export function handFootStyles() {
     .hf-bar .hf-deck .hf-card, .hf-bar #hf-top .hf-card { width: 2.2rem; height: 3rem; font-size: .9rem; }
     .hf-bar .hf-deck .hf-card .n { font-size: .7rem; padding: .05rem .25rem; }
     .hf-bar .hf-discard { gap: .3rem; }
+    .hf-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin-top: .2rem; }
+    .hf-table.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hf-seat { display: flex; align-items: center; gap: .35rem; background: rgba(0,0,0,.22); border-radius: 12px; padding: .3rem .45rem;
+      border-left: 5px solid var(--team); border-top: 2px solid transparent; border-right: 2px solid transparent; border-bottom: 2px solid transparent; min-width: 0; }
+    .hf-seat.now { border-top-color: var(--gold); border-right-color: var(--gold); border-bottom-color: var(--gold); background: rgba(255,200,60,.12); }
+    .hf-seat .sprite, .hf-nosprite { flex: none; }
+    .hf-nosprite { width: 8px; }
+    .hf-seat-info { display: flex; flex-direction: column; min-width: 0; font-size: .78rem; font-weight: 700; line-height: 1.25; }
+    .hf-seat-info b { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hf-seat-info span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hf-did { display: flex; align-items: center; gap: .25rem; min-height: 1.75rem; opacity: .9; }
+    .hf-seat.now .hf-did { color: var(--gold); }
+    .hf-did .hf-card { width: 1.3rem; height: 1.75rem; font-size: .62rem; border-radius: 5px; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+    .hf-table.six .hf-seat { flex-direction: column; text-align: center; }
+    .hf-table.six .hf-seat-info { align-items: center; }
     .hf-bar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 700; }
     .hf-box { background: rgba(0,0,0,.22); border-radius: 12px; padding: .45rem .55rem; }
     .hf-box h4 { margin: 0 0 .3rem; font: 800 .9rem var(--body); display: flex; align-items: center; gap: .4rem; }

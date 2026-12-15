@@ -45,7 +45,7 @@ export default class HandFootEngine extends BaseGameEngine {
     const s = this.state;
     this.clearUndo();
     s.minimum = MINIMUMS[s.round];
-    s.tossed = {}; s.took = {};
+    s.tossed = {}; s.took = {}; s.lastAct = {};
     const deck = shuffle(newShoe(s.seats.length));
     this.secret.deck = deck;
     this.secret.hands = {}; this.secret.feet = {}; this.secret.stage = {};
@@ -175,6 +175,7 @@ export default class HandFootEngine extends BaseGameEngine {
         const took = s.discard.splice(s.discard.length - n, n);
         s.took ||= {};
         s.took[me] = [rankOf(took[took.length - 1]), ...(s.took[me] || [])].slice(0, 4);
+        (s.lastAct ||= {})[me] = { t: 'pick', c: took[took.length - 1], n };
         this.hands[me].push(...took);
         this.say(`${this.name(me)} picked up ${n} from the discard pile.`);
         s.step = 'play'; s.moveN++;
@@ -272,6 +273,7 @@ export default class HandFootEngine extends BaseGameEngine {
         // Who threw what (public, like the real table): the robots use it to avoid feeding a pickup.
         s.tossed ||= {};
         s.tossed[me] = [rankOf(card), ...(s.tossed[me] || [])].slice(0, 8);
+        (s.lastAct ||= {})[me] = { t: 'toss', c: card };
         s.moveN++;
         if (!this.hands[me].length) {
           if (s.inFoot[me]) { this.say(`${this.name(me)} went out!`); this.endRound(me); break; }

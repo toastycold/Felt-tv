@@ -1,5 +1,8 @@
 // Phone view for Hand and Foot: your hand, your team's piles, and what you can do.
 import { esc, nameOf } from '../../js/ui.js';
+import { spriteHtml } from '../../js/people.js';
+// With no TV (solo, or one phone hosting), the phone's spare space shows the table: who's playing, whose turn, what they threw.
+const NO_TV = /solo\.html$/.test(location.pathname);
 import { handFootStyles, backHtml, cardHtml, pileHtml, booksHtml, teamName, TEAM_COLORS } from './shared.js';
 import { isWild, isThree, rankOf, rankFor, validPile, pileDone, cardsPoints, canGoOut, rankLabel } from './rules.js';
 import { TEAM_COLORS as TC } from './shared.js';
@@ -19,6 +22,22 @@ let seenView = null;   // what my hand looked like last time, to fly in the card
 function newCards(before, now) {
   const left = [...before];
   return now.map((c, i) => { const j = left.indexOf(c); if (j >= 0) { left.splice(j, 1); return -1; } return i; }).filter((i) => i >= 0);
+}
+
+/** Everyone at the table, in turn order: character, cards left, what they last did, and whose turn it is. */
+function tableHtml(s, me, players, who) {
+  const seat = (id) => {
+    const now = id === s.current;
+    const p = players.find((x) => x.id === id);
+    const act = s.lastAct?.[id];
+    const did = act ? (act.t === 'pick' ? `Picked up ${act.n} ${cardHtml(act.c)}` : `Threw ${cardHtml(act.c)}`) : '';
+    return `<div class="hf-seat ${now ? 'now' : ''}" style="--team:${TEAM_COLORS[s.teamOf[id]]}">
+      ${spriteHtml(p?.person, now ? 'thinking' : 'idle', 46) || '<span class="hf-nosprite"></span>'}
+      <div class="hf-seat-info"><b>${id === me ? 'You' : who(id)}</b>
+        <span>${s.inFoot[id] ? `🦶 in foot · ${s.handCounts[id]} left` : `✋ ${s.handCounts[id]} · 🦶 ${s.footCounts[id]}`}</span>
+        <span class="hf-did">${now ? (s.step === 'draw' ? 'Drawing…' : 'Playing…') : did}</span></div></div>`;
+  };
+  return `<div class="hf-table ${s.seats.length > 4 ? 'six' : ''}">${s.seats.map(seat).join('')}</div>`;
 }
 
 /** Cards fly from the deck (flipping face up) or from the discard pile into their spots in the hand. */
@@ -129,7 +148,7 @@ export function renderPlayer(el, ctx) {
       <button class="btn ${picked.length === 1 ? 'btn-primary' : 'btn-ghost'}" id="hf-discard" ${picked.length === 1 && !lastCard ? '' : 'disabled'}>Discard${picked.length === 1 ? ` ${rankLabel(rankOf(picked[0]))}` : ''}</button></div>` : ''}
     </div>
     <div class="hf-bar" style="justify-content:center;flex-wrap:wrap;gap:.6rem">${others.map((t) => `<span><i class="hf-dot" style="background:${TEAM_COLORS[t]}"></i> ${teamName(s, t, players)} ${booksHtml(s.piles[t])} ${s.scores[t]}</span>`).join('')}</div>
-    <div class="hf-wheres" style="justify-content:center">${s.seats.filter((id) => s.teamOf[id] !== team).map(where).join('')}</div>
+    ${NO_TV || ctx.peek ? tableHtml(s, me, players, who) : `<div class="hf-wheres" style="justify-content:center">${s.seats.filter((id) => s.teamOf[id] !== team).map(where).join('')}</div>`}
   </div>`;
 
   // Same cards as before: put the old card elements back so nothing flashes.

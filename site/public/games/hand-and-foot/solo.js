@@ -84,13 +84,17 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
         if (hand.length - 3 >= keep || goingOut(3, after) || (!inFoot && hand.length === 3)) return ['game:meld', { cards: use, pile: -1 }, wait];
       }
     }
-    // 2c. Ready to go out: wilds go on any open pile they fit.
+    // 2c. Ready to go out: wilds go on any open pile they fit. A finished clean pile is only dirtied
+    //     when it's the way out (nothing left but wilds and one card to discard): clean piles score more.
     if (ready && wilds.length) {
-      for (let pi = 0; pi < piles.length; pi++) {
+      const onlyWildsLeft = inFoot && hand.length - wilds.length <= 1;
+      const order2 = piles.map((p, i) => i).sort((a, b) => Number(pileDone(piles[a])) - Number(pileDone(piles[b])));
+      for (const pi of order2) {
         const p = piles[pi];
+        if (pileDone(p) && pileClean(p) && !onlyWildsLeft) continue;
         if (!canAdd(p, [hand[wilds[0]]], piles)) continue;
         const after = piles.map((x, i) => (i === pi ? { ...x, cards: [...x.cards, hand[wilds[0]]] } : x));
-        if (hand.length - 1 >= keep || goingOut(1, after)) return ['game:meld', { cards: [wilds[0]], pile: pi }, wait];
+        if (hand.length - 1 >= keep || goingOut(1, after) || (inFoot && hand.length === 2 && canGoOut(after))) return ['game:meld', { cards: [wilds[0]], pile: pi }, wait];
       }
     }
     // 3. Wilds finish dirty piles (only when we still need dirty ones, or when it ends the round).
