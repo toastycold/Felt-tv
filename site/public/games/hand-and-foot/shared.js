@@ -95,6 +95,7 @@ export function handFootStyles() {
     .hf-phone .hf-pile[data-pile] { cursor: pointer; }
     .hf-phone.picking .hf-pile[data-pile] .hf-pilecard { outline: 3px solid var(--gold); }
     .hf-hand { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+    .hf-phone, .hf-phone * { -webkit-tap-highlight-color: transparent; }
     .hf-hand .hf-card { width: 2.55rem; height: 3.5rem; font-size: 1rem; cursor: pointer; transition: transform .12s; }
     .hf-hand .hf-card.on { transform: translateY(-7px); outline: 3px solid var(--gold); }
     .hf-hand .hf-card.three { opacity: .75; }
@@ -104,6 +105,12 @@ export function handFootStyles() {
     .hf-wheres { display: flex; flex-wrap: wrap; gap: .3rem .5rem; margin: 0 0 .35rem; }
     .hf-where { font: 700 .8rem var(--body); background: rgba(0,0,0,.25); padding: .15rem .5rem; border-radius: 99px; white-space: nowrap; }
     .hf-where.foot { background: var(--gold); color: var(--ink); }
+    .hf-pres { display: flex; flex-direction: column; gap: .4rem; width: 100%; }
+    .hf-pres-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: .2rem .55rem; align-items: center; background: rgba(0,0,0,.22);
+      border-radius: 12px; padding: .5rem .7rem; text-align: left; font-weight: 700; }
+    .hf-pres-row .rd { color: var(--gold); }
+    .hf-pres-row .tot { font: 800 1.2rem var(--display); color: var(--gold); min-width: 3.2rem; text-align: right; }
+    .hf-pres-row small { grid-column: 1 / -1; font-weight: 600; opacity: .8; font-size: .78rem; }
     .hf-discard { display: flex; align-items: center; gap: .5rem; }
     .hf-discard .hf-card { width: 2.2rem; height: 3rem; font-size: .9rem; }
     /* Tablets (iPad): use the room. */

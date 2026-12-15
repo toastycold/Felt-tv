@@ -2,7 +2,15 @@
 import { esc, nameOf } from '../../js/ui.js';
 import { handFootStyles, cardHtml, pileHtml, booksHtml, teamName, TEAM_COLORS } from './shared.js';
 import { isWild, isThree, rankOf, rankFor, validPile, pileDone, cardsPoints, canGoOut, rankLabel } from './rules.js';
-import { resultsHtml } from './board.js';
+import { TEAM_COLORS as TC } from './shared.js';
+
+/** End-of-round scores, small enough for a phone: one row per team, the breakdown underneath. */
+function phoneResults(s, players) {
+  const last = s.roundScores[s.roundScores.length - 1] || [];
+  return `<div class="hf-pres">${last.map((r, t) => `<div class="hf-pres-row"><i class="hf-dot" style="background:${TC[t]}"></i>
+    <span class="nm">${teamName(s, t, players)}</span><span class="rd">${r.total > 0 ? '+' : ''}${r.total}</span><span class="tot">${s.scores[t]}</span>
+    <small>Piles ${r.books} · Cards ${r.cards} · Left in hand ${r.minus}${r.out ? ` · Out ${r.out}` : ''}</small></div>`).join('')}</div>`;
+}
 
 let sel = new Set(), selKey = '';
 
@@ -18,7 +26,7 @@ export function renderPlayer(el, ctx) {
     el.innerHTML = `<div class="hf-phone" style="text-align:center">
       <div class="hf-status mine">${end ? (s.winner.includes(me) ? 'You win!' : `${teamName(s, s.teamOf[s.winner[0]], players)} win`) : `Round ${s.round} done`}</div>
       <p class="hf-hint">${s.outBy ? `${who(s.outBy)} went out.` : 'The deck ran out.'}</p>
-      ${resultsHtml(s, players)}
+      ${phoneResults(s, players)}
       ${isVip ? `<button class="btn btn-primary btn-big" id="hf-next">${end ? 'Play again' : `Start round ${s.round + 1}`}</button>` : ''}</div>`;
     el.querySelector('#hf-next')?.addEventListener('click', () => sendAction(end ? 'game:play-again' : 'game:next-round'));
     return;
@@ -59,6 +67,8 @@ export function renderPlayer(el, ctx) {
     ? `<span class="hf-where foot">${who(id)}: 🦶 in foot · ${s.handCounts[id]} left</span>`
     : `<span class="hf-where">${who(id)}: ✋ ${s.handCounts[id]} · 🦶 ${s.footCounts[id]} waiting</span>`;
   const mates = s.seats.filter((id) => s.teamOf[id] === team && id !== me);
+  const oldHand = el.querySelector('.hf-hand');
+  const handSig = hand.join(',');
   el.innerHTML = `<div class="hf-phone ${mine && s.step === 'play' && picked.length && down ? 'picking' : ''}">
     ${status}
     <div class="hf-bar"><span>Round ${s.round + 1} · need ${s.minimum}</span>
@@ -81,6 +91,13 @@ export function renderPlayer(el, ctx) {
     <div class="hf-bar" style="justify-content:center;flex-wrap:wrap;gap:.6rem">${others.map((t) => `<span><i class="hf-dot" style="background:${TEAM_COLORS[t]}"></i> ${teamName(s, t, players)} ${booksHtml(s.piles[t])} ${s.scores[t]}</span>`).join('')}</div>
     <div class="hf-wheres" style="justify-content:center">${s.seats.filter((id) => s.teamOf[id] !== team).map(where).join('')}</div>
   </div>`;
+
+  // Same cards as before: put the old card elements back so nothing flashes.
+  if (oldHand && oldHand.dataset.sig === handSig && oldHand !== el.querySelector('.hf-hand')) {
+    oldHand.querySelectorAll('[data-i]').forEach((c) => c.classList.toggle('on', sel.has(Number(c.dataset.i))));
+    el.querySelector('.hf-hand').replaceWith(oldHand);
+  }
+  el.querySelector('.hf-hand').dataset.sig = handSig;
 
   // Picking a card only lifts that card and updates the buttons; nothing else is redrawn.
   const refresh = () => {
