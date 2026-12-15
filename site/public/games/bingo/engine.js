@@ -18,16 +18,17 @@ const CLAIM_GRACE_MS = 3000;            // others who also had bingo on the same
 const ROWS = [0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => r * 5 + c));
 const COLS = [0, 1, 2, 3, 4].map((c) => [0, 1, 2, 3, 4].map((r) => r * 5 + c));
 const D1 = [0, 6, 12, 18, 24], D2 = [4, 8, 12, 16, 20];
-export function winningCells(pattern, ok) {
+export function winningCells(pattern, ok, used = []) {
   const all = (cells) => cells.every((i) => ok[i]);
-  if (pattern === 'line') return [...ROWS, ...COLS, D1, D2].find(all) || null;
+  // A line you already won with doesn't count again; a new line on the same card does.
+  if (pattern === 'line') return [...ROWS, ...COLS, D1, D2].find((l) => all(l) && !used.includes(l.join(','))) || null;
   const need = {
     corners: [0, 4, 20, 24],
     x: [...new Set([...D1, ...D2])],
     frame: [...new Set([...ROWS[0], ...ROWS[4], ...COLS[0], ...COLS[4]])],
     blackout: [...Array(25).keys()],
   }[pattern];
-  return need && all(need) ? need : null;
+  return need && all(need) && !used.includes(need.join(',')) ? need : null;
 }
 
 /** A card: 5 columns, B 1-15, I 16-30, N 31-45, G 46-60, O 61-75, stored row by row. Center (12) is free (0). */
@@ -71,6 +72,7 @@ export default class BingoEngine extends BaseGameEngine {
     this.secret.cards = Object.fromEntries(this.players.map((p) => [p.id, newCard()]));
     this.secret.marks = Object.fromEntries(this.players.map((p) => [p.id, []]));
     this.secret.bag = shuffle(Array.from({ length: 75 }, (_, i) => i + 1));
+    this.secret.used = {};
     Object.assign(s, { phase: 'play', calls: [], current: 0, winners: [], wonAt: 0, bad: null, paused: false });
     s.gameNo += 1;
     this.schedule(3000);
@@ -109,12 +111,14 @@ export default class BingoEngine extends BaseGameEngine {
     const s = this.state;
     const card = this.secret.cards[id];
     if (!card || s.winners.some((w) => w.id === id)) return;
+    const used = ((this.secret.used ||= {})[id] ||= []);
     const called = new Set(s.calls);
     const marks = new Set(this.secret.marks[id]);
     // A square counts if you marked it and its number has really been called (the free center always counts).
     const ok = card.map((n, i) => n === 0 || (marks.has(i) && called.has(n)));
-    const cells = winningCells(s.pattern, ok);
+    const cells = winningCells(s.pattern, ok, used);
     if (!cells) { s.bad = { id, n: (s.bad?.n || 0) + 1 }; return; }
+    used.push(cells.join(','));
     s.winners.push({ id, cells, card });
     if (s.phase === 'play') { s.phase = 'won'; s.wonAt = Date.now(); clearTimeout(this.timer); s.nextAt = 0; }
   }
@@ -169,11 +173,14 @@ export default class BingoEngine extends BaseGameEngine {
       case 'game:keep-going':
         // Same cards, keep calling for the next winner.
         if (!boss || s.phase !== 'won') return;
+        // Winners can win again with a different line; this round's winners list starts fresh.
         s.phase = 'play';
+        s.winners = [];
         this.schedule(2500);
         break;
       case 'game:new':
-        if (!boss || s.phase !== 'won') return;
+        // From the winner screen, or mid-game to change the pattern or speed.
+        if (!boss || !['won', 'play'].includes(s.phase)) return;
         s.phase = 'setup';
         clearTimeout(this.timer);
         break;

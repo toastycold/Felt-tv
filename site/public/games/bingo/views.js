@@ -160,6 +160,19 @@ export function renderBoard(el, { state: s, players, sendAction }) {
   root.className = `bg-root tv ${s.theme}`;
   if (s.current && s.current !== tv.last) { tv.last = s.current; say(s.current); tv.fresh = true; } else tv.fresh = false;
 
+  // On the setup screen, changing a choice only moves the highlight, so the remote stays on that button.
+  if (s.phase === 'setup' && tv.phase === 'setup' && root.querySelector('.bg-pats')) {
+    root.querySelectorAll('[data-act="pattern"]').forEach((b) => b.classList.toggle('on', b.dataset.v === s.pattern));
+    root.querySelectorAll('[data-act="speed"]').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === s.speed));
+    root.querySelectorAll('[data-act="theme"]').forEach((b) => b.classList.toggle('on', b.dataset.v === s.theme));
+    const xmas = s.theme === 'christmas';
+    root.querySelectorAll('.bg-title, .bg-panel h2').forEach((h) => { h.textContent = xmas ? '🎄 Christmas Bingo' : 'Bingo'; });
+    root.querySelector('.bg-snow')?.toggleAttribute('hidden', !xmas);
+    if (xmas && !root.querySelector('.bg-snow')) root.insertAdjacentHTML('afterbegin', snow(true));
+    root.querySelectorAll('.bg-chip')[0] && (root.querySelectorAll('.bg-chip')[0].textContent = PATTERNS[s.pattern].name);
+    return;
+  }
+  tv.phase = s.phase;
   const key = JSON.stringify([s.phase, s.calls.length, s.pattern, s.speed, s.theme, s.paused, s.winners.length, voice, players.length]);
   if (key !== tv.key) {
     tv.key = key;
@@ -170,6 +183,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     const top = `<div class="bg-top"><span class="bg-title">${xmas ? '🎄 Christmas Bingo' : 'Bingo'}</span>
       <span class="bg-chip">${PATTERNS[s.pattern].name}</span><span class="bg-chip">${s.calls.length} called</span>
       ${s.phase === 'play' ? `${!s.speed ? '' : `<button class="bg-tool ${s.paused ? 'on' : ''}" data-act="pause">${s.paused ? '▶ Resume' : '⏸ Pause'}</button><button class="bg-tool" data-act="next">Call now</button>`}` : ''}
+      ${s.phase === 'play' ? '<button class="bg-tool" data-act="new" title="Stop this game and pick a new pattern or speed">⚙ Change game</button>' : ''}
       <button class="bg-tool" data-act="voice" title="Read numbers out loud">${voice ? '🔊' : '🔇'}</button>
       <button class="bg-tool" data-act="full" title="Full screen">⛶ Full screen</button></div>`;
     const board = `<div class="bg-boardnums">${[...LETTERS].map((L, r) => `<span class="L">${L}</span>${Array.from({ length: 15 }, (_, k) => {

@@ -389,6 +389,19 @@ html.is-tv .shelf-sec .shelf-head { margin-bottom: .5rem; }
 html.is-tv .tv-head h1 { margin: 0; font-size: clamp(1.8rem, 4vh, 2.6rem); }
 html.is-tv .tv-head .sub { margin: .3rem 0 0; }
 html.is-tv .shelf-head h2 { display: none; }
+/* Many TVs show pages at 960×540: tighten the picker so it never scrolls. */
+@media (max-height: 640px) {
+  html.is-tv .page { padding-top: .5rem; }
+  html.is-tv .topbar { padding-top: .25rem; padding-bottom: .25rem; }
+  html.is-tv .tv-head h1 { font-size: 1.6rem; }
+  html.is-tv .tv-head .sub { display: none; }
+  html.is-tv .shelf-sec .cf { height: 47vh; min-height: 0; }
+  html.is-tv .cf-box { width: min(30vw, 37vh); }
+  html.is-tv .cf-box b { padding: .35rem .6rem .45rem; font-size: 1rem; }
+  html.is-tv .cf-foot { margin-top: .4rem; gap: 1rem; }
+  html.is-tv .cf-name { font-size: 1.7rem; }
+  html.is-tv .cf-blurb { -webkit-line-clamp: 1; }
+}
 html.is-tv .filters .token:focus-visible, html.is-tv .search:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
 /* The decorative chips are just decoration: no selecting, highlighting or long-press menus. */
 .chip-table, .poker-chip { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
