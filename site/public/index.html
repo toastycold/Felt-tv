@@ -171,6 +171,25 @@
       if (n) { count = count === n ? null : n; render(); if (isTV) document.querySelector(`#counts [data-n="${n}"]`)?.focus(); }
     };
 
+    // On a TV, landing on the search box with the remote shouldn't pop up the keyboard: it only
+    // opens once you press OK (or click) on the box.
+    if (isTV) {
+      const box = document.querySelector('#search');
+      const lock = () => { box.readOnly = true; box.setAttribute('inputmode', 'none'); };
+      let opening = false;
+      const open = () => {
+        if (!box.readOnly) return;
+        opening = true;
+        box.readOnly = false; box.setAttribute('inputmode', 'search');
+        box.blur(); box.focus();   // re-focusing makes the TV show its keyboard
+        opening = false;
+      };
+      lock();
+      box.addEventListener('click', open);
+      box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && box.readOnly) { e.preventDefault(); open(); } });
+      box.addEventListener('blur', () => { if (!box.readOnly && !opening) lock(); });
+    }
+
     // TV remote: Up from the games goes to the search box and player counts, Left/Right move
     // along that row, Down goes back to the games.
     if (isTV) addEventListener('keydown', (e) => {

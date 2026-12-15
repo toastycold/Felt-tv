@@ -168,6 +168,8 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     const xmas = s.theme === 'christmas';
     root.querySelectorAll('.bg-title, .bg-panel h2').forEach((h) => { h.textContent = xmas ? '🎄 Christmas Bingo' : 'Bingo'; });
     root.querySelector('.bg-snow')?.toggleAttribute('hidden', !xmas);
+    const star = root.querySelector('.bg-big .face b');
+    if (star && !s.current) star.textContent = xmas ? '🎅' : '★';
     if (xmas && !root.querySelector('.bg-snow')) root.insertAdjacentHTML('afterbegin', snow(true));
     root.querySelectorAll('.bg-chip')[0] && (root.querySelectorAll('.bg-chip')[0].textContent = PATTERNS[s.pattern].name);
     return;
