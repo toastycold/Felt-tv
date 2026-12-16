@@ -9,7 +9,7 @@ export const COLOR_NAME = { w: 'White', b: 'Black' };
 const VAL = { Q: 9, R: 5, B: 3, N: 3, P: 1, K: 0 };
 
 /** The 8x8 board, seen from `view` ('w' = White at the bottom). */
-export function boardHtml(fen, { view = 'w', last = null, check = false, sel = -1, targets = [], mine = '' } = {}) {
+export function boardHtml(fen, { view = 'w', last = null, check = false, sel = -1, targets = [], mine = '', hintFrom = -1, hintTo = -1 } = {}) {
   const pos = fromFen(fen);
   const cells = [];
   const kingInCheck = check ? pos.b.indexOf(pos.turn === 'w' ? 'K' : 'k') : -1;
@@ -19,7 +19,8 @@ export function boardHtml(fen, { view = 'w', last = null, check = false, sel = -
     const p = pos.b[i];
     const cls = ['ch-sq', (r + c) % 2 ? 'dark' : 'light',
       last && (last.from === i || last.to === i) ? 'last' : '', i === kingInCheck ? 'check' : '', i === sel ? 'sel' : '',
-      targets.includes(i) ? (p || (last && false) ? 'tgt cap' : 'tgt') : '', mine && p && colorOf(p) === mine ? 'mine' : ''].join(' ');
+      targets.includes(i) ? (p ? 'tgt cap' : 'tgt') : '', mine && p && colorOf(p) === mine ? 'mine' : '',
+      i === hintFrom ? 'hint-from' : '', i === hintTo ? 'hint-to' : ''].join(' ');
     const fileLbl = vr === 7 ? `<i class="f">${sqName(i)[0]}</i>` : '';
     const rankLbl = vc === 0 ? `<i class="r">${sqName(i)[1]}</i>` : '';
     cells.push(`<div class="${cls}" data-sq="${i}">${rankLbl}${fileLbl}${p ? pieceSvg(p) : ''}</div>`);
@@ -164,6 +165,39 @@ export function chessStyles() {
     .ch-flourish small { display: block; font: italic 600 clamp(.85rem, 2.4vmin, 1.5rem) var(--serif); color: var(--brass); margin-top: .1em; white-space: normal; }
     .ch-phone .ch-flourish { top: 22%; }
     .ch-sheet h4 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ch-sq.hint-from::before, .ch-sq.hint-to::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; z-index: 2; pointer-events: none;
+      box-shadow: 0 0 0 .22em rgba(120,220,255,.9), 0 0 1em rgba(120,220,255,.8); animation: ch-glow 1.4s ease-in-out infinite; }
+    .ch-sq.hint-to::before { inset: 30%; background: rgba(120,220,255,.45); }
+    @keyframes ch-glow { 50% { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .ch-sq.hint-from::before, .ch-sq.hint-to::before { animation: none; } }
+    .ch-lesson { background: linear-gradient(#f5ecd6, #e9dcbc); color: #3a2a1a; border-radius: 8px; padding: .45rem .7rem .5rem; box-shadow: 0 8px 20px rgba(0,0,0,.45); font: 400 .92rem/1.35 Georgia, var(--serif); }
+    .ch-lesson h4 { margin: 0 0 .25rem; display: flex; justify-content: space-between; font: 800 .95rem var(--serif); color: #8a2b20; border-bottom: 2px solid #8a2b20; }
+    .ch-lesson h4 span { font: 700 .8rem var(--type); color: #8a6a4a; }
+    .ch-lesson p { margin: .15rem 0; }
+    .ch-lesson .last { color: #5a4632; }
+    .ch-lesson .next b { color: #1d5c7a; }
+    .ch-lesson .wait { font-style: italic; color: #7a6650; }
+    .ch-lesson .done b { color: #8a2b20; }
+    .ch-tv .ch-lesson { font-size: 1.15rem; } .ch-tv .ch-lesson h4 { font-size: 1.2rem; }
+    .ch-phone .hint .err { color: #ff9b84; font-style: normal; }
+    .ch-modes button { font-family: var(--serif); font-weight: 800; }
+    .ch-lessons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; width: 100%; max-width: 34rem; }
+    .ch-tv-setup .ch-lessons { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 70rem; }
+    .ch-lessons button { display: flex; flex-direction: column; align-items: center; padding: .4rem .3rem; border-radius: 10px; border: 2px solid rgba(214,178,106,.35);
+      background: rgba(0,0,0,.3); color: var(--cream); cursor: pointer; font: 800 .92rem var(--serif); }
+    .ch-lessons button small { font: italic 600 .75rem var(--serif); color: var(--brass); }
+    .ch-lessons button.on { border-color: var(--brass); background: linear-gradient(#d9b46a, #a77d34); color: var(--ink); }
+    .ch-lessons button.on small { color: #4a3416; }
+    .ch-tv-setup .ch-lessons button { font-size: 1.3rem; padding: .7rem .5rem; } .ch-tv-setup .ch-lessons button small { font-size: 1rem; }
+    .ch-lesson-blurb { margin: 0; max-width: 34rem; font: italic 600 .95rem var(--serif); color: var(--brass); }
+    .ch-tv-setup .ch-lesson-blurb { font-size: 1.3rem; max-width: 60rem; }
+    .ch-phone-setup { gap: .7rem; padding-top: 1.4rem; }
+    .ch-phone-setup .ch-title { font-size: 1.7rem; }
+    .ch-phone-setup .ch-modes { flex-wrap: nowrap; gap: .4rem; }
+    .ch-phone-setup .ch-modes button { font-size: .85rem; padding: .45rem .55rem; white-space: nowrap; }
+    .ch-phone-setup .ch-lessons button { padding: .3rem .25rem; font-size: .85rem; }
+    .ch-phone-setup .ch-lesson-blurb { font-size: .85rem; }
+    .ch-phone .ch-lesson { font-size: .84rem; padding: .35rem .6rem .4rem; }
     .ch-clocks { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
     .ch-clocks button { font: 700 1rem var(--type); padding: .55rem .9rem; border-radius: 10px; border: 2px solid rgba(214,178,106,.4); background: rgba(0,0,0,.3); color: var(--cream); cursor: pointer; }
     .ch-clocks button.on { border-color: var(--brass); background: linear-gradient(#d9b46a, #a77d34); color: var(--ink); }

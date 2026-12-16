@@ -2,6 +2,7 @@
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { fromFen, toFen, legalMoves, makeMove, gameStatus, repKey, san, other } from './rules.js';
 import { openingFor } from './openings.js';
+import { lessonById, sanWords } from './lessons.js';
 
 export const CLOCKS = {
   none: { label: 'No clock', ms: 0, inc: 0 },
@@ -16,6 +17,9 @@ export default class ChessEngine extends BaseGameEngine {
       phase: 'lobby',        // lobby | setup | play | over
       w: '', b: '',          // player ids
       clock: 'none',
+      lessonId: '',          // setup: '' = a normal game, else the opening to learn
+      lesson: null,          // during a lesson: { id, ply, done, learner }
+      error: null,
       fen: '', turn: 'w', moves: [], last: null, check: false, moveN: 0,
       time: null,            // { w: ms left, b: ms left, inc, at: ms left for the mover when the turn started, k }
       drawOffer: '',         // color offering a draw
@@ -38,13 +42,21 @@ export default class ChessEngine extends BaseGameEngine {
 
   newGame() {
     const s = this.state;
-    const c = CLOCKS[s.clock] || CLOCKS.none;
+    const lesson = lessonById(s.lessonId);
+    if (lesson) {
+      // The one who picked the lesson (the first player) plays the side it teaches.
+      const learner = this.players[0]?.id;
+      const other = [s.w, s.b].find((id) => id !== learner) || s.b;
+      if (lesson.side === 'w') { s.w = learner; s.b = other; } else { s.b = learner; s.w = other; }
+    }
+    const c = lesson ? CLOCKS.none : CLOCKS[s.clock] || CLOCKS.none;
     this.pos = fromFen();
     this.seen = { [repKey(this.pos)]: 1 };
     Object.assign(s, {
       phase: 'play', fen: toFen(this.pos), turn: 'w', moves: [], last: null, check: false, moveN: 0,
       time: c.ms ? { w: c.ms, b: c.ms, inc: c.inc, startedAt: Date.now() } : null,
-      drawOffer: '', result: '', reason: '', opening: '', openingK: 0,
+      drawOffer: '', result: '', reason: '', opening: '', openingK: 0, error: null,
+      lesson: lesson ? { id: lesson.id, ply: 0, done: false } : null,
     });
     this.armClock();
     this.sync();
@@ -90,7 +102,9 @@ export default class ChessEngine extends BaseGameEngine {
     const color = this.colorOf(me);
 
     if (type === 'game:clock' && s.phase === 'setup' && (boss || color) && CLOCKS[p?.clock]) { s.clock = p.clock; this.sync(); return; }
+    if (type === 'game:lesson' && s.phase === 'setup' && (boss || color)) { s.lessonId = lessonById(p?.id) ? p.id : ''; this.sync(); return; }
     if (type === 'game:begin' && s.phase === 'setup' && (boss || color)) { this.newGame(); return; }
+    s.error = null;
     if (type === 'game:again' && s.phase === 'over' && (boss || color)) {
       [s.w, s.b] = [s.b, s.w];          // swap colors every game
       s.phase = 'setup'; this.sync(); return;
@@ -110,6 +124,14 @@ export default class ChessEngine extends BaseGameEngine {
     const m = legalMoves(pos).find((x) => x.from === p.from && x.to === p.to && (!x.promo || x.promo === (p.promo || 'Q')));
     if (!m) return;
     const note = san(pos, m);
+    // In a lesson, only the book move counts (until the lesson's moves run out).
+    const lesson = s.lesson && !s.lesson.done ? lessonById(s.lesson.id) : null;
+    if (lesson) {
+      const want = lesson.moves[s.lesson.ply][0];
+      if (note !== want) { s.error = { to: me, text: `In this lesson, play ${sanWords(want)}.` }; this.sync(); return; }
+      s.lesson.ply += 1;
+      if (s.lesson.ply >= lesson.moves.length) s.lesson.done = true;
+    }
     this.pos = makeMove(pos, m);
     const key = repKey(this.pos);
     this.seen[key] = (this.seen[key] || 0) + 1;
