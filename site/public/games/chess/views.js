@@ -3,7 +3,7 @@
 import { esc, nameOf } from '../../js/ui.js';
 import { spriteHtml } from '../../js/people.js';
 import { fromFen, legalMoves, colorOf, other, san } from './rules.js';
-import { LESSONS, lessonById, sanWords } from './lessons.js';
+import { LESSONS, CATEGORIES, lessonById, sanWords } from './lessons.js';
 import { pieceSvg } from './pieces.js';
 import { chooseMove } from './ai.js';
 import { boardHtml, captured, takenHtml, clockText, clockLeft, tickClocks, animateLast, chessStyles, CLOCKS, COLOR_NAME } from './shared.js';
@@ -20,14 +20,16 @@ const ctxState = () => current;
 function plaque(s, color, players, { now = false, size = 46 } = {}) {
   const id = s[color];
   const person = players.find((p) => p.id === id)?.person;
-  const { took, lead } = s.fen && s.phase !== 'setup' ? captured(s.fen) : { took: { w: [], b: [] }, lead: 0 };
+  // Lessons that start from a set-up position have no "captured" pieces to show.
+  const showTaken = s.fen && s.phase !== 'setup' && !(s.lesson && lessonById(s.lesson.id)?.fen);
+  const { took, lead } = showTaken ? captured(s.fen) : { took: { w: [], b: [] }, lead: 0 };
   const myLead = color === 'w' ? lead : -lead;
   const pose = s.phase === 'over' ? (s.result === color ? 'cheering' : s.result === 'draw' ? 'idle' : 'eliminated') : now ? 'thinking' : 'idle';
   return `<div class="ch-plaque ${now ? 'now' : ''}">
     ${spriteHtml(person, pose, size)}
     <div class="who"><span class="nm">${esc(nameOf(id, players))}</span>
       <span class="side"><i class="dot ${color}" style="display:inline-block;vertical-align:-.1em"></i> ${COLOR_NAME[color]} · ${s.wins?.[id] || 0} win${s.wins?.[id] === 1 ? '' : 's'}</span>
-      ${s.fen && s.phase !== 'setup' ? takenHtml(took[color], myLead) : ''}</div>
+      ${showTaken ? takenHtml(took[color], myLead) : ''}</div>
     ${s.time ? `<span class="ch-clock" data-c="${color}">${clockText(clockLeft(s, color))}</span>` : ''}
   </div>`;
 }
@@ -68,20 +70,22 @@ function bannerHtml(s, players) {
   const nm = (c) => esc(nameOf(s[c], players));
   if (s.phase === 'over') {
     if (s.result === 'draw') return `<div class="ch-banner">Draw<small>${REASON[s.reason] || ''}</small></div>`;
-    return `<div class="ch-banner">${nm(s.result)} wins<small>${COLOR_NAME[s.result]} wins ${REASON[s.reason] || ''}</small></div>`;
+    return `<div class="ch-banner">${nm(s.result)} ${nm(s.result) === 'You' ? 'win' : 'wins'}<small>${COLOR_NAME[s.result]} wins ${REASON[s.reason] || ''}</small></div>`;
   }
   const offer = s.drawOffer ? `<small>${nm(s.drawOffer)} offers a draw</small>` : '';
   return `<div class="ch-banner">${s.check ? 'Check! ' : ''}${nm(s.turn)} to move${offer || `<small>${COLOR_NAME[s.turn]}'s move ${Math.floor(s.moveN / 2) + 1}</small>`}</div>`;
 }
 
-let learnOpen = false;   // the "Learn an opening" list is showing on the setup screen
+let learnOpen = false, learnCat = '';   // the "Learn an opening" list is showing on the setup screen
 function setupHtml(s, players, canStart, tv) {
   const learn = learnOpen || !!s.lessonId;
   const dis = canStart ? '' : 'disabled';
   const tabs = `<div class="ch-clocks ch-modes"><button type="button" class="${learn ? '' : 'on'}" data-mode="play" ${dis}>♟ Play a game</button><button type="button" class="${learn ? 'on' : ''}" data-mode="learn" ${dis}>📖 Learn an opening</button></div>`;
   const first = esc(nameOf(players[0]?.id, players));
+  const cat = learnCat || lessonById(s.lessonId)?.cat || 'open';
   const body = learn
-    ? `<div class="ch-lessons">${LESSONS.map((l) => `<button type="button" class="${s.lessonId === l.id ? 'on' : ''}" data-lesson="${l.id}" ${dis}><b>${esc(l.name)}</b><small>as ${l.side === 'w' ? 'White' : 'Black'}</small></button>`).join('')}</div>
+    ? `<div class="ch-cats">${CATEGORIES.map(([k, label]) => `<button type="button" class="${cat === k ? 'on' : ''}" data-cat="${k}">${label}</button>`).join('')}</div>
+      <div class="ch-lessons">${LESSONS.filter((l) => l.cat === cat).map((l) => `<button type="button" class="${s.lessonId === l.id ? 'on' : ''}" data-lesson="${l.id}" ${dis}><b>${esc(l.name)}</b><small>as ${l.side === 'w' ? 'White' : 'Black'}</small></button>`).join('')}</div>
       <p class="ch-lesson-blurb">${s.lessonId ? `${esc(lessonById(s.lessonId).blurb)} ${players[0]?.id && first === 'You' ? 'You play' : `${first} plays`} ${lessonById(s.lessonId).side === 'w' ? 'White' : 'Black'} and follow${first === 'You' ? '' : 's'} the glowing moves.` : 'Pick an opening to learn, move by move.'}</p>`
     : `<div class="vs">${plaque(s, 'w', players, { size: tv ? 96 : 46 })}<span>versus</span>${plaque(s, 'b', players, { size: tv ? 96 : 46 })}</div>
       <div class="ch-clocks">${Object.entries(CLOCKS).map(([k, c]) => `<button type="button" class="${s.clock === k ? 'on' : ''}" ${canStart ? `data-clock="${k}"` : 'disabled'}>${c.label}</button>`).join('')}</div>`;
@@ -99,7 +103,8 @@ function lessonHtml(s, players, me) {
   if (!lesson) return '';
   const nm = (c) => (s[c] === me ? 'You' : esc(nameOf(s[c], players)));
   const ply = s.lesson.ply;
-  const lastNote = ply > 0 ? `<p class="last"><b>${nm((ply - 1) % 2 ? 'b' : 'w')}: ${esc(sanWords(lesson.moves[ply - 1][0]))}.</b> ${esc(lesson.moves[ply - 1][1])}</p>` : `<p class="last">${esc(lesson.blurb)}</p>`;
+  const start = lesson.fen ? fromFen(lesson.fen).turn : 'w';
+  const lastNote = ply > 0 ? `<p class="last"><b>${nm((ply - 1) % 2 ? other(start) : start)}: ${esc(sanWords(lesson.moves[ply - 1][0]))}.</b> ${esc(lesson.moves[ply - 1][1])}</p>` : `<p class="last">${esc(lesson.blurb)}</p>`;
   let next;
   if (s.lesson.done) next = `<p class="next done">${esc(lesson.done)} <b>Now play it out!</b></p>`;
   else {
@@ -125,6 +130,7 @@ function wireSetup(el, sendAction) {
     learnOpen = b.dataset.mode === 'learn';
     if (!learnOpen) sendAction('game:lesson', { id: '' }); else el.dispatchEvent(new CustomEvent('ch-redraw'));
   }));
+  el.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => { learnCat = b.dataset.cat; el.dispatchEvent(new CustomEvent('ch-redraw')); }));
   el.querySelectorAll('[data-lesson]').forEach((b) => (b.onclick = () => sendAction('game:lesson', { id: b.dataset.lesson })));
   el.querySelector('#ch-begin')?.addEventListener('click', () => sendAction('game:begin'));
 }
@@ -139,7 +145,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     el.addEventListener('ch-redraw', () => renderBoard(el, { state: s, players, sendAction }), { once: true });
     return;
   }
-  learnOpen = false;
+  learnOpen = false; learnCat = '';
   const hint = lessonMove(s);
   const teaching = s.lesson && s.phase === 'play';
   el.innerHTML = `<div class="ch-root ch-room ch-tv">
@@ -149,7 +155,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
       ${bannerHtml(s, players)}
       ${teaching ? lessonHtml(s, players, '') : ''}
       ${sheetHtml(s, 40)}
-      ${s.phase === 'over' ? '<div class="acts"><button class="btn btn-primary btn-big" id="ch-again">Play again (swap colors)</button></div>' : ''}
+      ${s.phase === 'over' ? `<div class="acts"><button class="btn btn-primary btn-big" id="ch-again">${s.lesson ? 'Back to the lessons' : 'Play again (swap colors)'}</button></div>` : ''}
       ${plaque(s, 'w', players, { now: s.phase === 'play' && s.turn === 'w', size: 80 })}
     </div></div>`;
   el.querySelector('#ch-again')?.addEventListener('click', () => sendAction('game:again'));
@@ -186,7 +192,7 @@ export function renderPlayer(el, ctx) {
     el.addEventListener('ch-redraw', () => renderPlayer(el, ctx), { once: true });
     return;
   }
-  learnOpen = false;
+  learnOpen = false; learnCat = '';
   const rerender = () => renderPlayer(el, ctx);
   const view = color || 'w';
   const key = `${s.moveN}|${s.phase}`;
@@ -198,7 +204,7 @@ export function renderPlayer(el, ctx) {
   const targets = [...new Set(from.map((m) => m.to))];
 
   let hint = '';
-  if (s.phase === 'over') hint = s.result === 'draw' ? 'A draw.' : s.result === color ? 'You win! ♛' : color ? 'Good game.' : '';
+  if (s.phase === 'over') hint = '';   // the banner says who won
   else if (!color) hint = 'Watching. Chess is for 2 players.';
   else if (s.drawOffer && s.drawOffer !== color) hint = `${esc(nameOf(s[s.drawOffer], players))} offers a draw.`;
   else if (myTurn) hint = s.check ? 'Check! Get your king out of danger.' : ui.sel >= 0 ? (targets.length ? 'Tap where it goes.' : "That piece can't move.") : 'Your move. Tap a piece.';
@@ -210,7 +216,7 @@ export function renderPlayer(el, ctx) {
   const book = myTurn ? lessonMove(s) : null;
 
   let acts = '';
-  if (s.phase === 'over') acts = isVip ? '<button class="btn btn-primary btn-big" id="ch-again">Play again (swap colors)</button>' : '';
+  if (s.phase === 'over') acts = isVip ? `<button class="btn btn-primary btn-big" id="ch-again">${s.lesson ? 'Back to the lessons' : 'Play again (swap colors)'}</button>` : '';
   else if (color) {
     if (s.drawOffer && s.drawOffer !== color) acts = '<button class="btn btn-primary" id="ch-accept">Accept draw</button><button class="btn btn-ghost" id="ch-decline">Keep playing</button>';
     else acts = `${s.lesson ? '' : `<button class="btn btn-ghost" id="ch-offer" ${s.drawOffer === color ? 'disabled' : ''}>${s.drawOffer === color ? 'Draw offered' : '½ Offer draw'}</button>`}

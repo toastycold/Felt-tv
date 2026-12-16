@@ -181,6 +181,10 @@ export function chessStyles() {
     .ch-tv .ch-lesson { font-size: 1.15rem; } .ch-tv .ch-lesson h4 { font-size: 1.2rem; }
     .ch-phone .hint .err { color: #ff9b84; font-style: normal; }
     .ch-modes button { font-family: var(--serif); font-weight: 800; }
+    .ch-cats { display: flex; gap: .3rem; justify-content: center; }
+    .ch-cats button { border: 0; background: none; color: var(--brass); font: italic 600 .95rem var(--serif); padding: .2rem .5rem; border-bottom: 2px solid transparent; cursor: pointer; }
+    .ch-cats button.on { color: var(--cream); border-bottom-color: var(--brass); }
+    .ch-tv-setup .ch-cats button { font-size: 1.4rem; }
     .ch-lessons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; width: 100%; max-width: 34rem; }
     .ch-tv-setup .ch-lessons { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 70rem; }
     .ch-lessons button { display: flex; flex-direction: column; align-items: center; padding: .4rem .3rem; border-radius: 10px; border: 2px solid rgba(214,178,106,.35);

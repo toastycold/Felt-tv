@@ -50,10 +50,10 @@ export default class ChessEngine extends BaseGameEngine {
       if (lesson.side === 'w') { s.w = learner; s.b = other; } else { s.b = learner; s.w = other; }
     }
     const c = lesson ? CLOCKS.none : CLOCKS[s.clock] || CLOCKS.none;
-    this.pos = fromFen();
+    this.pos = fromFen(lesson?.fen);   // some lessons start from a set-up position
     this.seen = { [repKey(this.pos)]: 1 };
     Object.assign(s, {
-      phase: 'play', fen: toFen(this.pos), turn: 'w', moves: [], last: null, check: false, moveN: 0,
+      phase: 'play', fen: toFen(this.pos), turn: this.pos.turn, moves: [], last: null, check: false, moveN: 0,
       time: c.ms ? { w: c.ms, b: c.ms, inc: c.inc, startedAt: Date.now() } : null,
       drawOffer: '', result: '', reason: '', opening: '', openingK: 0, error: null,
       lesson: lesson ? { id: lesson.id, ply: 0, done: false } : null,

@@ -2,7 +2,7 @@
 // The learner plays `side`; the other side (a robot, or a friend following the hints) plays the book replies.
 
 export const LESSONS = [
-  { id: 'italian', name: 'Italian Game', side: 'w', blurb: 'The friendliest opening: quick development and a bishop aimed at Black\'s weak spot.', moves: [
+  { id: 'italian', cat: 'open', name: 'Italian Game', side: 'w', blurb: 'The friendliest opening: quick development and a bishop aimed at Black\'s weak spot.', moves: [
     ['e4', 'Grab the center with your king\'s pawn and open lines for your queen and bishop.'],
     ['e5', 'Black takes an equal share of the center.'],
     ['Nf3', 'Bring out a knight and attack the pawn on e5.'],
@@ -15,7 +15,7 @@ export const LESSONS = [
     ['d6', 'Black protects e5 and opens a path for the light-squared bishop.'],
     ['O-O', 'Castle: your king is tucked away and your rook joins the game.'],
   ], done: 'Both sides are developed and safe. Typical plan for White: Re1, Nbd2, and push d4 when the time is right.' },
-  { id: 'ruy', name: 'Ruy López', side: 'w', blurb: 'The "Spanish Game," played for 500 years and still a favorite of world champions.', moves: [
+  { id: 'ruy', cat: 'open', name: 'Ruy López', side: 'w', blurb: 'The "Spanish Game," played for 500 years and still a favorite of world champions.', moves: [
     ['e4', 'Take the center with your king\'s pawn.'],
     ['e5', 'Black answers in the center.'],
     ['Nf3', 'Develop and attack e5.'],
@@ -33,7 +33,7 @@ export const LESSONS = [
     ['c3', 'Prepare d4, the main plan in the Ruy López.'],
     ['O-O', 'Black castles. This is the Closed Ruy López, a deep battle for the center.'],
   ], done: 'This is one of the most played positions in chess history. White usually goes h3 and d4 next.' },
-  { id: 'scotch', name: 'Scotch Game', side: 'w', blurb: 'Hit the center right away and open the game up.', moves: [
+  { id: 'scotch', cat: 'open', name: 'Scotch Game', side: 'w', blurb: 'Hit the center right away and open the game up.', moves: [
     ['e4', 'Take the center.'],
     ['e5', 'Black answers in the center.'],
     ['Nf3', 'Develop and attack e5.'],
@@ -50,7 +50,7 @@ export const LESSONS = [
     ['Nd5', 'The knight finds a good square in the middle.'],
     ['c4', 'Kick it again and grab more space.'],
   ], done: 'White has space and Black has a couple of weak pawns, but Black\'s pieces are lively. A rich fight.' },
-  { id: 'fried', name: 'Fried Liver Attack', side: 'w', blurb: 'A wild trap: sacrifice a knight and drag Black\'s king into the open.', moves: [
+  { id: 'fried', cat: 'open', name: 'Fried Liver Attack', side: 'w', blurb: 'A wild trap: sacrifice a knight and drag Black\'s king into the open.', moves: [
     ['e4', 'Take the center.'],
     ['e5', 'Black answers.'],
     ['Nf3', 'Develop and attack e5.'],
@@ -67,7 +67,7 @@ export const LESSONS = [
     ['Ke6', 'The king steps forward to protect the knight.'],
     ['Nc3', 'Pile up on d5. Black\'s king is stuck in the middle of the board.'],
   ], done: 'Black\'s king is in big trouble. White follows up with d4 and brings everything into the attack.' },
-  { id: 'kings-gambit', name: 'King\'s Gambit', side: 'w', blurb: 'The romantic opening of the 1800s: give up a pawn to attack.', moves: [
+  { id: 'kings-gambit', cat: 'open', name: 'King\'s Gambit', side: 'w', blurb: 'The romantic opening of the 1800s: give up a pawn to attack.', moves: [
     ['e4', 'Take the center.'],
     ['e5', 'Black answers.'],
     ['f4', 'The gambit: offer a pawn to rip open the f-file and Black\'s center.'],
@@ -82,7 +82,7 @@ export const LESSONS = [
     ['d5', 'Black gives a pawn back to block the bishop.'],
     ['exd5', 'Take it.'],
   ], done: 'A sharp, open position. White will win back the f4 pawn and attack; Black has to be careful with the king.' },
-  { id: 'qg', name: 'Queen\'s Gambit', side: 'w', blurb: 'The opening from the show: offer a pawn to win the center.', moves: [
+  { id: 'qg', cat: 'open', name: 'Queen\'s Gambit', side: 'w', blurb: 'The opening from the show: offer a pawn to win the center.', moves: [
     ['d4', 'Take the center with your queen\'s pawn.'],
     ['d5', 'Black answers.'],
     ['c4', 'The Queen\'s Gambit: offer the c-pawn to lure Black\'s d-pawn away from the center.'],
@@ -97,7 +97,7 @@ export const LESSONS = [
     ['Nbd7', 'Black supports the center (the Orthodox Defense).'],
     ['Rc1', 'Put your rook on the c-file, where the action will be.'],
   ], done: 'A classic position. White presses on the queenside; Black looks to free the game with ...c5 or ...e5.' },
-  { id: 'london', name: 'London System', side: 'w', blurb: 'A simple setup you can play against almost anything.', moves: [
+  { id: 'london', cat: 'open', name: 'London System', side: 'w', blurb: 'A simple setup you can play against almost anything.', moves: [
     ['d4', 'Take the center.'],
     ['d5', 'Black answers.'],
     ['Bf4', 'Get the dark-squared bishop out before e3 locks it in.'],
@@ -112,7 +112,7 @@ export const LESSONS = [
     ['Bd6', 'Black offers to trade bishops.'],
     ['Bg3', 'Keep your good bishop. If Black trades, your h-pawn takes back toward the center.'],
   ], done: 'Same setup every game. White\'s plan: Bd3, castle, and jump a knight into e5.' },
-  { id: 'sicilian', name: 'Sicilian Defense', side: 'b', blurb: 'The fighting answer to 1.e4, a favorite of Fischer and Kasparov.', moves: [
+  { id: 'sicilian', cat: 'open', name: 'Sicilian Defense', side: 'b', blurb: 'The fighting answer to 1.e4, a favorite of Fischer and Kasparov.', moves: [
     ['e4', 'White takes the center.'],
     ['c5', 'The Sicilian: fight for the center from the side, instead of copying White.'],
     ['Nf3', 'White develops.'],
@@ -128,7 +128,7 @@ export const LESSONS = [
     ['Nb3', 'The knight retreats.'],
     ['Be6', 'Develop the bishop to a strong square.'],
   ], done: 'The Najdorf, one of the richest openings in chess. Black often plays ...Be7, ...O-O and ...b5 next.' },
-  { id: 'french', name: 'French Defense', side: 'b', blurb: 'A rock-solid setup: let White push, then attack the pawn chain.', moves: [
+  { id: 'french', cat: 'open', name: 'French Defense', side: 'b', blurb: 'A rock-solid setup: let White push, then attack the pawn chain.', moves: [
     ['e4', 'White takes the center.'],
     ['e6', 'The French: get ready to challenge with ...d5, backed up by this pawn.'],
     ['d4', 'White grabs more center.'],
@@ -140,7 +140,7 @@ export const LESSONS = [
     ['Nf3', 'White defends d4 again.'],
     ['Qb6', 'Your queen piles onto d4 and eyes b2 too.'],
   ], done: 'Black keeps hitting d4. Next come ...Bd7 and ...Nge7 to f5, adding even more pressure.' },
-  { id: 'caro', name: 'Caro-Kann Defense', side: 'b', blurb: 'Solid like the French, but your light bishop gets out first.', moves: [
+  { id: 'caro', cat: 'open', name: 'Caro-Kann Defense', side: 'b', blurb: 'Solid like the French, but your light bishop gets out first.', moves: [
     ['e4', 'White takes the center.'],
     ['c6', 'The Caro-Kann: prepare ...d5 without blocking in your light bishop.'],
     ['d4', 'White grabs more center.'],
@@ -156,7 +156,7 @@ export const LESSONS = [
     ['Nf3', 'White develops.'],
     ['Nd7', 'Develop and stop White\'s knight from landing on e5.'],
   ], done: 'Solid and safe. Black will play ...Ngf6, ...e6 and castle, with a sturdy position.' },
-  { id: 'kid', name: 'King\'s Indian Defense', side: 'b', blurb: 'Let White take the center, then attack it, and the king.', moves: [
+  { id: 'kid', cat: 'open', name: 'King\'s Indian Defense', side: 'b', blurb: 'Let White take the center, then attack it, and the king.', moves: [
     ['d4', 'White takes the center.'],
     ['Nf6', 'Develop and stop e4 for now.'],
     ['c4', 'White grabs space.'],
@@ -174,7 +174,7 @@ export const LESSONS = [
     ['d5', 'White closes the center and kicks your knight.'],
     ['Ne7', 'The knight heads for the kingside. Next: ...f5 and an attack on White\'s king.'],
   ], done: 'The classic King\'s Indian: White attacks on the queenside, Black attacks the king with ...f5. A race!' },
-  { id: 'scholar', name: 'Scholar\'s Mate', side: 'w', blurb: 'The famous four-move checkmate, and why you should watch f7.', moves: [
+  { id: 'scholar', cat: 'mate', name: 'Scholar\'s Mate', side: 'w', blurb: 'The famous four-move checkmate, and why you should watch f7.', moves: [
     ['e4', 'Open lines for your queen and bishop.'],
     ['e5', 'Black answers.'],
     ['Bc4', 'Aim the bishop at f7.'],
@@ -183,7 +183,120 @@ export const LESSONS = [
     ['Nf6', 'Black attacks your queen, but forgets about f7!'],
     ['Qxf7#', 'Checkmate! The bishop protects your queen, so the king can\'t take it.'],
   ], done: 'Checkmate in four. When you\'re Black, stop it with ...g6 or ...Qe7 to guard f7.' },
+  { id: 'fools', cat: 'mate', name: 'Fool\'s Mate', side: 'b', blurb: 'The fastest checkmate there is: two moves. Watch how White walks into it.', moves: [
+    ['f3', 'White pushes a pawn that opens the diagonal to their own king. A weakening move!'],
+    ['e5', 'Open a path for your queen.'],
+    ['g4', 'White weakens that diagonal even more. Now there\'s a hole leading straight to the king.'],
+    ['Qh4#', 'Checkmate! Your queen attacks the king through the hole and nothing can block or take it.'],
+  ], done: '' },
+  { id: 'legal', cat: 'mate', name: 'Legal\'s Mate', side: 'w', blurb: 'Give up your queen on purpose, then checkmate with the little pieces.', moves: [
+    ['e4', 'Take the center.'],
+    ['e5', 'Black answers.'],
+    ['Nf3', 'Develop and attack e5.'],
+    ['d6', 'Black protects e5 with a pawn.'],
+    ['Bc4', 'Aim at f7.'],
+    ['Bg4', 'Black pins your knight to your queen.'],
+    ['Nc3', 'Develop and ignore the pin. This sets the trap.'],
+    ['g6', 'A slow move. Black doesn\'t see what\'s coming.'],
+    ['Nxe5', 'Take the pawn, leaving your queen for Black to take!'],
+    ['Bxd1', 'Black grabs the queen. Greedy!'],
+    ['Bxf7+', 'Check! The king has only one square.'],
+    ['Ke7', 'The king steps up.'],
+    ['Nd5#', 'Checkmate with a bishop and two knights. The queen was a fair trade.'],
+  ], done: '' },
+  { id: 'smothered', cat: 'mate', name: 'Smothered Mate', side: 'w', blurb: 'A knight checkmates a king trapped by its own pieces. A real trap from the Caro-Kann.', moves: [
+    ['e4', 'Take the center.'],
+    ['c6', 'Black plays the Caro-Kann.'],
+    ['d4', 'More center.'],
+    ['d5', 'Black challenges e4.'],
+    ['Nc3', 'Defend e4.'],
+    ['dxe4', 'Black takes.'],
+    ['Nxe4', 'Take back with the knight.'],
+    ['Nd7', 'A normal-looking move, but it blocks d7, an escape square for the king.'],
+    ['Qe2', 'Set the trap: your queen lines up with Black\'s e-pawn and king.'],
+    ['Ngf6', 'Black attacks your knight. That\'s the mistake!'],
+    ['Nd6#', 'Smothered mate! The e-pawn can\'t take (it\'s pinned by your queen) and the king is boxed in by its own pieces.'],
+  ], done: '' },
+  { id: 'blackburne', cat: 'mate', name: 'Blackburne Shilling Trap', side: 'b', blurb: 'Leave a pawn hanging as bait, and checkmate White if they grab it.', moves: [
+    ['e4', 'White takes the center.'],
+    ['e5', 'Answer in the center.'],
+    ['Nf3', 'White develops.'],
+    ['Nc6', 'Develop.'],
+    ['Bc4', 'White aims at f7.'],
+    ['Nd4', 'The trap! This leaves the e5 pawn hanging on purpose.'],
+    ['Nxe5', 'White takes the bait.'],
+    ['Qg5', 'Now your queen attacks both the knight and the g2 pawn.'],
+    ['Nxf7', 'White gets greedy again, forking your queen and rook.'],
+    ['Qxg2', 'Take g2 and hit the rook.'],
+    ['Rf1', 'White saves the rook.'],
+    ['Qxe4+', 'Check!'],
+    ['Be2', 'White blocks.'],
+    ['Nf3#', 'Checkmate! The bishop on e2 can\'t move away (pinned), and the king has nowhere to go.'],
+  ], done: '' },
+  { id: 'englund', cat: 'mate', name: 'Englund Gambit Trap', side: 'b', blurb: 'A sneaky trap against 1.d4 that ends with your queen checkmating on c1.', moves: [
+    ['d4', 'White takes the center.'],
+    ['e5', 'The Englund Gambit: offer a pawn right away.'],
+    ['dxe5', 'White takes.'],
+    ['Nc6', 'Attack the pawn on e5.'],
+    ['Nf3', 'White defends it.'],
+    ['Qe7', 'Pile up on e5 (and set the trap).'],
+    ['Bf4', 'White defends e5 again.'],
+    ['Qb4+', 'Check, and your queen hits b2.'],
+    ['Bd2', 'White blocks with the bishop.'],
+    ['Qxb2', 'Grab b2 and attack the rook.'],
+    ['Bc3', 'White attacks your queen.'],
+    ['Bb4', 'Pin the bishop to the queen!'],
+    ['Qd2', 'White defends the bishop. The natural move, and a mistake.'],
+    ['Bxc3', 'Take the bishop.'],
+    ['Qxc3', 'White takes back.'],
+    ['Qc1#', 'Checkmate! The king is stuck behind its own queen and knight.'],
+  ], done: '' },
+  { id: 'backrank', cat: 'mate', name: 'Back-Rank Mate', side: 'w', fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', blurb: 'A king walled in by its own pawns can be mated on the back row. One of the most common checkmates in real games.', moves: [
+    ['Rd8#', 'Checkmate! The king\'s own pawns block every escape square. (Moving one of them earlier, like h6, gives the king air.)'],
+  ], done: '' },
+  { id: 'ladder', cat: 'mate', name: 'Ladder Mate', side: 'w', fen: '8/8/8/6k1/8/8/1R6/R6K w - - 0 1', blurb: 'Two rooks walk the king to the edge of the board like climbing a ladder.', moves: [
+    ['Rb4', 'One rook guards a whole row: the king can\'t cross the 4th rank.'],
+    ['Kf5', 'Black\'s king moves.'],
+    ['Ra5+', 'Check with the other rook. Now the king can\'t stay on the 5th rank or go back.'],
+    ['Kg6', 'The king steps up.'],
+    ['Rb6+', 'Leapfrog! Check again one row higher.'],
+    ['Kh7', 'Up again.'],
+    ['Ra7+', 'And again. Keep your rooks far from the king so it can\'t grab them.'],
+    ['Kg8', 'The king reaches the last row.'],
+    ['Rb8#', 'Checkmate! One rook checks, the other guards the row in front.'],
+  ], done: '' },
+  { id: 'fork', cat: 'skill', name: 'The Fork', side: 'w', fen: 'r3k3/8/1P6/3N4/8/8/8/4K3 w - - 0 1', blurb: 'Attack two things at once so your opponent can only save one. Knights are the best forkers.', moves: [
+    ['Nc7+', 'Fork! The knight checks the king and attacks the rook at the same time. The pawn on b6 protects it.'],
+    ['Ke7', 'Black has to get out of check, and can\'t save the rook too.'],
+    ['Nxa8', 'Win the rook.'],
+  ], done: 'Whenever a knight can land somewhere that hits two big pieces, look closer!' },
+  { id: 'pin', cat: 'skill', name: 'The Pin', side: 'w', fen: '4k3/7p/8/4b3/8/8/5P2/R5K1 w - - 0 1', blurb: 'A piece stuck in front of its king can\'t move. Then you can attack it.', moves: [
+    ['Re1', 'Pin! The bishop is stuck: if it moved off the e-file, the rook would attack the king.'],
+    ['h6', 'Black makes a waiting move.'],
+    ['f4', 'Attack the pinned bishop with a pawn. It can\'t take the pawn or run away.'],
+    ['Kd7', 'The king steps off the file, but it\'s too late.'],
+    ['fxe5', 'Win the bishop.'],
+  ], done: 'Look for pieces lined up with their king. Pin them, then pile on.' },
+  { id: 'skewer', cat: 'skill', name: 'The Skewer', side: 'w', fen: '3k3q/8/8/8/8/8/8/R5K1 w - - 0 1', blurb: 'Attack a valuable piece; when it moves out of the way, take what\'s behind it.', moves: [
+    ['Ra8+', 'Skewer! Check the king along the back row. The queen is right behind it.'],
+    ['Kd7', 'The king must move out of check...'],
+    ['Rxh8', '...and the rook takes the queen behind it.'],
+  ], done: 'A skewer is a pin turned around: the big piece is in front, and it has to move.' },
+  { id: 'castling', cat: 'skill', name: 'Castling', side: 'w', fen: 'r3k2r/pppqbppp/2np1n2/4p3/2B1P1b1/2NP1N2/PPPBQPPP/R3K2R w KQkq - 0 1', blurb: 'The only move where two pieces move at once: king safety in one turn.', moves: [
+    ['O-O-O', 'Castle queenside: the king moves two squares toward the rook, and the rook jumps over to its other side. Tap your king, then the glowing square.'],
+    ['O-O', 'Black castles kingside, the short way.'],
+  ], done: 'You can castle if the king and that rook haven\'t moved, the squares between them are empty, and the king isn\'t in check, passing through check, or landing in check.' },
+  { id: 'enpassant', cat: 'skill', name: 'En Passant', side: 'w', fen: '4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1', blurb: 'A strange pawn capture that surprises a lot of players.', moves: [
+    ['d5', 'Black\'s pawn jumps two squares and lands right beside yours.'],
+    ['exd6', 'En passant ("in passing")! Your pawn takes it as if it had only moved one square, and lands on d6.'],
+  ], done: 'You can only do it on the very next move, or the chance is gone.' },
+  { id: 'promotion', cat: 'skill', name: 'Promotion', side: 'w', fen: '4k3/1P6/8/8/8/8/8/4K3 w - - 0 1', blurb: 'A pawn that reaches the far side turns into any piece you want.', moves: [
+    ['b8=Q+', 'Push to the last row and pick Queen. Your new queen even gives check!'],
+    ['Kd7', 'The king steps away.'],
+  ], done: 'Almost everyone picks a queen. Sometimes a knight is better, if it gives a check the queen can\'t.' },
 ];
+
+export const CATEGORIES = [['open', 'Openings'], ['mate', 'Checkmates'], ['skill', 'Skills']];
 
 export const lessonById = (id) => LESSONS.find((l) => l.id === id) || null;
 
@@ -196,5 +309,6 @@ export function sanWords(san) {
   if (plain === 'O-O-O') return 'Castle queenside' + end;
   const to = plain.match(/[a-h][1-8]/g).pop();
   const piece = NAMES[plain[0]] || 'Pawn';
-  return `${piece} ${plain.includes('x') ? 'takes on' : 'to'} ${to}${end}`;
+  const promo = plain.match(/=([QRBN])/);
+  return `${piece} ${plain.includes('x') ? 'takes on' : 'to'} ${to}${promo ? ` and becomes a ${NAMES[promo[1]]}` : ''}${end}`;
 }
