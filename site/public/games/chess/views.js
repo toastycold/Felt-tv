@@ -19,14 +19,14 @@ const ctxState = () => current;
 function plaque(s, color, players, { now = false, size = 46 } = {}) {
   const id = s[color];
   const person = players.find((p) => p.id === id)?.person;
-  const { took, lead } = s.fen ? captured(s.fen) : { took: { w: [], b: [] }, lead: 0 };
+  const { took, lead } = s.fen && s.phase !== 'setup' ? captured(s.fen) : { took: { w: [], b: [] }, lead: 0 };
   const myLead = color === 'w' ? lead : -lead;
   const pose = s.phase === 'over' ? (s.result === color ? 'cheering' : s.result === 'draw' ? 'idle' : 'eliminated') : now ? 'thinking' : 'idle';
   return `<div class="ch-plaque ${now ? 'now' : ''}">
     ${spriteHtml(person, pose, size)}
     <div class="who"><span class="nm">${esc(nameOf(id, players))}</span>
       <span class="side"><i class="dot ${color}" style="display:inline-block;vertical-align:-.1em"></i> ${COLOR_NAME[color]} · ${s.wins?.[id] || 0} win${s.wins?.[id] === 1 ? '' : 's'}</span>
-      ${s.fen ? takenHtml(took[color], myLead) : ''}</div>
+      ${s.fen && s.phase !== 'setup' ? takenHtml(took[color], myLead) : ''}</div>
     ${s.time ? `<span class="ch-clock" data-c="${color}">${clockText(clockLeft(s, color))}</span>` : ''}
   </div>`;
 }
