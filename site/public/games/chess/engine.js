@@ -1,6 +1,7 @@
 // Chess for Felt (2 players; anyone else watches). Runs on the host screen.
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { fromFen, toFen, legalMoves, makeMove, gameStatus, repKey, san, other } from './rules.js';
+import { openingFor } from './openings.js';
 
 export const CLOCKS = {
   none: { label: 'No clock', ms: 0, inc: 0 },
@@ -43,7 +44,7 @@ export default class ChessEngine extends BaseGameEngine {
     Object.assign(s, {
       phase: 'play', fen: toFen(this.pos), turn: 'w', moves: [], last: null, check: false, moveN: 0,
       time: c.ms ? { w: c.ms, b: c.ms, inc: c.inc, startedAt: Date.now() } : null,
-      drawOffer: '', result: '', reason: '',
+      drawOffer: '', result: '', reason: '', opening: '', openingK: 0,
     });
     this.armClock();
     this.sync();
@@ -122,6 +123,9 @@ export default class ChessEngine extends BaseGameEngine {
     s.last = { from: m.from, to: m.to, flag: m.flag || '', cap: m.cap || '', k: s.moveN, color };
     s.fen = toFen(this.pos);
     s.turn = this.pos.turn;
+    // A named opening (or famous mate) reached by any move order: show its name.
+    const named = openingFor(this.pos);
+    if (named && named !== s.opening) { s.opening = named; s.openingK = s.moveN; }
     if (s.drawOffer === s.turn) s.drawOffer = '';   // moving instead of answering turns the offer down
     const st = gameStatus(this.pos, this.seen);
     s.check = !!st.check || (st.over && st.reason === 'checkmate');

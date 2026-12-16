@@ -37,10 +37,29 @@ function sheetHtml(s, rows = 999) {
   const shown = pairs.slice(-rows);
   const offset = pairs.length - shown.length;
   const last = s.moves.length - 1;
-  return `<div class="ch-sheet"><h4>Score sheet</h4><div class="body"><ol>${shown.map(([a, b], k) => {
+  return `<div class="ch-sheet"><h4>${esc(s.opening || 'Score sheet')}</h4><div class="body"><ol>${shown.map(([a, b], k) => {
     const n = offset + k;
     return `<li><span class="n">${n + 1}.</span><span class="mv ${n * 2 === last ? 'latest' : ''}">${esc(a)}</span><span class="mv ${n * 2 + 1 === last ? 'latest' : ''}">${esc(b || '')}</span></li>`;
   }).join('')}</ol></div></div>`;
+}
+
+/** When a named opening first appears, its name glides across the board for a moment. */
+const shownOpening = new WeakMap();
+function flourish(el, s) {
+  if (!s.opening || s.openingK !== s.moveN || shownOpening.get(el) === s.openingK) return;
+  const plain = ["King's Pawn Opening", "Queen's Pawn Opening", 'Open Game', 'Indian Defense', "King's Knight Opening"].includes(s.opening);
+  const first = !shownOpening.has(el) && s.moveN > 1;
+  shownOpening.set(el, s.openingK);
+  if (first || plain) return;   // no fanfare for an old opening (page opened mid-game) or a plain first move
+  const frame = el.querySelector('.ch-frame');
+  if (!frame) return;
+  const tag = document.createElement('div');
+  tag.className = 'ch-flourish';
+  tag.innerHTML = `<span>${esc(s.opening.split(': ')[0])}</span>${s.opening.includes(': ') ? `<small>${esc(s.opening.split(': ').slice(1).join(': '))}</small>` : ''}`;
+  frame.appendChild(tag);
+  tag.animate([{ opacity: 0, transform: 'translate(-50%, -40%) scale(.94)' }, { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.15 },
+    { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.8 }, { opacity: 0, transform: 'translate(-50%, -58%) scale(1)' }],
+  { duration: 2600, easing: 'ease-out', fill: 'forwards' }).onfinish = () => tag.remove();
 }
 
 function bannerHtml(s, players) {
@@ -87,6 +106,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
   const body = el.querySelector('.ch-sheet .body');
   if (body && body.scrollHeight > body.clientHeight + 2) body.style.justifyContent = 'flex-end';
   animateLast(el, s.last);
+  flourish(el, s);
   tickClocks(ctxState);
 }
 
@@ -171,6 +191,7 @@ export function renderPlayer(el, ctx) {
     if (ui.resign) { ui.resign = false; sendAction('game:resign'); } else { ui.resign = true; rerender(); setTimeout(() => { if (ui.resign) { ui.resign = false; rerender(); } }, 3000); }
   });
   animateLast(el, s.last);
+  flourish(el, s);
   tickClocks(ctxState);
 }
 

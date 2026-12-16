@@ -156,6 +156,14 @@ export function chessStyles() {
     .ch-sheet .n { color: #8a6a4a; } .ch-sheet .mv { font-weight: 700; }
     .ch-sheet .mv.latest { color: #8a2b20; }
 
+    .ch-frame { position: relative; }
+    .ch-flourish { position: absolute; left: 50%; top: 50%; z-index: 30; pointer-events: none; text-align: center; white-space: nowrap;
+      padding: .5em 1.3em .55em; border-radius: 10px; background: linear-gradient(rgba(30,18,9,.92), rgba(18,10,5,.92));
+      box-shadow: 0 0 0 1px rgba(214,178,106,.7), 0 0 0 5px rgba(30,18,9,.6), 0 18px 40px rgba(0,0,0,.6); max-width: 92%; }
+    .ch-flourish span { display: block; font: italic 800 clamp(1.2rem, 4.4vmin, 2.8rem) var(--serif); color: var(--cream); white-space: normal; }
+    .ch-flourish small { display: block; font: italic 600 clamp(.85rem, 2.4vmin, 1.5rem) var(--serif); color: var(--brass); margin-top: .1em; white-space: normal; }
+    .ch-phone .ch-flourish { top: 22%; }
+    .ch-sheet h4 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ch-clocks { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
     .ch-clocks button { font: 700 1rem var(--type); padding: .55rem .9rem; border-radius: 10px; border: 2px solid rgba(214,178,106,.4); background: rgba(0,0,0,.3); color: var(--cream); cursor: pointer; }
     .ch-clocks button.on { border-color: var(--brass); background: linear-gradient(#d9b46a, #a77d34); color: var(--ink); }
