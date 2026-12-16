@@ -184,6 +184,12 @@ export function chessStyles() {
     .ch-setup .vs > span { font: italic 600 1.2rem var(--serif); color: var(--brass); }
     .ch-tv-setup .ch-title { font-size: 4rem; } .ch-tv-setup .ch-plaque .nm { font-size: 1.7rem; } .ch-tv-setup .ch-clocks button { font-size: 1.4rem; padding: .8rem 1.3rem; }
 
+    /* Phone: the whole screen becomes the room too, no green felt showing. */
+    html:has(.ch-phone, .ch-phone-setup), body:has(.ch-phone, .ch-phone-setup) {
+      background: radial-gradient(ellipse 90% 50% at 10% 0%, rgba(255,184,96,.24), transparent 60%),
+        radial-gradient(ellipse 80% 50% at 100% 100%, rgba(46,96,64,.28), transparent 65%), linear-gradient(#22160e, #120a05) fixed; background-color: #160d07; }
+    body:has(.ch-phone, .ch-phone-setup) :is(.solo-bar, .phone-bar) { background: rgba(18,10,5,.92); box-shadow: 0 1px 0 rgba(214,178,106,.25); }
+    .ch-phone.ch-room, .ch-phone-setup.ch-room { background: none; }
     /* Phone */
     .ch-phone { display: flex; flex-direction: column; gap: .5rem; padding: .55rem; }
     .ch-phone .ch-frame { padding: 2%; }
@@ -193,7 +199,7 @@ export function chessStyles() {
     .ch-phone .acts { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
     .ch-phone .acts .btn { font-size: .9rem; padding: .45rem .9rem; }
     .ch-phone .ch-sq.mine { cursor: pointer; }
-    .ch-phone .ch-sheet { font-size: .85rem; max-height: 4.8em; padding: .3rem .6rem; }
+    .ch-phone .ch-sheet { font-size: .85rem; max-height: 5.6em; padding: .3rem .6rem; }
     .ch-phone .ch-sheet ol { grid-template-columns: 2.2em 1fr 1fr; }
   `);
 }

@@ -93,9 +93,19 @@ export function renderBoard(el, { state: s, players, sendAction }) {
 /* ---------------------------------- Phone --------------------------------- */
 let ui = { key: '', sel: -1, promo: null, resign: false };
 
+/** The phone's status bar matches the room while chess is on screen. */
+let oldTheme = null;
+function themeBar(on) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  if (on) { if (oldTheme === null) oldTheme = meta.content; meta.content = '#1c120b'; }
+  else if (oldTheme !== null) { meta.content = oldTheme; oldTheme = null; }
+}
+
 export function renderPlayer(el, ctx) {
   const { state: s, me, players, sendAction } = ctx;
   chessStyles();
+  themeBar(!!s.phase && s.phase !== 'lobby');
   current = s;
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
   const isVip = players[0]?.id === me;
