@@ -1,0 +1,35 @@
+{
+  "id": "chess",
+  "name": "Chess",
+  "version": "1.0.0",
+  "subtitle": "The classic, on a walnut board under the lamp. Play a friend, or a robot.",
+  "description": "Two players, White and Black. Checkmate the other king to win. Pick a chess clock (or none), and colors swap every game. Play on the TV with two phones, on one phone against a robot, or with two phones and no TV.",
+  "tags": ["Strategy", "Classic", "2 player"],
+  "players": { "min": 2, "max": 2, "recommended": 2 },
+  "averageDurationMinutes": 30,
+  "difficultyToLearn": "Medium",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "party": true,
+  "steadyZoom": true,
+  "solo": { "max": 2, "table": "none" },
+  "howTo": {
+    "goal": "Checkmate the other king: put it in check (under attack) so it has no way to escape.",
+    "steps": [
+      "White moves first, then you take turns moving one piece each.",
+      "King: one square any way. Queen: any distance in a straight line or diagonal. Rook: straight lines. Bishop: diagonals. Knight: an L shape, and it can jump over pieces. Pawn: one square forward (two on its first move), and it captures one square diagonally forward.",
+      "Land on an opponent's piece to capture it. You can never move into check or leave your king in check.",
+      "Castling: once per game, if the king and a rook haven't moved and the squares between are empty and safe, the king moves two squares toward the rook and the rook hops to its other side.",
+      "En passant: if a pawn moves two squares and lands right beside your pawn, your pawn can capture it as if it had moved one, but only on your very next move.",
+      "A pawn that reaches the far side becomes a queen, rook, bishop or knight (you choose).",
+      "It's a draw if the player to move has no legal move but isn't in check (stalemate), if neither side can checkmate, if the same position comes up three times, after 50 moves each with no capture or pawn move, or if you both agree."
+    ],
+    "phone": "Your pieces are at the bottom. Tap a piece to see where it can go, then tap a gold dot. You can offer a draw or resign under the board.",
+    "tips": [
+      "Control the center early and get your knights and bishops out.",
+      "Castle to keep your king safe.",
+      "Before every move, check what your opponent's last move is threatening."
+    ]
+  }
+}
