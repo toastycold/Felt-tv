@@ -45,9 +45,10 @@ function sheetHtml(s, rows = 999) {
 
 /** When a named opening first appears, its name glides across the board for a moment. */
 const shownOpening = new WeakMap();
+const PLAIN = ["King's Pawn Opening", "Queen's Pawn Opening", 'Open Game', 'Indian Defense', "King's Knight Opening"];
 function flourish(el, s) {
   if (!s.opening || s.openingK !== s.moveN || shownOpening.get(el) === s.openingK) return;
-  const plain = ["King's Pawn Opening", "Queen's Pawn Opening", 'Open Game', 'Indian Defense', "King's Knight Opening"].includes(s.opening);
+  const plain = PLAIN.includes(s.opening);
   const first = !shownOpening.has(el) && s.moveN > 1;
   shownOpening.set(el, s.openingK);
   if (first || plain) return;   // no fanfare for an old opening (page opened mid-game) or a plain first move
@@ -208,7 +209,9 @@ export function soloMove({ state: s, me, level = 'medium' }) {
   if (thought.key !== key) thought = { key, m: chooseMove(fromFen(s.fen), level, { timeMs: level === 'hard' ? 1300 : 700 }) };
   const m = thought.m;
   if (!m) return null;
-  return ['game:move', { from: m.from, to: m.to, promo: m.promo }, 400 + Math.random() * 500];
+  // An opening name just popped up over the board: wait until it's gone so it can be read.
+  const named = s.opening && s.openingK === s.moveN && !PLAIN.includes(s.opening);
+  return ['game:move', { from: m.from, to: m.to, promo: m.promo }, (named ? 2900 : 400) + Math.random() * 500];
 }
 
 let botSent = -1;
