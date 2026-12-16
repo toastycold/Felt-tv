@@ -1,7 +1,8 @@
 // Tanks: the TV arena, the phone controller, and story mode on one phone.
 import { Battle, KINDS, PLAYER_COLORS, PLAYER_COLOR_NAMES, enemyCounts, LOADOUTS, LOADOUT_ORDER } from './sim.js';
 import { Arena, loadArt } from './draw.js';
-import { CAMPAIGN, BATTLE } from './maps.js';
+import { BATTLE } from './maps.js';
+import { storyMaps } from './engine.js';
 import { sfx, unlock, isMuted, setMuted } from './sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
 import { Broadcaster, Mirror } from './mirror.js';
@@ -12,7 +13,7 @@ const artUrl = (n) => new URL(`./art/${n}.png`, import.meta.url).href;
 export const tankPic = (k) => { const p = PIC[k] || PIC.classic; return `<span class="tk-pic"><img src="${artUrl(p[0])}" alt=""><img src="${artUrl(p[1])}" alt="" style="width:${p[2]}%;left:${p[3]}%"></span>`; };
 
 
-const MISSIONS = CAMPAIGN.length;
+const missionsOf = (s) => storyMaps(s).length;
 const SOLO_PAGE = /solo\.html$/.test(location.pathname);
 loadArt();
 
@@ -90,6 +91,7 @@ function styles() {
   .tk-me .tk-stat { margin-left: auto; font-weight: 700; }
   .tk-msg { text-align: center; min-height: 1.5rem; }
   .tk-msg p { margin: 0; }
+  .tk-link { background: none; border: 0; color: inherit; opacity: .75; text-decoration: underline; font: inherit; font-size: .9em; cursor: pointer; padding: .3rem .5rem; }
   .tk-pick { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
   .tk-sticks { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; gap: .5rem; min-height: 180px; touch-action: none; }
   .tk-pad { position: relative; border-radius: 22px; background: rgba(0,0,0,.18); border: 2px dashed rgba(255,255,255,.12); touch-action: none; overflow: hidden; }
@@ -149,11 +151,21 @@ function styles() {
 }
 styles();
 
+/** Story mode buttons: story 1, and story 2 once it's unlocked (locked until you beat story 1). */
+function storyButtons(s, size, team) {
+  const one = `<button class="btn ${team ? 'btn-ghost' : 'btn-primary'} ${size}" data-mode="campaign" data-story="1">🛡 ${team ? 'Team up: ' : ''}Story 1</button>`;
+  const two = s.unlocked2
+    ? `<button class="btn ${team ? 'btn-ghost' : 'btn-primary'} ${size}" data-mode="campaign" data-story="2">💣 ${team ? 'Team up: ' : ''}Story 2: The Minefields</button>`
+    : `<button class="btn btn-ghost ${size}" disabled>🔒 Story 2 · beat Story 1 to unlock</button><button class="tk-link" data-unlock2>I already beat Story 1</button>`;
+  return one + two;
+}
+const mineCount = (rows) => (rows || []).join('').split('m').length - 1;
+
 const colorOf = (s, id) => PLAYER_COLORS[(s.colors?.[id] ?? 0) % PLAYER_COLORS.length];
 const colorName = (s, id) => PLAYER_COLOR_NAMES[(s.colors?.[id] ?? 0) % PLAYER_COLOR_NAMES.length];
 const nameOf = (players, id) => players.find((p) => p.id === id)?.name || 'Someone';
 const dot = (c, big) => `<span class="tk-dot${big ? ' big' : ''}" style="--c:${c}"></span>`;
-const ENEMY_ORDER = ['brown', 'ash', 'teal', 'yellow', 'pink', 'green', 'violet', 'white', 'black', 'boss'];
+const ENEMY_ORDER = ['brown', 'ash', 'teal', 'yellow', 'pink', 'green', 'violet', 'white', 'black', 'copper', 'rust', 'boss', 'baroness'];
 
 // ===================================================================================
 // The arena and its battle, shared by the TV and story mode on a phone.
@@ -208,7 +220,7 @@ export class Runner {
 
   newBattle(s, players, live) {
     this.round = s.round;
-    const rows = (s.mode === 'campaign' ? CAMPAIGN[s.map] : BATTLE[s.map])?.rows || BATTLE[0].rows;
+    const rows = (s.mode === 'campaign' ? storyMaps(s)[s.map] : BATTLE[s.map])?.rows || BATTLE[0].rows;
     const ids = (s.fighters || players.map((p) => p.id)).filter((id) => players.some((p) => p.id === id));
     const botIds = {};
     for (const id of ids) if (live[id]?.bot) botIds[id] = live[id].bot;
@@ -306,11 +318,11 @@ export class Runner {
     this.overKey = key;
     let html = '';
     if (s.phase === 'intro' && s.mode === 'campaign') {
-      const c = enemyCounts(CAMPAIGN[s.map]?.rows || []);
+      const c = enemyCounts(storyMaps(s)[s.map]?.rows || []);
       html = `<div class="tk-banner">
-        <div class="tk-kicker">Mission ${s.mission} of ${MISSIONS}</div>
-        <h2>${esc(CAMPAIGN[s.map]?.name || '')}</h2>
-        <div class="tk-enemies">${ENEMY_ORDER.filter((k) => c[k]).map((k) => `<span>${dot(KINDS[k].color, true)} ${c[k]} × ${esc(KINDS[k].name)}</span>`).join('')}</div>
+        <div class="tk-kicker">${s.story === 2 ? 'The Minefields · ' : ''}Mission ${s.mission} of ${missionsOf(s)}</div>
+        <h2>${esc(storyMaps(s)[s.map]?.name || '')}</h2>
+        <div class="tk-enemies">${ENEMY_ORDER.filter((k) => c[k]).map((k) => `<span>${dot(KINDS[k].color, true)} ${c[k]} × ${esc(KINDS[k].name)}</span>`).join('')}${mineCount(storyMaps(s)[s.map]?.rows) ? `<span>💣 ${mineCount(storyMaps(s)[s.map].rows)} mines on the field</span>` : ''}</div>
         <div class="tk-lives">Tanks left: <b>${'♥'.repeat(Math.min(9, s.lives))}${s.lives > 9 ? ` ×${s.lives}` : ''}</b></div>
         <div class="tk-count"></div></div>`;
     } else if (s.phase === 'intro') {
@@ -330,8 +342,9 @@ export class Runner {
     } else if (s.phase === 'over') {
       if (s.mode === 'campaign') {
         const killers = Object.entries(s.kills || {}).sort((a, b) => b[1] - a[1]);
-        html = `<div class="tk-banner ${s.won ? 'win' : 'lose'}"><h2>${s.won ? '🏆 You beat the Iron Baron!' : 'Game over'}</h2>
-          <p>${s.won ? `All ${MISSIONS} missions cleared.` : `You made it to mission ${s.mission}.`} Score <b>${(s.score || 0).toLocaleString()}</b></p>
+        html = `<div class="tk-banner ${s.won ? 'win' : 'lose'}"><h2>${s.won ? `🏆 You beat ${s.story === 2 ? 'Baroness Boom' : 'the Iron Baron'}!` : 'Game over'}</h2>
+          ${s.won && s.justUnlocked ? '<p class="tk-bonus">💣 Story 2 unlocked: The Minefields!</p>' : ''}
+          <p>${s.won ? `All ${missionsOf(s)} missions cleared.` : `You made it to mission ${s.mission}.`} Score <b>${(s.score || 0).toLocaleString()}</b></p>
           ${killers.length > 1 ? `<div class="tk-enemies">${killers.map(([id, k]) => `<span>${dot(colorOf(s, id))} ${esc(nameOf(players, id))}: ${k} tank${k === 1 ? '' : 's'}</span>`).join('')}</div>` : ''}
           ${this.buttons ? '<button class="btn btn-primary btn-big" data-again>Play again</button>' : ''}</div>`;
       } else {
@@ -353,18 +366,20 @@ export class Runner {
             <span class="by">${id ? `${dot(colorOf(s, id))} ${esc(nameOf(players, id))}` : '&nbsp;'}</span></${tag}>`; }).join('')}</div>
         ${this.buttons ? `<button class="btn btn-primary btn-big" data-rollout>${solo ? 'Roll out!' : waiting ? `Roll out (${waiting} still picking)` : 'Roll out!'}</button>` : ''}</div>`;
     } else if (s.phase === 'choose') {
-      html = `<div class="tk-banner"><h2>What kind of game?</h2>
+      const many = players.length >= 2;
+      html = `<div class="tk-banner"><h2>${many ? 'What kind of game?' : 'Pick a story'}</h2>
         ${this.buttons ? `<div class="tk-choose">
-          <button class="btn btn-primary btn-big" data-mode="battle" data-n="3">⚔ Battle each other · best of 3</button>
+          ${many ? `<button class="btn btn-primary btn-big" data-mode="battle" data-n="3">⚔ Battle each other · best of 3</button>
           <button class="btn btn-ghost btn-big" data-mode="battle" data-n="5">Best of 5</button>
-          <button class="btn btn-ghost btn-big" data-mode="battle" data-n="7">Best of 7</button>
-          <button class="btn btn-ghost btn-big" data-mode="campaign">🛡 Team up vs enemy tanks</button></div>
-          <p class="muted">Battle: everyone against everyone, last tank rolling wins the round. Story mode: team up against ${MISSIONS} missions of enemy tanks.</p>`
+          <button class="btn btn-ghost btn-big" data-mode="battle" data-n="7">Best of 7</button>` : ''}
+          ${storyButtons(s, 'btn-big', many)}</div>
+          <p class="muted">${many ? 'Battle: everyone against everyone, last tank rolling wins the round. ' : ''}Story 1: ${storyMaps({ story: 1 }).length} missions and the Iron Baron. Story 2, The Minefields: ${storyMaps({ story: 2 }).length} missions full of mines, and Baroness Boom.</p>`
         : '<p>The host is picking…</p>'}</div>`;
     }
     this.over.hidden = !html;
     this.over.innerHTML = html;
-    this.over.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { unlock(); this.send('game:mode', { mode: b.dataset.mode, n: Number(b.dataset.n) || 3 }); }));
+    this.over.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { unlock(); this.send('game:mode', { mode: b.dataset.mode, n: Number(b.dataset.n) || 3, story: Number(b.dataset.story) || 1 }); }));
+    this.over.querySelector('[data-unlock2]')?.addEventListener('click', () => this.send('game:unlock2'));
     this.over.querySelector('[data-again]')?.addEventListener('click', () => { unlock(); this.send('game:again'); });
     this.over.querySelector('[data-rollout]')?.addEventListener('click', () => { unlock(); this.send('game:rollout'); });
     this.over.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { unlock(); this.send('game:loadout', { kind: b.dataset.pick }); }));
@@ -418,7 +433,7 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
   if (hudKey !== tv.hudKey) {
     tv.hudKey = hudKey;
     const chips = players.map((p) => `<span class="tk-chip">${dot(colorOf(s, p.id))}${esc(p.name)}${s.mode === 'battle' ? ` <b>${'★'.repeat(s.wins?.[p.id] || 0)}</b>` : ''}</span>`).join('');
-    hud.innerHTML = `<span class="tk-mode">${s.mode === 'campaign' ? `Mission <b>${s.mission}</b>/${MISSIONS} · ♥ ${s.lives}` : s.phase === 'choose' ? 'Tanks' : `Battle · first to ${Math.floor(s.bestOf / 2) + 1}`}</span>
+    hud.innerHTML = `<span class="tk-mode">${s.mode === 'campaign' ? `Mission <b>${s.mission}</b>/${missionsOf(s)} · ♥ ${s.lives}` : s.phase === 'choose' ? 'Tanks' : `Battle · first to ${Math.floor(s.bestOf / 2) + 1}`}</span>
       <span class="tk-chips">${chips}</span><button class="btn btn-ghost tk-mute" data-mute>${isMuted() ? '🔇' : '🔊'}</button>`;
   }
 }
@@ -516,13 +531,13 @@ export function renderPlayer(el, ctx) {
   const c = colorOf(s, me);
   phone.root.style.setProperty('--me', c);
   const top = `${dot(c, true)}<span><b>${esc(colorName(s, me))} tank</b><small>${esc(p?.name || '')}</small></span>
-    <span class="tk-stat">${s.mode === 'campaign' ? `Mission ${s.mission}/${MISSIONS} · ♥ ${s.lives}` : `${'★'.repeat(s.wins?.[me] || 0) || '☆'} · ${s.kills?.[me] || 0} hits`}</span>`;
+    <span class="tk-stat">${s.mode === 'campaign' ? `Mission ${s.mission}/${missionsOf(s)} · ♥ ${s.lives}` : `${'★'.repeat(s.wins?.[me] || 0) || '☆'} · ${s.kills?.[me] || 0} hits`}</span>`;
   if (phone.top !== top) { phone.top = top; phone.root.querySelector('.tk-me').innerHTML = top; }
   // Between battles the VIP picks from their phone too.
   let msg = '';
   if (s.phase === 'choose') {
     msg = vip ? `<div class="tk-pick"><button class="btn btn-primary" data-mode="battle" data-n="3">⚔ Battle each other</button>
-      <button class="btn btn-ghost" data-mode="battle" data-n="5">Best of 5</button><button class="btn btn-ghost" data-mode="campaign">🛡 Team up vs enemy tanks</button></div>`
+      <button class="btn btn-ghost" data-mode="battle" data-n="5">Best of 5</button>${storyButtons(s, '', true)}</div>`
       : '<p class="muted">The host is picking a game…</p>';
   } else if (s.phase === 'pick') {
     const mine = s.loadouts?.[me];
@@ -538,7 +553,8 @@ export function renderPlayer(el, ctx) {
     phone.mkey = mkey;
     const m = phone.root.querySelector('.tk-msg');
     m.innerHTML = msg;
-    m.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => sendAction('game:mode', { mode: b.dataset.mode, n: Number(b.dataset.n) || 3 })));
+    m.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => sendAction('game:mode', { mode: b.dataset.mode, n: Number(b.dataset.n) || 3, story: Number(b.dataset.story) || 1 })));
+    m.querySelector('[data-unlock2]')?.addEventListener('click', () => sendAction('game:unlock2'));
     m.querySelector('[data-again]')?.addEventListener('click', () => sendAction('game:again'));
     m.querySelectorAll('[data-load]').forEach((b) => (b.onclick = () => sendAction('game:loadout', { kind: b.dataset.load })));
     m.querySelector('[data-rollout]')?.addEventListener('click', () => sendAction('game:rollout'));
@@ -577,7 +593,7 @@ function renderSolo(el, ctx) {
     solo = { root, runner, pad };
   }
   solo.runner.update(s, players, ctx.peek?.() || {});   // robot teammates say they're robots
-  const stat = s.phase === 'choose' ? '' : s.mode === 'campaign' ? `Mission ${s.mission}/${MISSIONS} · ♥ ${s.lives} · ${(s.score || 0).toLocaleString()} pts`
+  const stat = s.phase === 'choose' ? '' : s.mode === 'campaign' ? `Mission ${s.mission}/${missionsOf(s)} · ♥ ${s.lives} · ${(s.score || 0).toLocaleString()} pts`
     : `Round ${s.round} · first to ${Math.floor(s.bestOf / 2) + 1} · you ${'★'.repeat(s.wins?.[me] || 0) || '0 wins'}`;
   const st = solo.root.querySelector('.tk-stat');
   if (st.textContent !== stat) st.textContent = stat;
@@ -648,7 +664,7 @@ function renderNearby(el, { state: s, me, players, sendAction, setLive }) {
   near.runner.buttons = !!p?.isVip;
   near.runner.update(s, players, {});
   near.root.querySelector('.tk-solo-bar .tk-dot').style.setProperty('--c', colorOf(s, me));
-  const stat = s.mode === 'campaign' ? `Mission ${s.mission}/${MISSIONS} · ♥ ${s.lives}` : `${esc(colorName(s, me))} · ${'★'.repeat(s.wins?.[me] || 0) || 'no wins yet'}`;
+  const stat = s.mode === 'campaign' ? `Mission ${s.mission}/${missionsOf(s)} · ♥ ${s.lives}` : `${esc(colorName(s, me))} · ${'★'.repeat(s.wins?.[me] || 0) || 'no wins yet'}`;
   const st = near.root.querySelector('.tk-stat');
   if (st.innerHTML !== stat) st.innerHTML = stat;
   near.root.style.setProperty('--me', colorOf(s, me));

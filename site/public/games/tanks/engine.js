@@ -1,11 +1,15 @@
 // Tanks. The battle itself runs on the TV (or your phone in story mode) so it never lags;
 // this engine keeps score: missions, lives, battle wins, and whose turn it is to pick.
 import { BaseGameEngine } from '../../js/engine-base.js';
-import { CAMPAIGN, BATTLE } from './maps.js';
+import { CAMPAIGN, CAMPAIGN2, BATTLE } from './maps.js';
 import { LOADOUTS, LOADOUT_ORDER } from './sim.js';
 
 export const MISSIONS = CAMPAIGN.length;
-const BONUS_AFTER = [5, 10, 15];   // an extra tank after clearing these missions
+// Story 1: 20 missions and the Iron Baron. Story 2 (The Minefields) unlocks on this device after beating story 1.
+export const STORIES = { 1: { maps: CAMPAIGN, bonus: [5, 10, 15] }, 2: { maps: CAMPAIGN2, bonus: [5, 10] } };
+export const storyMaps = (s) => (STORIES[s.story] || STORIES[1]).maps;
+const UNLOCK_KEY = 'felt-tanks-story2';
+const story2Unlocked = () => { try { return localStorage.getItem(UNLOCK_KEY) === '1'; } catch { return false; } };
 const START_LIVES = 3;
 const INTRO_MS = 3200, RESULT_MS = 3200;
 
@@ -17,6 +21,7 @@ export default class TanksEngine extends BaseGameEngine {
       mission: 1, lives: START_LIVES, kills: {}, score: 0, won: false,
       bestOf: 3, wins: {}, champ: '', matchOver: false,
       colors: {}, result: null, boards: {}, loadouts: {},
+      story: 1, unlocked2: story2Unlocked(),
     };
   }
 
@@ -44,18 +49,20 @@ export default class TanksEngine extends BaseGameEngine {
   newMatch() {
     const s = this.state;
     clearTimeout(this.timer);
-    Object.assign(s, { wins: {}, kills: {}, champ: '', matchOver: false, result: null, won: false, score: 0, loadouts: {} });
+    Object.assign(s, { wins: {}, kills: {}, champ: '', matchOver: false, result: null, won: false, score: 0, loadouts: {}, justUnlocked: false });
     // One person (maybe with robot teammates on their phone): straight into story mode.
     // (Solo vs robots on a phone picks battle or story mode like a TV game would.)
     const vsRobots = typeof location !== 'undefined' && /[?&]mode=solo\b/.test(location.search);
-    if (this.soloRun() && !(vsRobots && this.players.length > 1)) { this.begin('campaign'); return; }
+    // A solo player picks which story (story 2 shows locked until story 1 is beaten).
+    s.unlocked2 = s.unlocked2 || story2Unlocked();
+    void vsRobots;
     s.phase = 'choose';
   }
 
-  begin(mode, n) {
+  begin(mode, n, story = 1) {
     const s = this.state;
     s.mode = mode;
-    if (mode === 'campaign') Object.assign(s, { mission: 1, lives: START_LIVES, kills: {}, score: 0, won: false });
+    if (mode === 'campaign') Object.assign(s, { story: story === 2 && s.unlocked2 ? 2 : 1, mission: 1, lives: START_LIVES, kills: {}, score: 0, won: false });
     else Object.assign(s, { bestOf: n || 3, wins: {}, kills: {} });
     s.mapOrder = shuffle(BATTLE.map((_, i) => i));
     s.loadouts = {};
@@ -101,9 +108,13 @@ export default class TanksEngine extends BaseGameEngine {
     if (s.mode === 'campaign') {
       if (r.cleared) {
         s.score += 1000 + 100 * Object.values(r.kills || {}).reduce((a, b) => a + (b | 0), 0);
-        s.result = { cleared: true, mission: s.mission, bonus: BONUS_AFTER.includes(s.mission) };
+        const st = STORIES[s.story] || STORIES[1];
+        s.result = { cleared: true, mission: s.mission, bonus: st.bonus.includes(s.mission) };
         if (s.result.bonus) s.lives += 1;
-        if (s.mission >= MISSIONS) { s.won = true; after = 'over'; }
+        if (s.mission >= st.maps.length) {
+          s.won = true; after = 'over';
+          if (s.story === 1 && !s.unlocked2) { s.unlocked2 = true; s.justUnlocked = true; try { localStorage.setItem(UNLOCK_KEY, '1'); } catch { /* private mode */ } }
+        }
         else s.mission += 1;
       } else {
         s.lives -= 1;
@@ -112,7 +123,7 @@ export default class TanksEngine extends BaseGameEngine {
       }
       const total = Object.values(s.kills).reduce((a, b) => a + b, 0);
       // Story mode high scores (Felt's arcade table reads boards.me).
-      s.boards = Object.fromEntries(this.players.map((p) => [p.id, { score: s.score, lines: total, level: s.won ? MISSIONS : s.mission }]));
+      s.boards = Object.fromEntries(this.players.map((p) => [p.id, { score: s.score, lines: total, level: s.won ? storyMaps(s).length : s.mission }]));
     } else {
       const w = this.players.some((p) => p.id === r.winner) ? r.winner : '';
       if (w) s.wins[w] = (s.wins[w] || 0) + 1;
@@ -131,7 +142,7 @@ export default class TanksEngine extends BaseGameEngine {
     switch (type) {
       case 'game:mode': {
         if (s.phase !== 'choose' || !(meta.isBoard || meta.isVip)) return;
-        if (p.mode === 'campaign') this.begin('campaign');
+        if (p.mode === 'campaign') this.begin('campaign', 0, p.story === 2 ? 2 : 1);
         else if (p.mode === 'battle' && this.players.length >= 2) this.begin('battle', [3, 5, 7].includes(p.n) ? p.n : 3);
         else return;
         break;
@@ -149,6 +160,11 @@ export default class TanksEngine extends BaseGameEngine {
       case 'game:result':
         if (!arena || s.phase !== 'play' || p.round !== s.round) return;
         this.result(p);
+        break;
+      case 'game:unlock2':   // "I already beat story 1" (before story 2 existed)
+        if (s.phase !== 'choose' || !(meta.isBoard || meta.isVip || this.soloRun())) return;
+        s.unlocked2 = true;
+        try { localStorage.setItem(UNLOCK_KEY, '1'); } catch { /* private mode */ }
         break;
       case 'game:again':
         if (s.phase !== 'over' || !(meta.isBoard || meta.isVip)) return;

@@ -22,6 +22,10 @@ export const KINDS = {
   violet: { name: 'Violet', color: '#8e5bd6', speed: 2.0, shells: 5, shellSpeed: 4.8, bounces: 1, reload: 0.55, turn: 2.6, noise: 0.1, mines: 2, mineEvery: 6, dodge: 0.38, sweep: 1, think: 0.18 },
   white:  { name: 'White',  color: '#f4f4f0', speed: 1.6, shells: 5, shellSpeed: 4.8, bounces: 1, reload: 0.6, turn: 2.6, noise: 0.08, mines: 2, mineEvery: 7, invisible: true, sweep: 1, think: 0.18 },
   black:  { name: 'Black',  color: '#55555f', speed: 2.8, shells: 3, shellSpeed: 8.8, bounces: 0, reload: 0.7, turn: 3.4, noise: 0.05, rocket: true, mines: 2, mineEvery: 8, dodge: 0.5, think: 0.12 },
+  // Story 2: the mine layers.
+  copper: { name: 'Copper', color: '#c77b3c', speed: 1.5, shells: 1, shellSpeed: 4.2, bounces: 1, reload: 2.6, turn: 1.8, noise: 0.2, mines: 14, mineEvery: 2.6, mineCap: 4, think: 0.3 },
+  rust:   { name: 'Rust',   color: '#8a3b2b', speed: 2.7, shells: 2, shellSpeed: 5.0, bounces: 1, reload: 1.1, turn: 2.4, noise: 0.12, mines: 8, mineEvery: 2.8, mineCap: 3, dodge: 0.3, think: 0.2 },
+  baroness: { name: 'Baroness Boom', color: '#c2304a', speed: 1.4, shells: 4, shellSpeed: 4.8, bounces: 2, reload: 0.75, turn: 2.4, noise: 0.06, hp: 10, heavy: true, mines: 99, mineEvery: 3, mineCap: 6, ring: 7, sweep: 1, think: 0.15, r: 0.6 },
   boss:   { name: 'Iron Baron', color: '#f2c94c', speed: 1.1, shells: 6, shellSpeed: 5.0, bounces: 1, reload: 0.5, turn: 2.2, noise: 0.06, hp: 6, heavy: true, twin: true, mines: 3, mineEvery: 6, sweep: 1, think: 0.15, r: 0.55 },
 };
 // Tank styles people pick in team story mode (no two players the same). Each is the player tank
@@ -39,7 +43,7 @@ export const LOADOUTS = {
 export const LOADOUT_ORDER = ['classic', 'rocket', 'scout', 'ricochet', 'heavy', 'sapper', 'twin', 'sniper'];
 const specOf = (key) => ({ ...KINDS.player, ...(LOADOUTS[key] || {}) });
 
-const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'green', v: 'violet', w: 'white', k: 'black', X: 'boss' };
+const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'green', v: 'violet', w: 'white', k: 'black', X: 'boss', o: 'copper', r: 'rust', Z: 'baroness' };
 // How strong robot players are in a battle.
 const BOT_LEVEL = {
   easy:   { turn: 1.8, noise: 0.2,  reload: 1.0, sweep: 0, think: 0.35, dodge: false },
@@ -76,6 +80,8 @@ export class Battle {
       this.grid[y * COLS + x] = ch === '#' ? 2 : ch === 'c' ? 1 : 0;
       if (/[1-8]/.test(ch)) spawns[ch] = { x: x + 0.5, y: y + 0.5 };
       else if (LETTER[ch]) enemies.push({ kind: LETTER[ch], x: x + 0.5, y: y + 0.5 });
+      // A mine already on the field: it goes off when any tank drives over it, or when it's shot.
+      else if (ch === 'm') this.mines.push({ id: this.uid++, x: x + 0.5, y: y + 0.5, owner: 'field', team: 'field', age: 1, fuse: 9999, field: true });
     }));
     // Players: missing spawn points go on open floor next to the ones the map has.
     // Keep tanks at least ~2 cells apart so they don't start on top of each other.
@@ -245,7 +251,7 @@ export class Battle {
 
   layMine(t) {
     if (t.minesLeft <= 0 || this.t - t.lastMine < 0.6) return;
-    if (this.mines.filter((m) => m.owner === t.id).length >= ((t.human && t.spec?.mineCap) || 2)) return;
+    if (this.mines.filter((m) => m.owner === t.id).length >= ((t.human ? t.spec?.mineCap : KINDS[t.kind]?.mineCap) || 2)) return;
     t.minesLeft -= t.human ? 0 : 1;   // people get two mines down at a time, forever
     t.lastMine = this.t;
     this.mines.push({ id: this.uid++, x: t.x, y: t.y, owner: t.id, team: t.team, age: 0, fuse: 9 });
@@ -307,7 +313,11 @@ export class Battle {
     t.hp -= 1;
     t.hitT = this.t;
     t.seen = 2;
-    if (t.hp > 0) { this.fx.push({ type: 'boom', x: t.x, y: t.y, t: 0, size: 0.8 }); this.on('hit', { id: t.id, x: t.x, y: t.y }); return; }
+    if (t.hp > 0) {
+      this.fx.push({ type: 'boom', x: t.x, y: t.y, t: 0, size: 0.8 }); this.on('hit', { id: t.id, x: t.x, y: t.y });
+      if (KINDS[t.kind]?.ring) { t.lastMine = -9; this.layMine(t); }   // Baroness Boom drops a mine where she was hit
+      return;
+    }
     t.alive = false;
     const killer = this.tanks.find((x) => x.id === by);
     if (killer && killer.id !== t.id && killer.team !== t.team) killer.kills++;
@@ -444,8 +454,25 @@ export class Battle {
       const foeNear = this.tanks.some((o) => o.alive && o.team !== t.team && Math.hypot(o.x - t.x, o.y - t.y) < 4);
       if (nearCork || foeNear || Math.random() < 0.4) { this.layMine(t); t.goal = null; t.flee = 1.4; }
     }
+    // Baroness Boom: every so often, a ring of mines around herself.
+    if (k.ring) {
+      t.ringCool = (t.ringCool ?? 4) - dt;
+      if (t.ringCool <= 0) { t.ringCool = k.ring * rnd(0.8, 1.2); this.mineRing(t); }
+    }
     // Moving
     if ((k.speed || 0) > 0) this.wander(t, k, dt);
+  }
+
+  mineRing(t) {
+    const n = 6, rad = 2.3, off = rnd(0, Math.PI);
+    for (let i = 0; i < n; i++) {
+      const a = off + (i / n) * Math.PI * 2, x = t.x + Math.cos(a) * rad, y = t.y + Math.sin(a) * rad;
+      if (this.solidAt(x, y) || x < 0.5 || y < 0.5 || x > COLS - 0.5 || y > ROWS - 0.5) continue;
+      if (this.tanks.some((o) => o.alive && o.team !== t.team && Math.hypot(o.x - x, o.y - y) < 1.2)) continue;   // never right on top of you
+      this.mines.push({ id: this.uid++, x, y, owner: t.id, team: t.team, age: 0, fuse: 7 + rnd(0, 2) });
+    }
+    this.fx.push({ type: 'puff', x: t.x, y: t.y, t: 0, big: true });
+    this.on('mine', { id: t.id });
   }
 
   near(x, y, r, cell) {
