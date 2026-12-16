@@ -134,6 +134,8 @@ export class Battle {
   cell(x, y) { return x < 0 || y < 0 || x >= COLS || y >= ROWS ? 2 : this.grid[y * COLS + x]; }
   solid(x, y) { return this.cell(x, y) > 0; }
   solidAt(px, py) { return this.solid(Math.floor(px), Math.floor(py)); }
+  // Shells fly over mine craters (3); only walls (2) and cork (1) stop them.
+  shellAt(px, py) { const v = this.cell(Math.floor(px), Math.floor(py)); return v === 1 || v === 2; }
 
   // ---------- inputs ----------
   /** sticks: { mx, my } move (-1..1), { ax, ay } aim, fire / mine: counters that go up by one per press */
@@ -234,7 +236,7 @@ export class Battle {
       const px = -Math.sin(a) * off, py = Math.cos(a) * off;
       let x = t.x + Math.cos(a) * len + px, y = t.y + Math.sin(a) * len + py;
       // Barrel poking into a wall: the shell pops right there (Wii Tanks does the same).
-      if (this.solidAt(x, y)) { this.fx.push({ type: 'puff', x, y, t: 0 }); this.on('bounce', { x, y }); fired = true; continue; }
+      if (this.shellAt(x, y)) { this.fx.push({ type: 'puff', x, y, t: 0 }); this.on('bounce', { x, y }); fired = true; continue; }
       this.shells.push({ id: this.uid++, x, y, vx: Math.cos(a) * k.shellSpeed, vy: Math.sin(a) * k.shellSpeed, bounces: k.bounces, owner: t.id, team: t.team, rocket: !!k.rocket, age: 0, trail: [] });
       fired = true;
     }
@@ -252,6 +254,8 @@ export class Battle {
   layMine(t) {
     if (t.minesLeft <= 0 || this.t - t.lastMine < 0.6) return;
     if (this.mines.filter((m) => m.owner === t.id).length >= ((t.human ? t.spec?.mineCap : KINDS[t.kind]?.mineCap) || 2)) return;
+    // Robots never drop a mine right beside another one (the chain reaction would get them).
+    if (!t.human && this.mines.some((m) => Math.hypot(m.x - t.x, m.y - t.y) < 2)) return;
     t.minesLeft -= t.human ? 0 : 1;   // people get two mines down at a time, forever
     t.lastMine = this.t;
     this.mines.push({ id: this.uid++, x: t.x, y: t.y, owner: t.id, team: t.team, age: 0, fuse: 9 });
@@ -269,10 +273,10 @@ export class Battle {
         const sdt = dt / n;
         // x then y, so we know which side of a block it hit.
         let nx = s.x + s.vx * sdt, hit = false;
-        if (this.solidAt(nx, s.y)) { s.vx = -s.vx; hit = true; nx = s.x; }
+        if (this.shellAt(nx, s.y)) { s.vx = -s.vx; hit = true; nx = s.x; }
         s.x = nx;
         let ny = s.y + s.vy * sdt;
-        if (this.solidAt(s.x, ny)) { s.vy = -s.vy; hit = true; ny = s.y; }
+        if (this.shellAt(s.x, ny)) { s.vy = -s.vy; hit = true; ny = s.y; }
         s.y = ny;
         if (hit) {
           if (s.bounces <= 0) { dead.add(s.id); this.fx.push({ type: 'puff', x: s.x, y: s.y, t: 0 }); this.on('pop', s); break; }
@@ -336,7 +340,7 @@ export class Battle {
       if (m.age < 1) continue;   // a moment to drive away first
       for (const t of this.tanks) {
         if (!t.alive) continue;
-        if (t.id === m.owner && m.age < 3) continue;
+        if (t.id === m.owner && (m.age < 3 || !t.human)) continue;   // robots never set off their own mines by driving
         if (Math.hypot(t.x - m.x, t.y - m.y) < 0.9) { this.blowMine(m); break; }
       }
     }
@@ -359,6 +363,12 @@ export class Battle {
       this.gridChanged = true;
     }
     for (const t of this.tanks) if (t.alive && Math.hypot(t.x - m.x, t.y - m.y) < RAD + t.r * 0.5) this.damage(t, m.owner);
+    // The blast leaves a crater no tank can drive through (shells fly over it).
+    const cx = Math.floor(m.x), cy = Math.floor(m.y);
+    if (this.cell(cx, cy) === 0 && !this.tanks.some((t) => t.alive && Math.abs(t.x - (cx + 0.5)) < 0.5 + t.r && Math.abs(t.y - (cy + 0.5)) < 0.5 + t.r)) {
+      this.grid[cy * COLS + cx] = 3;
+      this.gridChanged = true;
+    }
     this.shells = this.shells.filter((s) => Math.hypot(s.x - m.x, s.y - m.y) > RAD);
     for (const o of this.mines) if (!o.gone && Math.hypot(o.x - m.x, o.y - m.y) < RAD) this.blowMine(o);
   }
@@ -412,10 +422,10 @@ export class Battle {
     const path = [];
     while (len < maxLen) {
       let nx = x + vx * step;
-      if (this.solidAt(nx, y)) { vx = -vx; nx = x; if (b-- <= 0) return { hit: null, len, path }; bounced = true; path.push([x, y]); }
+      if (this.shellAt(nx, y)) { vx = -vx; nx = x; if (b-- <= 0) return { hit: null, len, path }; bounced = true; path.push([x, y]); }
       x = nx;
       let ny = y + vy * step;
-      if (this.solidAt(x, ny)) { vy = -vy; ny = y; if (b-- <= 0) return { hit: null, len, path }; bounced = true; path.push([x, y]); }
+      if (this.shellAt(x, ny)) { vy = -vy; ny = y; if (b-- <= 0) return { hit: null, len, path }; bounced = true; path.push([x, y]); }
       y = ny;
       len += step;
       for (const t of this.tanks) {
@@ -522,7 +532,9 @@ export class Battle {
     // Stay away from mines.
     for (const m of this.mines) {
       const dx = t.x - m.x, dy = t.y - m.y, d = Math.hypot(dx, dy);
-      if (d < 2.4 && d > 0.01) { vx += dx / d * (2.4 - d); vy += dy / d * (2.4 - d); }
+      const keep = m.age > m.fuse - 3 ? 3.2 : 2.4;   // give a mine that's about to go off more room
+      if (d < keep && d > 0.01) { vx += dx / d * (keep - d) * 1.5; vy += dy / d * (keep - d) * 1.5; }
+      else if (d <= 0.01) { vx -= Math.cos(t.hull) * 2.4; vy -= Math.sin(t.hull) * 2.4; }   // sitting right on it: back off
     }
     if (t.flee > 0) t.flee -= dt;
     // Roam between open spots, keeping some distance from foes.

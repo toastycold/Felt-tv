@@ -128,10 +128,20 @@ export class Arena {
     const g = this.blocks.getContext('2d');
     g.clearRect(0, 0, this.blocks.width, this.blocks.height);
     const lift = T * 0.16;
-    const list = [];
+    const list = [], craters = [];
     for (let y = -1; y <= ROWS; y++) for (let x = -1; x <= COLS; x++) {
       const v = x < 0 || y < 0 || x >= COLS || y >= ROWS ? 2 : b.grid[y * COLS + x];
-      if (v) list.push([x, y, v]);
+      if (v === 3) craters.push([x, y]);
+      else if (v) list.push([x, y, v]);
+    }
+    // Mine craters: a dark pit in the floor (no lift, no shadow).
+    for (const [x, y] of craters) {
+      const cx = (x + 1.5) * T, cy = (y + 1.5) * T;
+      const grd = g.createRadialGradient(cx, cy, T * 0.05, cx, cy, T * 0.62);
+      grd.addColorStop(0, 'rgba(25,14,6,.95)'); grd.addColorStop(0.6, 'rgba(50,30,14,.85)'); grd.addColorStop(1, 'rgba(70,45,20,0)');
+      g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, T * 0.62, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(120,80,40,.6)'; g.lineWidth = Math.max(1, T / 16);
+      g.beginPath(); g.arc(cx, cy, T * 0.44, 0, Math.PI * 2); g.stroke();
     }
     // Shadows first, then the blocks (lifted a bit, with a darker front edge, like toy blocks).
     g.fillStyle = 'rgba(60,30,10,.22)';
@@ -290,7 +300,7 @@ export class Arena {
         let len = t.r + 0.35, x0 = t.x + ca * len, y0 = t.y + sa * len, x1 = x0, y1 = y0;
         for (let d = 0; d < 3; d += 0.1) {
           const nx = x0 + ca * d, ny = y0 + sa * d;
-          if (b.grid[Math.floor(ny) * COLS + Math.floor(nx)] || nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) break;
+          if ([1, 2].includes(b.grid[Math.floor(ny) * COLS + Math.floor(nx)]) || nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) break;
           x1 = nx; y1 = ny;
         }
         g.save();
