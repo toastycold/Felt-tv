@@ -43,6 +43,7 @@ export const LOADOUTS = {
 export const LOADOUT_ORDER = ['classic', 'rocket', 'scout', 'ricochet', 'heavy', 'sapper', 'twin', 'sniper'];
 const specOf = (key) => ({ ...KINDS.player, ...(LOADOUTS[key] || {}) });
 
+const CHAIN_DELAY = 0.14;   // seconds between mines in a chain reaction
 const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'green', v: 'violet', w: 'white', k: 'black', X: 'boss', o: 'copper', r: 'rust', Z: 'baroness' };
 // How strong robot players are in a battle.
 const BOT_LEVEL = {
@@ -336,6 +337,7 @@ export class Battle {
     for (const m of this.mines) {
       if (m.gone) continue;
       m.age += dt;
+      if (m.chain !== undefined && (m.chain -= dt) <= 0) { this.blowMine(m); continue; }
       if (m.age > m.fuse) { this.blowMine(m); continue; }
       if (m.age < 1) continue;   // a moment to drive away first
       for (const t of this.tanks) {
@@ -370,7 +372,8 @@ export class Battle {
       this.gridChanged = true;
     }
     this.shells = this.shells.filter((s) => Math.hypot(s.x - m.x, s.y - m.y) > RAD);
-    for (const o of this.mines) if (!o.gone && Math.hypot(o.x - m.x, o.y - m.y) < RAD) this.blowMine(o);
+    // Nearby mines go off one after another, a beat apart, so a chain reaction ripples down the line.
+    for (const o of this.mines) if (!o.gone && o.chain === undefined && Math.hypot(o.x - m.x, o.y - m.y) < RAD) o.chain = CHAIN_DELAY;
   }
 
   stepFx(dt) {
