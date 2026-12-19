@@ -1,6 +1,6 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
 import { Race, TRACKS, buildTrack, boxSpots, COLORS, COLOR_NAMES, FIELD, LAPS, POINTS } from './sim.js';
-import { Arena } from './draw.js';
+import { Arena, artUrl } from './draw.js';
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
 import { pickRobots, spriteHtml } from '../../js/people.js';
@@ -11,7 +11,7 @@ const colorName = (s, id) => COLOR_NAMES[(s.colors?.[id] ?? 0) % COLOR_NAMES.len
 const nameOf = (players, id) => players.find((p) => p.id === id)?.name || 'Someone';
 const dot = (c) => `<span class="kt-dot" style="--c:${c}"></span>`;
 const ord = (n) => (n ? `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th'}` : '–');
-const ITEM_ICON = { boost: '🚀', oil: '🛢️' };
+const ITEM_ICON = { boost: `<img src="${artUrl('rocket')}" alt="Rocket">`, oil: `<img src="${artUrl('oil')}" alt="Oil">` };
 const trackName = (s) => TRACKS[(s.track ?? 0) % TRACKS.length].name;
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -58,6 +58,7 @@ function styles() {
   .kt-ctl .grp { display: flex; gap: .7rem; }
   .kt-ctl button { width: var(--b, min(24vw, 110px)); aspect-ratio: 1; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff;
     font: 800 clamp(1rem, 5vw, 1.9rem) var(--display, system-ui); touch-action: none; display: grid; place-items: center; padding: 0; line-height: 1.05; }
+  .kt-ctl button .ic img { width: 62%; height: auto; display: block; margin: 0 auto; pointer-events: none; }
   .kt-ctl button small { display: block; font-size: .5em; opacity: .85; }
   .kt-ctl button.on { background: var(--me, #f5c542); color: #111; border-color: #fff; }
   .kt-ctl [data-k=i] { border-color: var(--gold, #f5c542); }
@@ -416,7 +417,7 @@ function controls(box, push) {
   const itemBtn = ctl.querySelector('[data-k=i]');
   return {
     inp,
-    setItem(item) { itemBtn.querySelector('.ic').textContent = ITEM_ICON[item] || '–'; itemBtn.classList.toggle('has', !!item); },
+    setItem(item) { const ic = itemBtn.querySelector('.ic'); const h = ITEM_ICON[item] || '–'; if (ic.innerHTML !== h) ic.innerHTML = h; itemBtn.classList.toggle('has', !!item); },
     reset() { held.l = held.r = 0; inp.d = 0; ctl.querySelectorAll('.on').forEach((b) => b.classList.remove('on')); send(true); },
     stop() { removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('deviceorientation', orient); },
   };

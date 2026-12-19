@@ -3,6 +3,18 @@
 import { W, H, HW } from './sim.js';
 import { hasSprite, personId } from '../../js/people.js';
 
+// ChatGPT art (art/): karts in the 8 colors, item boxes, oil, table props, felt.
+const ART = {};
+export function art(name) {
+  if (!ART[name]) { const img = new Image(); img.src = new URL(`./art/${name}.webp`, import.meta.url).href; ART[name] = img; }
+  const img = ART[name];
+  return img.complete && img.naturalWidth ? img : null;
+}
+export const artUrl = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
+const KART_ART = { '#e53935': 'kart-red', '#1e88e5': 'kart-blue', '#fdd835': 'kart-yellow', '#8e24aa': 'kart-purple', '#43a047': 'kart-green', '#fb8c00': 'kart-orange', '#00acc1': 'kart-teal', '#ec407a': 'kart-pink' };
+const PROPS = ['die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'chip-red', 'chip-blue', 'chip-black', 'chip-green', 'card-back', 'card-ace', 'meeple', 'chip-stack', 'felt', 'box', 'oil'];
+PROPS.concat(Object.values(KART_ART)).forEach(art);   // start loading right away
+
 // Family faces, cut from the idle pose of each character sheet (192px cells).
 const faces = {};
 function face(person) {
@@ -23,7 +35,10 @@ function scenery(tr) {
     const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80);
     const size = kind === 'card' ? 30 : kind === 'die' ? 16 : 13;
     if (!clear(x, y, size + 20) || out.some((o) => Math.hypot(o.x - x, o.y - y) < size + o.size + 10)) continue;
-    out.push({ kind, x, y, size, a: r() * Math.PI, n: 1 + Math.floor(r() * 6), c: ['#d32f2f', '#1565c0', '#212121', '#2e7d32', '#f9a825'][Math.floor(r() * 5)], suit: ['♥', '♠', '♦', '♣'][Math.floor(r() * 4)] });
+    const n = 1 + Math.floor(r() * 6), pick = r();
+    const img = kind === 'die' ? `die${n}` : kind === 'card' ? (pick < 0.5 ? 'card-back' : 'card-ace')
+      : pick < 0.15 ? 'meeple' : pick < 0.3 ? 'chip-stack' : ['chip-red', 'chip-blue', 'chip-black', 'chip-green'][Math.floor(pick * 40) % 4];
+    out.push({ kind, x, y, size, img, a: r() * Math.PI, n, c: ['#d32f2f', '#1565c0', '#212121', '#2e7d32', '#f9a825'][Math.floor(r() * 5)], suit: ['♥', '♠', '♦', '♣'][Math.floor(r() * 4)] });
   }
   return out;
 }
@@ -62,17 +77,20 @@ export class Arena {
 
   /** The track, felt and scenery never change during a race: draw them once. */
   background(tr) {
-    if (this.bg && this.bgTrack === tr) return this.bg;
+    const ready = PROPS.every((n) => art(n));
+    if (this.bg && this.bgTrack === tr && this.bgReady === ready) return this.bg;
+    this.bgReady = ready;
     const c = document.createElement('canvas');
     c.width = this.canvas.width; c.height = this.canvas.height;
     const g = c.getContext('2d');
     this.world(g);
-    const grd = g.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 720);
-    grd.addColorStop(0, '#2f7d4f'); grd.addColorStop(1, '#174a2d');
+    const felt = art('felt');
+    if (felt) {
+      g.save(); g.scale(0.6, 0.6); g.fillStyle = g.createPattern(felt, 'repeat'); g.fillRect(0, 0, W / 0.6, H / 0.6); g.restore();
+    } else { g.fillStyle = '#2a7a46'; g.fillRect(0, 0, W, H); }
+    const grd = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 720);
+    grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.45)');
     g.fillStyle = grd; g.fillRect(0, 0, W, H);
-    g.globalAlpha = 0.07; g.fillStyle = '#000';
-    for (let i = 0; i < 900; i++) g.fillRect((i * 137.3) % W, (i * 91.7) % H, 2, 2);
-    g.globalAlpha = 1;
     // Table edge.
     g.strokeStyle = '#5d3a1a'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
     for (const o of scenery(tr)) drawProp(g, o);
@@ -107,6 +125,8 @@ export class Arena {
     // Item boxes.
     for (const b of view.boxes) {
       if (b.t > 0) continue;
+      const bi = art('box');
+      if (bi) { const z = 22 + Math.sin(now / 250 + b.x) * 1.5; g.drawImage(bi, b.x - z / 2, b.y - z / 2, z, z); continue; }
       g.save(); g.translate(b.x, b.y); g.rotate(now / 400);
       g.fillStyle = 'rgba(255,213,79,.92)'; g.strokeStyle = '#fff'; g.lineWidth = 2;
       g.beginPath(); g.roundRect(-8, -8, 16, 16, 3); g.fill(); g.stroke();
@@ -115,7 +135,9 @@ export class Arena {
       g.restore();
     }
     // Oil slicks.
+    const oi = art('oil');
     for (const s of view.slicks) {
+      if (oi) { g.drawImage(oi, s.x - 16, s.y - 13, 32, 26); continue; }
       g.fillStyle = 'rgba(15,15,25,.88)'; g.beginPath(); g.ellipse(s.x, s.y, 13, 9, 0.4, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(130,100,220,.5)'; g.beginPath(); g.ellipse(s.x - 3, s.y - 2, 5, 3, 0.4, 0, Math.PI * 2); g.fill();
     }
@@ -136,6 +158,14 @@ export class Arena {
     }
     for (const k of [...ks].sort((a, b) => (a.id === opt.me) - (b.id === opt.me))) {
       g.save(); g.translate(k.x, k.y); g.rotate(k.a);
+      const ki = art(KART_ART[k.color]);
+      if (ki) {
+        g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(2, 3, 17, 12, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+        g.drawImage(ki, -17, -13, 34, 26);
+        if (k.dc > 0.7) { g.strokeStyle = k.dc > 1.5 ? '#ff7043' : '#64b5f6'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 21, 0, Math.PI * 2); g.stroke(); }
+        g.restore();
+        continue;
+      }
       g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-11, -8, 25, 18);
       g.fillStyle = '#222'; g.fillRect(-11, -10, 7, 4); g.fillRect(-11, 6, 7, 4); g.fillRect(5, -10, 6, 4); g.fillRect(5, 6, 6, 4);
       g.fillStyle = k.color; g.beginPath(); g.roundRect(-12, -7, 26, 14, 5); g.fill();
@@ -145,7 +175,7 @@ export class Arena {
     }
     // Drivers' faces and name tags stay upright, whichever way the track is turned.
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    const fr = Math.max(7, 9 * this.s);
+    const fr = Math.max(6, 7 * this.s);
     for (const k of ks) {
       const [sx, sy] = this.screen(k.x, k.y);
       const img = face(k.person);
@@ -172,6 +202,14 @@ export class Arena {
 
 function drawProp(g, o) {
   g.save(); g.translate(o.x, o.y); g.rotate(o.a);
+  const pi = o.img && art(o.img);
+  if (pi) {
+    const h = o.kind === 'card' ? o.size * 1.6 : o.size * 2.1, w = h * pi.naturalWidth / pi.naturalHeight;
+    g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(4, 5, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    g.drawImage(pi, -w / 2, -h / 2, w, h);
+    g.restore();
+    return;
+  }
   g.fillStyle = 'rgba(0,0,0,.25)';
   if (o.kind === 'die') {
     const s = o.size;
