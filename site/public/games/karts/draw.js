@@ -1,6 +1,6 @@
 // Felt Karts: drawing a race onto a canvas. The track is a road laid across a green felt game
 // table, with dice, chips and cards as scenery. Works for the live race and for a mirror of one.
-import { W, H, HW, spinnerAngle } from './sim.js';
+import { W, H, HW, spinnerAngle, KARTS } from './sim.js';
 import { hasSprite, personId } from '../../js/people.js';
 
 // ChatGPT art (art/): karts in the 8 colors, item boxes, oil, table props, felt.
@@ -11,7 +11,10 @@ export function art(name) {
   return img.complete && img.naturalWidth ? img : null;
 }
 export const artUrl = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
-const KART_ART = { '#e53935': 'kart-red', '#1e88e5': 'kart-blue', '#fdd835': 'kart-yellow', '#8e24aa': 'kart-purple', '#43a047': 'kart-green', '#fb8c00': 'kart-orange', '#00acc1': 'kart-teal', '#ec407a': 'kart-pink' };
+export const KART_ART = { '#e53935': 'kart-red', '#1e88e5': 'kart-blue', '#fdd835': 'kart-yellow', '#8e24aa': 'kart-purple', '#43a047': 'kart-green', '#fb8c00': 'kart-orange', '#00acc1': 'kart-teal', '#ec407a': 'kart-pink' };
+/** Each kart body in each color: kart-<body>-<color> (the Classic Kart keeps the original pictures). */
+export const kartArtName = (i, color) => { const base = KART_ART[color] || 'kart-red'; return !i ? base : `kart-${KARTS[i]?.id || 'classic'}-${base.slice(5)}`; };
+export const kartArtUrl = (i, color) => artUrl(kartArtName(i, color));
 const PROPS = ['die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'chip-red', 'chip-blue', 'chip-black', 'chip-green', 'card-back', 'card-ace', 'meeple', 'chip-stack', 'felt', 'box', 'oil', 'pad', 'ramp'];
 const SPACE = ['space-star', 'space-sparkle', 'space-saturn', 'space-moon', 'space-comet', 'space-shoot', 'space-stars3', 'space-planet'];
 // Each track has its own setting, with its own props (size is the long side, in world units).
@@ -557,7 +560,7 @@ class Painter {
           g.fillStyle = col[i % 2]; g.beginPath(); g.arc(-15 - t * 2.4, sy + Math.sin(now / 30 + i) * 3, 3.2 - t * 0.35, 0, Math.PI * 2); g.fill();
         }
       }
-      const ki = art(KART_ART[k.color]);
+      const ki = art(kartArtName(k.kart || 0, k.color)) || art(KART_ART[k.color]);
       if (k.torp > 0) {
         // Torpedo (until its art arrives): a dark bullet with red fins.
         const ti = art('torpedo-go') || art('torpedo');

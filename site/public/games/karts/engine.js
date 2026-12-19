@@ -2,7 +2,7 @@
 // never lags; this engine keeps score and runs the menus: mode, cup or track, speed, robots,
 // teams, pausing.
 import { BaseGameEngine } from '../../js/engine-base.js';
-import { TRACKS, ARENAS, POINTS, FIELD, COLORS } from './sim.js';
+import { TRACKS, ARENAS, POINTS, FIELD, COLORS, KARTS } from './sim.js';
 import { pickRobots } from '../../js/people.js';
 
 // The menu, Mario Kart style: mode (with a Teams toggle), then 50/100/150cc (which also sets how
@@ -23,7 +23,7 @@ export const CUPS = [
 ];
 export const RACES = 3;
 export const VS_RACES = 4;
-export const STEPS = ['mode', 'cc', 'course'];
+export const STEPS = ['mode', 'cc', 'kart', 'course'];
 const CC_CPU = { 50: 'easy', 100: 'medium', 150: 'hard' };   // the speed class also sets how good the robots are
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INTRO_MS = 4200, RESULT_MS = 6000;
@@ -41,7 +41,7 @@ export default class KartsEngine extends BaseGameEngine {
       view: 'phones', teams: false, team: {},
       round: 0, rid: 0, races: RACES, track: 0, order: [], startAt: 0,
       paused: false, pausedBy: '',
-      points: {}, last: null, champ: '', champTeam: -1, colors: {}, racers: [], cpus: [],
+      points: {}, last: null, champ: '', champTeam: -1, colors: {}, racers: [], cpus: [], kartOf: {},
     };
   }
 
@@ -105,7 +105,7 @@ export default class KartsEngine extends BaseGameEngine {
     const n = s.mode === 'time' ? 0 : Math.max(0, FIELD - humans.length);
     const used = new Set(humans.map((p) => s.colors[p.id]));
     const free = [...COLORS.keys()].filter((i) => !used.has(i));
-    s.cpus = pickRobots(n, humans.map((p) => p.name)).map((rb, i) => ({ id: `cpu${i}`, name: rb.name, person: rb.person, c: free.length ? free[i % free.length] : i % COLORS.length }));
+    s.cpus = pickRobots(n, humans.map((p) => p.name)).map((rb, i) => ({ id: `cpu${i}`, name: rb.name, person: rb.person, c: free.length ? free[i % free.length] : i % COLORS.length, kart: Math.floor(Math.random() * KARTS.length) }));
     s.rid += 1; // a fresh race id so screens never keep showing the last cup's track
     Object.assign(s, { round: 0, races: races || order.length, order, points: {}, last: null, champ: '', champTeam: -1, paused: false, pausedBy: '', picking: false });
     this.next();
@@ -210,6 +210,14 @@ export default class KartsEngine extends BaseGameEngine {
         if (p.cpu && LEVELS.includes(p.cpu)) s.cpu = p.cpu;
         if (p.teams !== undefined) s.teams = !!p.teams && this.players.length >= 2;
         if (s.mode === 'time') s.teams = false;
+        break;
+      }
+      case 'game:kart': {
+        // Everyone picks their own kart on their own phone.
+        if (s.phase !== 'choose' || !meta.playerId) return;
+        const n = Number(p.kart);
+        if (!(n >= 0 && n < KARTS.length)) return;
+        s.kartOf = { ...s.kartOf, [meta.playerId]: n };
         break;
       }
       case 'game:go':

@@ -27,6 +27,24 @@ const DIE_V = 430;
 // off), where it starts, where the item boxes sit (fractions of a lap), boost pads [fraction, sideways
 // offset], jump ramps, spinners [fraction, side] and a dirt shortcut [from index, to index] that's
 // about twice as short as the road around.
+// The karts you can pick. Stats are 1-5 bars on the menu; in the race they nudge top speed, how fast you
+// get up to speed, how quickly you turn, and who gets shoved when karts bump. The total is the same-ish,
+// so there's no best kart, just different ones.
+export const KARTS = [
+  { id: 'classic', name: 'Classic Kart', speed: 3, accel: 3, handling: 3, weight: 3 },
+  { id: 'dice', name: 'Dice Buggy', speed: 2, accel: 5, handling: 3, weight: 2 },
+  { id: 'chip', name: 'Chip Racer', speed: 5, accel: 2, handling: 3, weight: 2 },
+  { id: 'meeple', name: 'Meeple Monster', speed: 3, accel: 2, handling: 2, weight: 5 },
+  { id: 'card', name: 'Card Shark', speed: 3, accel: 3, handling: 5, weight: 1 },
+  { id: 'rook', name: 'Rook Tank', speed: 4, accel: 1, handling: 2, weight: 5 },
+  { id: 'pawn', name: 'Pawn Scooter', speed: 2, accel: 4, handling: 5, weight: 1 },
+  { id: 'rocket', name: 'Rocket Sled', speed: 5, accel: 3, handling: 1, weight: 3, slide: true },
+];
+const kartStats = (i) => {
+  const K = KARTS[i] || KARTS[0];
+  return { top: 1 + (K.speed - 3) * 0.025, acc: 1 + (K.accel - 3) * 0.14, turn: 1 + (K.handling - 3) * 0.07, mass: 0.6 + K.weight * 0.2, slide: !!K.slide };
+};
+
 export const TRACKS = [
   { name: 'Kitchen Table Circuit', theme: 'kitchen', pts: [[200, 1250], [200, 800], [200, 350], [330, 180], [560, 170], [700, 330], [700, 600], [820, 760], [1000, 760], [1100, 600], [1100, 300], [1240, 170], [1500, 170], [1900, 170], [2180, 220], [2240, 450], [2100, 600], [1800, 650], [1650, 800], [1800, 950], [2150, 1000], [2240, 1200], [2100, 1330], [1600, 1330], [1100, 1330], [600, 1330], [330, 1330]],
     boxes: [0.13, 0.32, 0.5, 0.74, 0.9], pads: [[0.06, 0], [0.42, -16], [0.82, 14]], ramps: [0.27, 0.93], spinners: [[0.47, 1]], shortcut: [494, 578] },
@@ -259,7 +277,9 @@ export class Race {
         shield: 0, small: 0, air: 0, hitCD: 0, padCD: 0, ouch: 0, balloons: BALLOONS, out: false, hits: 0,
         lapT0: 0, best: 0, total: 0,
         drift: 0, hop: 0, roll: 0, pending: null, gold: 0, torp: 0, fall: 0, safe: 0, ma: 0,
+        kart: Math.max(0, Math.min(KARTS.length - 1, Number(r.kart) || 0)),
       };
+      k.st = kartStats(k.kart);
       if (this.battle) {
         // More karts than spawn spots: the extras start a little closer to the middle.
         const L = this.tr.def.spawns.length, sp = this.tr.def.spawns[n % L], ring = Math.floor(n / L);
@@ -515,9 +535,9 @@ export class Race {
       const into = k.inp.s * k.drift;                     // -1 steering out of the turn .. 1 into it
       const want = into >= 0 ? 0.85 + 0.6 * into : 0.85 + 0.75 * into;   // 0.1 (nearly straight) .. 0.85 .. 1.45
       k.dt8 = (k.dt8 ?? 0.85) + (want - (k.dt8 ?? 0.85)) * Math.min(1, dt * 10);
-      k.a += k.drift * k.dt8 * 2.35 * grip * dt;
+      k.a += k.drift * k.dt8 * 2.35 * grip * k.st.turn * dt;
       k.dc += dt * (0.75 + 0.75 * Math.max(0, into));
-    } else k.a += k.inp.s * 2.5 * grip * dt;
+    } else k.a += k.inp.s * 2.5 * grip * k.st.turn * dt;
   }
 
   step(dt) {
@@ -558,7 +578,7 @@ export class Race {
         if (gap > N * 0.3) rubber = 0.93; else if (gap < -N * 0.3) rubber = 1.05;
       }
       const B = BOT[k.bot] || (k.cpu ? BOT.medium : null);
-      const top = BASE_V * this.speed * (B ? B.spd : 1) * rubber * (k.small > 0 ? 0.72 : 1);
+      const top = BASE_V * this.speed * (B ? B.spd : 1) * rubber * (k.small > 0 ? 0.72 : 1) * k.st.top;
       const ground = k.air > 0 ? 1 : k.dirt ? DIRT : k.off ? FELT : 1;
 
       if (k.air > 0) k.air -= dt;
@@ -572,12 +592,13 @@ export class Race {
       } else if (k.spin > 0) { k.spin -= dt; k.a += 11 * dt; k.ma = k.a; k.v *= Math.pow(0.15, dt); k.drift = 0; }
       else {
         const maxV = top * (k.boost > 0 ? 1.55 : 1) * ground * (k.done ? 0.55 : 1);
-        k.v += (maxV - k.v) * Math.min(1, dt * (k.v < maxV ? 1.4 : 3.5));
+        k.v += (maxV - k.v) * Math.min(1, dt * (k.v < maxV ? 1.4 * k.st.acc : 3.5));
         this.steer(k, dt);
       }
       k.boost -= dt;
       // You travel the way you're moving; drifting, your kart points further into the corner than that.
-      k.ma += angDiff(k.ma, k.a) * Math.min(1, dt * (tr.ice && k.air <= 0 ? (k.drift ? 2.6 : 4.5) : k.drift ? 5 : 16));
+      const slip = (tr.ice && k.air <= 0) || k.st.slide;
+      k.ma += angDiff(k.ma, k.a) * Math.min(1, dt * (slip ? (k.drift ? 2.6 : (tr.ice && k.st.slide ? 3.5 : 6.5)) : k.drift ? 5 : 16));
       k.x = Math.max(12, Math.min(W - 12, k.x + Math.cos(k.ma) * k.v * dt));
       k.y = Math.max(12, Math.min(H - 12, k.y + Math.sin(k.ma) * k.v * dt));
 
@@ -675,7 +696,11 @@ export class Race {
           if (a.torp > 0 && b.torp <= 0) { this.hit(b, 'spin', a.id); continue; }
           if (b.torp > 0 && a.torp <= 0) { this.hit(a, 'spin', b.id); continue; }
           if (this.battle) { if (a.boost > 0 && b.boost <= 0) this.steal(a, b); else if (b.boost > 0 && a.boost <= 0) this.steal(b, a); }
-          const p = (r - d) / 2, nx = dx / d, ny = dy / d; a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
+          // Heavy karts shove light ones out of the way.
+          const ma = a.st.mass, mb = b.st.mass, nx = dx / d, ny = dy / d, ov = r - d;
+          const pa = ov * mb / (ma + mb), pb = ov * ma / (ma + mb);
+          a.x -= nx * pa; a.y -= ny * pa; b.x += nx * pb; b.y += ny * pb;
+          if (ma > mb * 1.6 && b.hitCD <= 0) b.v *= 0.85; else if (mb > ma * 1.6 && a.hitCD <= 0) a.v *= 0.85;
         }
       }
     }

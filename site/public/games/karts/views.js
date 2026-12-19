@@ -1,6 +1,6 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
-import { Race, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
-import { Arena, Chase, artUrl } from './draw.js';
+import { Race, KARTS, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
+import { Arena, Chase, artUrl, kartArtUrl, KART_ART as KART_ART_V } from './draw.js';
 import { CUPS, RACES as RACES_GP, VS_RACES as VS_RACES_N } from './engine.js';
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
@@ -254,6 +254,18 @@ function styles() {
   .kt-c.many .kt-c-cards { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: clamp(.25rem, 1vh, .6rem); }
   .kt-c.many .kt-cc b { font-size: clamp(.6rem, 1.9vh, 1rem); }
   .kt-c.many .kt-cc { padding: .2rem; border-width: 2px; }
+  .kt-kgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(.3rem, 1.2vh, .8rem); }
+  .kt-kc { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: .15rem; padding: .3rem .5rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; text-align: left; }
+  .kt-kc.on { border-color: #ffd54a; background: rgba(255,213,74,.18); box-shadow: 0 0 0 3px rgba(255,213,74,.35); }
+  .kt-kc b { font-size: clamp(.7rem, 2.3vh, 1.1rem); text-align: center; }
+  .kt-kimg { min-height: 0; display: grid; place-items: center; overflow: hidden; }
+  .kt-kimg img { max-height: 100%; max-width: 80%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .kt-stats { display: grid; grid-template-columns: auto 1fr; gap: 1px .4rem; align-items: center; font-size: clamp(.5rem, 1.6vh, .8rem); opacity: .9; }
+  .kt-bar5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+  .kt-bar5 u { height: clamp(4px, 1vh, 9px); border-radius: 2px; background: rgba(255,255,255,.18); }
+  .kt-bar5 u.on { background: #ffd54a; }
+  .kt-who { display: flex; gap: 2px; justify-content: center; min-height: .7em; }
+  .kt-next2 { background: linear-gradient(#ffe27a, #f5b800); color: #3a2a00; border: 2px solid #fff3b0; border-radius: 99px; padding: .3rem 1.2rem; font: 900 clamp(.9rem, 2.8vh, 1.4rem) system-ui; cursor: pointer; }
   .kt-cc { min-width: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; justify-items: center; padding: .35rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.28); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; transition: transform .12s, border-color .12s; }
   .kt-cc b { font-weight: 900; font-size: clamp(.75rem, 2.3vh, 1.15rem); line-height: 1.1; text-align: center; }
   .kt-cc small { opacity: .75; font-size: clamp(.6rem, 1.8vh, .9rem); }
@@ -296,14 +308,14 @@ class Mirror {
     }
     const v = this.v;
     v.t = snap.t || 0; this.tAt = performance.now();
-    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv, fl, balloons, ring, best, uses, idx]) => {
+    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv, fl, balloons, ring, best, uses, idx, kart]) => {
       let k = this.map[id];
       if (!k) k = this.map[id] = { id, x, y, a, v: sv || 0 };
       fl = fl || 0;
       Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, sv: sv || 0, boost, dc, laps, pos, item, done: !!done, spin: !!spin,
         shield: fl & 1 ? 1 : 0, small: fl & 2 ? 1 : 0, air: fl & 4 ? 1 : 0, out: !!(fl & 8), ouch: fl & 16 ? 1 : 0, win: !!(fl & 32),
         drift: fl & 64 ? -1 : fl & 128 ? 1 : 0, fall: fl & 256 ? 0.5 : 0, torp: fl & 512 ? 1 : 0, roll: fl & 1024 ? 1 : 0, holding: !!(fl & 2048),
-        balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0, idx: idx ?? -99 });
+        balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0, idx: idx ?? -99, kart: kart || 0 });
       return k;
     });
     v.slicks = (snap.sl || []).map(([x, y, kind]) => ({ x, y, kind: kind === 1 ? 'chips' : 'oil' }));
@@ -345,7 +357,7 @@ function snapshot(r, s) {
   return {
     r: s.round, rid: s.rid || 0, tr: s.track, m: r.mode, t: r2(r.t), at: Date.now(),
     dc: r.dice.map((d) => [r2(d.x), r2(d.y), r2(d.rot), d.ace ? 2 : d.kind === 'seek' ? 1 : 0]),
-    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses, k.idx]),
+    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses, k.idx, k.kart || 0]),
     sl: r.slicks.map((x) => [r2(x.x), r2(x.y), x.kind === 'chips' ? 1 : 0]),
     bx: r.boxes.map((b) => (b.t > 0 ? 0 : 1)).join(''),
   };
@@ -403,13 +415,15 @@ class Runner {
     const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
     const racers = ids.map((id) => {
       const p = players.find((x) => x.id === id), team = teamOf(s, id);
-      return { id, name: p?.name || 'Racer', person: p?.person || '', color: colorOf(s, id), bot: live[id]?.bot || null, team, ring: team !== undefined ? TEAM_COLORS[team] : '' };
+      // Test robots on the TV pick their own kart at random.
+      const kart = s.kartOf?.[id] ?? (live[id]?.bot ? (id.charCodeAt(id.length - 1) % KARTS.length) : 0);
+      return { id, name: p?.name || 'Racer', person: p?.person || '', color: colorOf(s, id), bot: live[id]?.bot || null, team, ring: team !== undefined ? TEAM_COLORS[team] : '', kart };
     });
     // Robot karts fill the grid to 10: the same robots all cup, chosen by the game (not in time trials).
     if (mode !== 'time') {
       let cpus = s.cpus || [];
       if (!cpus.length && racers.length < FIELD) cpus = pickRobots(FIELD - racers.length, racers.map((r) => r.name)).map((rb, i) => ({ id: `cpu${i}`, name: rb.name, person: rb.person, c: i + racers.length }));
-      for (const c of cpus.slice(0, Math.max(0, FIELD - racers.length))) racers.push({ id: c.id, name: c.name, person: c.person, color: COLORS[c.c % COLORS.length], cpu: true, bot: s.cpu || 'medium' });
+      for (const c of cpus.slice(0, Math.max(0, FIELD - racers.length))) racers.push({ id: c.id, name: c.name, person: c.person, color: COLORS[c.c % COLORS.length], cpu: true, bot: s.cpu || 'medium', kart: c.kart || 0 });
     }
     this.race = new Race({ track: s.track, racers, mode, cc: s.cc || 100, on: (t, d) => this.event(t, d) });
     this.race.standings().forEach((k, i) => { k.pos = i + 1; });
@@ -575,7 +589,7 @@ class Runner {
 
   overlay(s, players) {
     const who = !!(this.askWho && s.phase === 'choose' && !s.picking);
-    const key = `${who}|${this.wifi}|${s.how}|${s.picking}|${s.phase}|${s.round}|${s.rid}|${s.paused}|${s.step}|${s.mode}|${s.cup}|${s.pick}|${s.arena}|${s.cc}|${s.cpu}|${s.view}|${s.teams}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name + p.isVip).join()}|${this.buttons}`;
+    const key = `${who}|${this.wifi}|${s.how}|${s.picking}|${s.phase}|${s.round}|${s.rid}|${s.paused}|${s.step}|${s.mode}|${s.cup}|${s.pick}|${s.arena}|${s.cc}|${s.cpu}|${s.view}|${s.teams}|${JSON.stringify(s.kartOf || {})}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name + p.isVip).join()}|${this.buttons}`;
     if (key === this.overKey) return;
     this.overKey = key;
     this.over.innerHTML = overlayHtml(s, players, { me: this.me, compact: this.compact, buttons: this.buttons, solo: this.solo, board: this.board, who, wifi: this.wifi });
@@ -629,7 +643,7 @@ function thumbSvg(kind, i) {
  * Kart selection will go between cc and course once it's built.
  */
 const CC_INFO = { 50: ['Relaxed', 'Slower karts, easy robots'], 100: ['Racing', 'Normal speed, robots that race'], 150: ['Flat out', 'Fast karts, tough robots'] };
-function setupHtml(s, players, { buttons, solo, who, wifi }) {
+function setupHtml(s, players, { buttons, solo, who, wifi, me }) {
   const dis = buttons ? '' : ' disabled';
   const set = (o) => ` data-set='${JSON.stringify(o)}'${dis}`;
   const btn = (attrs, img, label, sub, on = false) => `<button class="kt-b${on ? ' on' : ''}"${attrs}>${img ? `<img src="${artUrl(img)}" alt="">` : ''}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
@@ -663,8 +677,26 @@ function setupHtml(s, players, { buttons, solo, who, wifi }) {
   }
 
   if (s.step === 'cc') {
-    const list = [50, 100, 150].map((cc) => btn(set({ cc, step: 'course' }), 'set-speed', `${cc}cc`, s.mode === 'time' ? CC_INFO[cc][1].split(',')[0] : CC_INFO[cc][1], cc === s.cc)).join('');
+    const list = [50, 100, 150].map((cc) => btn(set({ cc, step: 'kart' }), 'set-speed', `${cc}cc`, s.mode === 'time' ? CC_INFO[cc][1].split(',')[0] : CC_INFO[cc][1], cc === s.cc)).join('');
     return left(`${micon(s.mode)} ${MODE_INFO[s.mode].name}`, list, back(set({ step: 'mode' })));
+  }
+
+  // Kart select: everyone picks on their own phone; the host moves on when ready.
+  if (s.step === 'kart' && !s.picking) {
+    const mine = me ? s.kartOf?.[me] ?? 0 : -1;
+    const humans = players.filter((p) => !p.bot && !p.cpu);
+    const bar = (n) => `<i class="kt-bar5">${[1, 2, 3, 4, 5].map((j) => `<u class="${j <= n ? 'on' : ''}"></u>`).join('')}</i>`;
+    const cards = KARTS.map((K, i) => {
+      const who = humans.filter((p) => (s.kartOf?.[p.id] ?? 0) === i).map((p) => dot(colorOf(s, p.id))).join('');
+      return `<button class="kt-kc${i === mine ? ' on' : ''}" data-kart="${i}"${me ? '' : ' disabled'}>
+        <div class="kt-kimg"><img src="${kartArtUrl(i, me ? colorOf(s, me) : COLORS[0])}" alt="" onerror="this.onerror=null;this.src='${artUrl(KART_ART_V[me ? colorOf(s, me) : COLORS[0]] || 'kart-red')}'"></div>
+        <b>${esc(K.name)}</b>
+        <div class="kt-stats"><span>Speed</span>${bar(K.speed)}<span>Accel</span>${bar(K.accel)}<span>Handling</span>${bar(K.handling)}<span>Weight</span>${bar(K.weight)}</div>
+        <div class="kt-who">${who}</div></button>`;
+    }).join('');
+    const next = buttons ? `<button class="kt-next2" data-set='${JSON.stringify({ step: 'course' })}'>Next ▶</button>` : `<span class="kt-cc-chip">${vip} picks when everyone's ready</span>`;
+    return `<div class="kt-c kt-karts"><div class="kt-c-head">${buttons ? back(set({ step: 'cc' })) : '<span></span>'}<h2>🏎️ Choose your kart</h2>${next}</div>
+      <div class="kt-kgrid">${cards}</div></div>`;
   }
 
   // The course screen: pictures of every cup, track or arena.
@@ -695,7 +727,7 @@ function setupHtml(s, players, { buttons, solo, who, wifi }) {
   // Lots of cards: two rows of smaller ones, so the whole screen still fits.
   const nCards = (cards.match(/class="kt-cc/g) || []).length;
   const cols = nCards > 10 ? Math.ceil(nCards / 2) : 0;
-  return `<div class="kt-c${cols ? ' many' : ''}"${cols ? ` style="--cols:${cols}"` : ''}><div class="kt-c-head">${s.picking ? '<span></span>' : back(set({ step: 'cc' }))}<h2>${micon(s.mode)} ${title}</h2><span class="kt-cc-chip">${s.cc}cc</span></div>
+  return `<div class="kt-c${cols ? ' many' : ''}"${cols ? ` style="--cols:${cols}"` : ''}><div class="kt-c-head">${s.picking ? '<span></span>' : back(set({ step: 'kart' }))}<h2>${micon(s.mode)} ${title}</h2><span class="kt-cc-chip">${s.cc}cc</span></div>
     ${wait}${tabs}${sub}<div class="kt-c-cards">${cards}</div></div>`;
 }
 
@@ -727,7 +759,7 @@ function overlayHtml(s, players, { me, compact, buttons, solo, board, who, wifi 
     return `<div class="kt-teams">${TEAM_NAMES.map((n, i) => `<span>${dot(TEAM_COLORS[i])} ${n} <b>${tot[i]}</b></span>`).join('')}</div>`;
   };
   const what = battle ? 'Battle' : time ? 'Track' : 'Race';
-  if (s.phase === 'choose') return setupHtml(s, players, { buttons, solo, who, wifi });
+  if (s.phase === 'choose') return setupHtml(s, players, { buttons, solo, who, wifi, me });
   if (s.phase === 'play' && s.paused) return pauseHtml(s, { buttons, compact, solo });
   if (s.phase === 'intro') {
     const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
@@ -763,6 +795,7 @@ function wireOverlay(box, send) {
   box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { let p = {}; try { p = JSON.parse(b.dataset.go || '{}'); } catch { /* none */ } send('game:go', p); }));
   box.querySelector('[data-resume]')?.addEventListener('click', () => send('game:resume'));
   box.querySelector('[data-restart]')?.addEventListener('click', () => send('game:restart'));
+  box.querySelectorAll('[data-kart]').forEach((b) => b.addEventListener('click', () => send('game:kart', { kart: Number(b.dataset.kart) })));
   box.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => {
     let p = {}; try { p = JSON.parse(b.dataset.set || '{}'); } catch { /* none */ }
     send('game:set', p);
@@ -995,9 +1028,9 @@ export function renderPlayer(el, ctx) {
     phone.root.querySelector('.kt-me [data-pause]')?.addEventListener('click', () => { unlock(); sendAction('game:pause'); });
   }
   const vip = players.find((p) => p.isVip);
-  const pick = s.phase === 'choose' && meP?.isVip ? setupHtml(s, players, { buttons: true, solo: false })
+  const pick = s.phase === 'choose' && (meP?.isVip || s.step === 'kart') ? setupHtml(s, players, { buttons: !!meP?.isVip, solo: false, me })
     : s.phase === 'play' && s.paused ? pauseHtml(s, { buttons: !!meP?.isVip, compact: true }) : '';
-  const msg = s.phase === 'choose' ? (meP?.isVip ? '' : `Waiting for ${esc(vip?.name || 'the host')} to pick a mode…`)
+  const msg = s.phase === 'choose' ? (meP?.isVip || s.step === 'kart' ? '' : `Waiting for ${esc(vip?.name || 'the host')} to pick a mode…`)
     : s.phase === 'intro' ? `Race ${s.round} of ${s.races}: ${esc(trackName(s))}. Watch the TV!`
     : s.phase === 'play' ? (s.paused ? '' : done ? 'You finished! 🏁' : '')
     : s.phase === 'result' ? `You came ${ord(s.last?.places?.[me])} (+${POINTS[(s.last?.places?.[me] || 99) - 1] || 0} pts)${s.last?.bests?.[me] ? ` · best lap ${fmtTime(s.last.bests[me])}` : ''}`
