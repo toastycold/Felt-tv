@@ -34,11 +34,44 @@ export class Painter {
     this.bg = null;
   }
 
-  /** The water, drawn once and reused. */
-  background() {
+  /** The water (or ice, or sea), drawn once and reused. */
+  background(pond) {
     const u = this.u * this.dpr, cw = this.canvas.width, ch = this.canvas.height;
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
     const g = c.getContext('2d');
+    const kind = pond?.kind || 'lake';
+    this.bgKind = kind; this.ice = null;
+    if (kind === 'ice') {
+      // Dark water underneath; the ice sheet (with holes cut in it) goes on top of the fish.
+      g.fillStyle = '#123f52'; g.fillRect(0, 0, cw, ch);
+      const ice = document.createElement('canvas'); ice.width = cw; ice.height = ch;
+      const ig = ice.getContext('2d');
+      if (img['pond-ice']) ig.drawImage(img['pond-ice'], 0, 0, cw, ch);
+      else {
+        const gr = ig.createLinearGradient(0, 0, cw, ch); gr.addColorStop(0, '#e8f4fb'); gr.addColorStop(0.5, '#cfe6f3'); gr.addColorStop(1, '#e9f5fb');
+        ig.fillStyle = gr; ig.fillRect(0, 0, cw, ch);
+        let seed = 3; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        ig.strokeStyle = 'rgba(120,160,190,.5)'; ig.lineWidth = u * 0.04;
+        for (let i = 0; i < 16; i++) { let x = r() * cw, y = r() * ch; ig.beginPath(); ig.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - 0.5) * u * 3; y += (r() - 0.5) * u * 2; ig.lineTo(x, y); } ig.stroke(); }
+        ig.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 30; i++) { ig.beginPath(); ig.ellipse(r() * cw, r() * ch, u * (0.5 + r()), u * 0.25, r() * 3, 0, Math.PI * 2); ig.fill(); }
+      }
+      ig.globalCompositeOperation = 'destination-out';
+      for (const h of pond.holes) { ig.beginPath(); ig.arc(h.x * u, h.y * u, h.r * u, 0, Math.PI * 2); ig.fill(); }
+      ig.globalCompositeOperation = 'source-over';
+      for (const h of pond.holes) {
+        ig.strokeStyle = '#f7fbff'; ig.lineWidth = u * 0.28; ig.beginPath(); ig.arc(h.x * u, h.y * u, h.r * u + u * 0.1, 0, Math.PI * 2); ig.stroke();
+        ig.strokeStyle = 'rgba(60,90,110,.6)'; ig.lineWidth = u * 0.06; ig.beginPath(); ig.arc(h.x * u, h.y * u, h.r * u, 0, Math.PI * 2); ig.stroke();
+      }
+      this.ice = ice; this.bg = c; return;
+    }
+    if (kind === 'ocean') {
+      if (img['pond-ocean']) { g.drawImage(img['pond-ocean'], 0, 0, cw, ch); this.bg = c; return; }
+      const gr = g.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, '#0f4c7a'); gr.addColorStop(1, '#1b77a8');
+      g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+      g.fillStyle = '#7a5532'; g.fillRect(0, ch - u * 0.9, cw, u * 0.9);
+      g.strokeStyle = '#4a3119'; g.lineWidth = u * 0.06; for (let x = 0; x < cw; x += u * 1.4) { g.beginPath(); g.moveTo(x, ch - u * 0.9); g.lineTo(x, ch); g.stroke(); }
+      this.bg = c; return;
+    }
     if (img.pond) { g.drawImage(img.pond, 0, 0, cw, ch); this.bg = c; return; }
     const gr = g.createRadialGradient(cw / 2, ch / 2, ch * 0.1, cw / 2, ch / 2, cw * 0.62);
     gr.addColorStop(0, '#1f7f8c'); gr.addColorStop(0.7, '#2b97a0'); gr.addColorStop(1, '#5fbfb0');
@@ -67,7 +100,7 @@ export class Painter {
   draw(pond, now, { me = null } = {}) {
     const g = this.g, u = this.u * this.dpr;
     if (!u) return;
-    if (!this.bg || this.bgVer !== artVersion) { this.background(); this.bgVer = artVersion; }
+    if (!this.bg || this.bgVer !== artVersion || this.bgPond !== pond) { this.background(pond); this.bgVer = artVersion; this.bgPond = pond; }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this.bg, 0, 0);
     if (!pond) return;
@@ -84,13 +117,55 @@ export class Painter {
     // Fish and junk, deepest first.
     const fish = [...pond.fish].sort((a, b) => b.depth - a.depth);
     for (const f of fish) this.fish(f, t);
+    // Ice fishing: the ice sheet covers the fish, except through the holes.
+    if (this.ice) { g.save(); g.globalAlpha = 0.93; g.drawImage(this.ice, 0, 0); g.restore(); }
     // Lily pads float above the fish.
     pond.lily.forEach((l, i) => this.lily(l, i));
+    this.weather(pond, t);
     for (const f of pond.fx) this.fx(f);
     for (const b of pond.bobbers) this.bobber(b, t, b.id === me, pond);
     for (const f of pond.floats) {
-      g.save(); g.globalAlpha = Math.min(1, 2 - f.t); g.font = `800 ${u * 0.75}px Fredoka, system-ui, sans-serif`; g.textAlign = 'center';
+      g.save(); g.globalAlpha = Math.min(1, 2 - f.t); g.font = `800 ${u * (f.small ? 0.5 : 0.75)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'center';
       g.lineWidth = u * 0.14; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(f.text, f.x * u, f.y * u); g.fillStyle = f.color; g.fillText(f.text, f.x * u, f.y * u);
+      g.restore();
+    }
+  }
+
+  /** Rain, storms, fog, night and snow. Bobbers stay visible: fog and darkness clear around them. */
+  weather(pond, t) {
+    const wx = pond.weather, g = this.g, u = this.u * this.dpr, cw = this.canvas.width, ch = this.canvas.height;
+    if (!wx || wx === 'clear') return;
+    if (wx === 'fog' || wx === 'night' || wx === 'storm') {
+      if (!this.wx || this.wx.width !== cw || this.wx.height !== ch) { this.wx = document.createElement('canvas'); this.wx.width = cw; this.wx.height = ch; }
+      const o = this.wx.getContext('2d');
+      o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, cw, ch);
+      const dark = wx === 'storm' ? Math.max(0, 0.62 - pond.flash * 1.6) : 1;
+      o.fillStyle = wx === 'fog' ? 'rgba(225,232,236,.82)' : wx === 'night' ? 'rgba(8,16,40,.78)' : `rgba(12,18,30,${dark})`;
+      o.fillRect(0, 0, cw, ch);
+      o.globalCompositeOperation = 'destination-out';
+      const R = (wx === 'fog' ? 3.2 : 2.6) * u;
+      for (const b of pond.bobbers) {
+        const gr = o.createRadialGradient(b.x * u, b.y * u, R * 0.3, b.x * u, b.y * u, R);
+        gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        o.fillStyle = gr; o.beginPath(); o.arc(b.x * u, b.y * u, R, 0, Math.PI * 2); o.fill();
+      }
+      if (wx === 'night') for (const f of pond.fish) if (f.kind === 'golden') { o.beginPath(); o.arc(f.x * u, f.y * u, u * 1.6, 0, Math.PI * 2); o.fill(); }
+      g.drawImage(this.wx, 0, 0);
+      if (wx === 'storm' && pond.flash > 0.4) { g.fillStyle = `rgba(255,255,255,${(pond.flash - 0.4) * 2})`; g.fillRect(0, 0, cw, ch); }
+    }
+    if (wx === 'rain' || wx === 'storm') {
+      g.save(); g.strokeStyle = 'rgba(220,235,255,.45)'; g.lineWidth = Math.max(1, u * 0.03);
+      const n = wx === 'storm' ? 120 : 70;
+      g.beginPath();
+      for (let i = 0; i < n; i++) { const x = ((i * 97.3 + t * 260 * (1 + (i % 3) * 0.2)) % (cw + 200)) - 100, y = ((i * 53.7 + t * 900) % (ch + 100)) - 50; g.moveTo(x, y); g.lineTo(x - u * 0.25, y + u * 0.7); }
+      g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.35)';
+      for (let i = 0; i < 18; i++) { const k = (t * 1.7 + i * 0.37) % 1, x = ((i * 211.7) % W) * u, y = ((i * 131.3 + Math.floor(t * 1.7 + i * 0.37) * 7) % H) * u; g.beginPath(); g.arc(x, y, u * (0.1 + k * 0.5), 0, Math.PI * 2); g.globalAlpha = 1 - k; g.stroke(); }
+      g.restore();
+    }
+    if (wx === 'snow') {
+      g.save(); g.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i = 0; i < 90; i++) { const x = ((i * 123.7 + Math.sin(t + i) * 30 + t * 30) % (cw + 40)) - 20, y = ((i * 77.1 + t * 60 * (1 + (i % 4) * 0.25)) % (ch + 40)) - 20; g.beginPath(); g.arc(x, y, u * (0.05 + (i % 3) * 0.03), 0, Math.PI * 2); g.fill(); }
       g.restore();
     }
   }
@@ -171,6 +246,10 @@ export class Painter {
       g.fillStyle = '#9aa3a8'; g.fillRect(-L * 0.4, -L * 0.22, L * 0.8, L * 0.44);
       g.fillStyle = '#b5462e'; g.fillRect(-L * 0.2, -L * 0.22, L * 0.4, L * 0.44);
       g.strokeStyle = '#555'; g.lineWidth = L * 0.04; g.strokeRect(-L * 0.4, -L * 0.22, L * 0.8, L * 0.44);
+    } else if (f.kind !== 'chest') {
+      const sp = SPECIES[f.kind];
+      g.fillStyle = sp.color; g.beginPath(); g.ellipse(0, 0, L * 0.45, L * 0.3, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = L * 0.05; g.stroke();
     } else {
       g.fillStyle = '#7a4b22'; g.fillRect(-L * 0.5, -L * 0.32, L, L * 0.64);
       g.fillStyle = '#e1b23a'; g.fillRect(-L * 0.5, -L * 0.05, L, L * 0.1); g.fillRect(-L * 0.06, -L * 0.32, L * 0.12, L * 0.64);
