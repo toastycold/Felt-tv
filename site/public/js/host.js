@@ -122,7 +122,10 @@ function runRoom({ code, game, user, resume }) {
   };
   // Phones' fast-lane updates (see setLive in play.js). One listener, shared by whoever asks.
   // Phones with a direct WebRTC line (see rtc.js) send here instead; those win over Firebase.
-  let liveCb = null, liveOn = false, fbLive = {};
+  let liveCb = null, liveOn = false, fbLive = {}, tvRtc = null;
+  // And the other way: the TV can stream to every phone with a direct line (Felt Karts' follow cam).
+  // Returns how many phones it reached; the rest need another way (Firebase media).
+  const sendLive = (data) => tvRtc?.broadcast(data) || 0;
   const rtcLive = {};
   const emitLive = () => {
     const all = {};
@@ -136,10 +139,10 @@ function runRoom({ code, game, user, resume }) {
       liveOn = true;
       onValue(ref(db, `${roomPath}/live`), (snap) => { fbLive = snap.val() || {}; emitLive(); });
       if (!PHONE && !params.has('nortc')) {
-        import('./rtc.js').then((m) => m.tvLink(roomPath, (uid, data) => {
+        import('./rtc.js').then((m) => { tvRtc = m.tvLink(roomPath, (uid, data) => {
           if (data === null) delete rtcLive[uid]; else rtcLive[uid] = data;
           emitLive();
-        })).catch((err) => console.warn('[rtc] off:', err.message));
+        }); }).catch((err) => console.warn('[rtc] off:', err.message));
       }
     }
   };
@@ -390,7 +393,7 @@ function runRoom({ code, game, user, resume }) {
       }
     } else {
       motion?.breathe($('#start'), false);
-      game.renderBoard($('#board'), { state: engine.state, players, sendAction: boardSendAction, media, onLive });
+      game.renderBoard($('#board'), { state: engine.state, players, sendAction: boardSendAction, media, onLive, sendLive });
       motion?.scan($('#board'), { state: engine.state });
       const cast = game.config.cast === false ? '' : castHtml(players, engine.state);
       if ($('#cast').dataset.html !== cast) { $('#cast').innerHTML = cast; $('#cast').dataset.html = cast; motion?.scan($('#cast')); }

@@ -1,6 +1,6 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
 import { Race, TRACKS, buildTrack, boxSpots, COLORS, COLOR_NAMES, FIELD, LAPS, POINTS } from './sim.js';
-import { Arena, artUrl } from './draw.js';
+import { Arena, Chase, artUrl } from './draw.js';
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
 import { pickRobots, spriteHtml } from '../../js/people.js';
@@ -14,6 +14,10 @@ const ord = (n) => (n ? `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100
 const ITEM_ICON = { boost: `<img src="${artUrl('rocket')}" alt="Rocket">`, oil: `<img src="${artUrl('oil')}" alt="Oil">` };
 const trackName = (s) => TRACKS[(s.track ?? 0) % TRACKS.length].name;
 const r2 = (v) => Math.round(v * 100) / 100;
+// Follow cam: turn with your kart (default) or keep the track north-up. Remembered per phone.
+const CAM_KEY = 'kt-cam-north';
+const camRotate = () => { try { return localStorage.getItem(CAM_KEY) !== '1'; } catch { return true; } };
+const toggleCam = () => { try { localStorage.setItem(CAM_KEY, camRotate() ? '1' : '0'); } catch { /* fine */ } };
 
 function styles() {
   if (document.getElementById('kt-css')) return;
@@ -31,6 +35,9 @@ function styles() {
   .kt-stage canvas { display: block; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
   .kt-side { position: absolute; left: .4rem; top: .4rem; display: grid; gap: .2rem; background: rgba(0,0,0,.5); border-radius: 12px; padding: .45rem .6rem; font-weight: 700; font-size: clamp(.8rem, 1.6vw, 1.15rem); pointer-events: none; }
   .kt-side:empty { display: none; }
+  .kt-pick { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; margin-top: .7rem; }
+  .kt-stage.chase { display: block; }
+  .kt-stage.chase canvas { border-radius: 0; box-shadow: none; }
   .kt-side .lap { color: var(--gold); font-weight: 800; }
   .kt-side .row { display: flex; align-items: center; gap: .4rem; }
   .kt-side .row i { font-style: normal; width: 2.2em; opacity: .85; }
@@ -87,9 +94,13 @@ styles();
 // A race seen from another phone ("play nearby"): rebuilt from snapshots the hosting phone sends.
 // ===================================================================================
 class Mirror {
-  constructor() { this.v = null; this.map = {}; }
-  apply(snap) {
+  /** me + input(): your own kart moves the moment you steer, then gets nudged to where the TV says it is. */
+  constructor({ me = null, input = null } = {}) { this.v = null; this.map = {}; this.me = me; this.input = input; this.lastAt = 0; }
+  apply(snap, lag = 0.12) {
     if (!snap) return;
+    // Snapshots come two ways (direct line and Firebase): skip ones older than what we have.
+    if (snap.r === this.round && snap.at && snap.at <= this.lastAt) return;
+    this.lastAt = snap.at || 0; this.lag = lag; this.rxAt = performance.now();
     if (!this.v || snap.tr !== this.trIdx || snap.r !== this.round) {
       this.trIdx = snap.tr; this.round = snap.r;
       const tr = buildTrack(TRACKS[snap.tr % TRACKS.length]);
@@ -97,10 +108,10 @@ class Mirror {
       this.map = {};
     }
     const v = this.v;
-    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin]) => {
+    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv]) => {
       let k = this.map[id];
-      if (!k) k = this.map[id] = { id, x, y, a };
-      Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, boost, dc, laps, pos, item, done: !!done, spin: !!spin });
+      if (!k) k = this.map[id] = { id, x, y, a, v: sv || 0 };
+      Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, sv: sv || 0, boost, dc, laps, pos, item, done: !!done, spin: !!spin });
       return k;
     });
     v.slicks = (snap.sl || []).map(([x, y]) => ({ x, y }));
@@ -110,18 +121,34 @@ class Mirror {
     if (!this.v) return null;
     const f = Math.min(1, dt * 14);
     for (const k of this.v.karts) {
+      if (k.id === this.me && !k.spin && this.input) { this.predict(k, dt); continue; }
       k.x += (k.tx - k.x) * f; k.y += (k.ty - k.y) * f;
       let d = k.ta - k.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
       k.a += d * f;
     }
     return this.v;
   }
+  predict(k, dt) {
+    const inp = this.input() || {};
+    const steer = Math.max(-1, Math.min(1, Number(inp.s) || 0));
+    k.v += (k.sv - k.v) * Math.min(1, dt * 5);
+    if (!k.done) k.a += steer * 2.5 * (inp.d ? 1.45 : 1) * Math.min(1, k.v / 110) * dt;
+    k.x += Math.cos(k.a) * k.v * dt; k.y += Math.sin(k.a) * k.v * dt;
+    // Where the TV's kart is by now (its snapshot is a little old), and drift toward that.
+    const lag = (this.lag || 0.1) + (performance.now() - (this.rxAt || 0)) / 1000;
+    const ex = k.tx + Math.cos(k.ta) * k.sv * lag, ey = k.ty + Math.sin(k.ta) * k.sv * lag;
+    if (Math.hypot(ex - k.x, ey - k.y) > 70) { k.x = ex; k.y = ey; k.a = k.ta; return; }
+    const p = Math.min(1, dt * 3);
+    k.x += (ex - k.x) * p; k.y += (ey - k.y) * p;
+    let d = k.ta - k.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    k.a += d * Math.min(1, dt * 2.5);
+  }
 }
 
 function snapshot(r, s) {
   return {
     r: s.round, tr: s.track, at: Date.now(),
-    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0]),
+    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v)]),
     sl: r.slicks.map((x) => [r2(x.x), r2(x.y)]),
     bx: r.boxes.map((b) => (b.t > 0 ? 0 : 1)).join(''),
   };
@@ -131,13 +158,13 @@ function snapshot(r, s) {
 // The race on a screen: the TV, the hosting phone, or your phone in solo.
 // ===================================================================================
 class Runner {
-  constructor(root, { send, inputs, me = null, sound = true, buttons = false, rotate = false, source = null, broadcast = null, hud = null, compact = false, onMe = null }) {
-    Object.assign(this, { root, send, inputs, me, sound, buttons, rotate, source, broadcast, hud, compact, onMe });
-    root.innerHTML = '<div class="kt-stage"><canvas></canvas><div class="kt-side"></div><div class="kt-over"></div></div>';
+  constructor(root, { send, inputs, me = null, sound = true, buttons = false, rotate = false, source = null, broadcast = null, hud = null, compact = false, onMe = null, chase = false, solo = false }) {
+    Object.assign(this, { root, send, inputs, me, sound, buttons, rotate, source, broadcast, hud, compact, onMe, chase, solo });
+    root.innerHTML = `<div class="kt-stage${chase ? ' chase' : ''}"><canvas></canvas><div class="kt-side"></div><div class="kt-over"></div></div>`;
     this.stage = root.querySelector('.kt-stage');
     this.side = root.querySelector('.kt-side');
     this.over = root.querySelector('.kt-over');
-    this.arena = new Arena(root.querySelector('canvas'));
+    this.arena = chase ? new Chase(root.querySelector('canvas')) : new Arena(root.querySelector('canvas'));
     this.race = null; this.round = -1; this.sent = -1; this.last = performance.now(); this.lastSnap = 0; this.lastHud = 0;
     this.ro = new ResizeObserver(() => this.fit());
     this.ro.observe(this.stage);
@@ -218,7 +245,7 @@ class Runner {
         }
       } else if (s.phase !== 'intro') r.stepIdle(dt);
       r.standings().forEach((k, i) => { k.pos = k.done ? k.place : i + 1; });
-      if (this.broadcast && now - this.lastSnap > 66) { this.lastSnap = now; this.broadcast(snapshot(r, s)); }
+      if (this.broadcast && now - this.lastSnap > 48) { this.lastSnap = now; this.broadcast(snapshot(r, s), now); }
       if (this.hud && now - this.lastHud > 250) {
         this.lastHud = now;
         const k = {};
@@ -227,7 +254,7 @@ class Runner {
       }
     }
     const view = this.source ? this.source(dt) : (s.round === this.round ? r : null);
-    this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now });
+    this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate() });
     this.countdown();
     this.standings(view);
     if (this.onMe && view && this.me && s.phase === 'play') {
@@ -268,7 +295,12 @@ class Runner {
       <span class="gain">${gain ? `+${POINTS[(s.last?.places?.[id] || 99) - 1] || 0}` : ''}</span><span class="pts">${pts(id)}</span>`).join('')}</div>`;
     const byPoints = (ids) => [...ids].sort((a, b) => pts(b) - pts(a));
     let html = '';
-    if (s.phase === 'intro') {
+    if (s.phase === 'choose') {
+      const [a, b] = this.solo ? ['🗺️ Whole track', '🎥 Follow cam'] : ['📺 Race on the TV', '📱 Race on phones'];
+      const sub = this.solo ? 'See the whole track, or a close-up that follows your kart.' : 'Everyone watches the TV, or each phone follows its own kart up close.';
+      html = `<div class="kt-banner"><h2>How do you want to race?</h2><div class="sub">${sub}</div>
+        ${this.buttons ? `<div class="kt-pick"><button class="btn btn-primary btn-big" data-view="tv">${a}</button><button class="btn btn-primary btn-big" data-view="phones">${b}</button></div>` : '<div class="sub" style="margin-top:.5rem">Waiting for a pick…</div>'}</div>`;
+    } else if (s.phase === 'intro') {
       const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
       const grid = this.compact ? '' : `<div class="kt-grid">${ids.map((id) => { const p = players.find((x) => x.id === id);
         return `<figure>${spriteHtml(p?.person, 'waving', 64) || dot(colorOf(s, id))}<figcaption>${dot(colorOf(s, id))} ${esc(p?.name || '')}</figcaption></figure>`; }).join('')}</div>`;
@@ -285,6 +317,7 @@ class Runner {
     }
     this.over.innerHTML = html;
     this.over.querySelector('[data-again]')?.addEventListener('click', () => { unlock(); this.send('game:again'); });
+    this.over.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { unlock(); this.send('game:view', { view: b.dataset.view }); }));
   }
 }
 
@@ -292,7 +325,7 @@ class Runner {
 // The TV (or the hosting phone, which also sends the race to the other phones)
 // ===================================================================================
 let tv = null;
-export function renderBoard(el, { state: s, players, sendAction, onLive }) {
+export function renderBoard(el, { state: s, players, sendAction, onLive, sendLive }) {
   if (!tv || !el.contains(tv.root)) {
     tv?.runner.destroy();
     el.innerHTML = '<div class="kt-tv"><div class="kt-hud"></div><div class="kt-arena"></div></div>';
@@ -303,14 +336,21 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
     const room = qs.get('room');
     // Phones learn their place, lap and item from a little scoreboard the TV keeps up to date.
     // Hosting from a phone (no TV): send the whole race instead, so the other phones can draw it.
-    let write = null, lastHud = '';
+    let write = null, lastHud = '', lastFb = 0;
     if (room) import('../../js/firebase.js').then((f) => { write = (path, v) => f.set(f.ref(f.db, `rooms/${room}/media/${path}`), v).catch(() => {}); });
     const nearby = qs.has('phone');
     tv = {
       root, live,
       runner: new Runner(root.querySelector('.kt-arena'), {
         send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => live.all, buttons: true,
-        broadcast: nearby ? (snap) => write?.('karena', snap) : null,
+        // The whole race for phones to draw: play nearby, or the follow cam (straight down each phone's
+        // direct line when there is one, and through Firebase a bit less often for everyone else).
+        broadcast: (snap, now) => {
+          if (nearby) { if (now - lastFb > 64) { lastFb = now; write?.('karena', snap); } return; }
+          if (tv.runner.s?.view !== 'phones') return;
+          sendLive?.({ kt: snap });
+          if (now - lastFb > 100) { lastFb = now; write?.('karena', snap); }
+        },
         hud: nearby ? null : (h) => { const j = JSON.stringify(h); if (j !== lastHud) { lastHud = j; write?.('khud', h); } },
       }),
     };
@@ -322,7 +362,7 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
       root.style.height = `${Math.max(240, innerHeight - top - pad - 4)}px`;
     };
     size(); addEventListener('resize', size); setTimeout(size, 100);
-    root.addEventListener('click', (e) => { if (e.target.closest('[data-mute]')) { setMuted(!isMuted()); unlock(); tv.hudKey = ''; renderBoard(el, { state: s, players, sendAction, onLive }); } });
+    root.addEventListener('click', (e) => { if (e.target.closest('[data-mute]')) { setMuted(!isMuted()); unlock(); tv.hudKey = ''; renderBoard(el, { state: s, players, sendAction, onLive, sendLive }); } });
   }
   tv.runner.update(s, players, tv.live.all);
   const hudKey = JSON.stringify([s.phase, s.round, s.points, players.map((p) => p.id + p.name), isMuted()]);
@@ -444,9 +484,11 @@ let phone = null;
 export function renderPlayer(el, ctx) {
   if (SOLO_PAGE) return renderSolo(el, ctx);
   if (ctx.peek) return renderNearby(el, ctx);   // no TV: the race is on every phone
+  if (ctx.state.view === 'phones' && !['lobby', 'choose'].includes(ctx.state.phase)) return renderChasePhone(el, ctx);
   const { state: s, me, players, sendAction, setLive } = ctx;
   if (!phone || !el.contains(phone.root)) {
     phone?.pad.stop(); phone?.off?.();
+    cp?.runner.destroy(); cp?.pad.stop(); cp?.off?.(); cp = null;
     el.innerHTML = '<div class="kt-phone"><div class="kt-me"></div><div class="kt-msg"></div><div class="kt-pad"></div></div>';
     const root = el.querySelector('.kt-phone');
     phone = { root, pad: controls(root.querySelector('.kt-pad'), throttled(setLive)), round: -1, hud: null };
@@ -467,20 +509,29 @@ export function renderPlayer(el, ctx) {
   const top = `<span class="who">${dot(c)}<span>${esc(meP?.name || '')} · ${s.points?.[me] || 0} pts</span></span>
     ${racing ? `<span class="kt-place">${ord(pos)}<small>${done ? 'finished!' : `lap ${lap}/${LAPS}`}</small></span>` : ''}`;
   if (phone.top !== top) { phone.top = top; phone.root.querySelector('.kt-me').innerHTML = top; }
-  const msg = s.phase === 'intro' ? `Race ${s.round} of ${s.races}: ${esc(trackName(s))}. Watch the TV!`
+  const vip = players.find((p) => p.isVip);
+  const pick = s.phase === 'choose' && meP?.isVip
+    ? '<div class="kt-pick"><button class="btn btn-primary" data-view="tv">📺 Race on the TV</button><button class="btn btn-primary" data-view="phones">📱 Race on phones</button></div>' : '';
+  const msg = s.phase === 'choose' ? (meP?.isVip ? 'How do you want to race?' : `Waiting for ${esc(vip?.name || 'the host')} to pick TV or phones…`)
+    : s.phase === 'intro' ? `Race ${s.round} of ${s.races}: ${esc(trackName(s))}. Watch the TV!`
     : s.phase === 'play' ? (done ? 'You finished! 🏁' : '')
     : s.phase === 'result' ? `You came ${ord(s.last?.places?.[me])} (+${POINTS[(s.last?.places?.[me] || 99) - 1] || 0} pts)`
     : s.phase === 'over' ? (s.champ === me ? '🏆 You win the Felt Cup!' : `${esc(nameOf(players, s.champ))} wins the Felt Cup`) : '';
   const again = s.phase === 'over' && meP?.isVip ? '<br><button class="btn btn-primary" data-again style="margin-top:.4rem">Race again</button>' : '';
   const m = phone.root.querySelector('.kt-msg');
-  if (m.dataset.k !== msg + again) { m.dataset.k = msg + again; m.innerHTML = msg + again; m.querySelector('[data-again]')?.addEventListener('click', () => sendAction('game:again')); }
+  if (m.dataset.k !== msg + again + pick) {
+    m.dataset.k = msg + again + pick; m.innerHTML = msg + again + pick;
+    m.querySelector('[data-again]')?.addEventListener('click', () => sendAction('game:again'));
+    m.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { unlock(); sendAction('game:view', { view: b.dataset.view }); }));
+  }
 }
 
 // ===================================================================================
 // Solo on one phone, and play nearby: the race on top, buttons underneath.
 // ===================================================================================
 function phoneScreen(el, { runnerOpts, pad }) {
-  el.innerHTML = `<div class="kt-solo"><div class="kt-bar"><span class="kt-stat grow"></span><button data-mute></button></div>
+  const cam = runnerOpts.chase ? '<button data-cam aria-label="Camera">🧭</button>' : '';
+  el.innerHTML = `<div class="kt-solo"><div class="kt-bar"><span class="kt-stat grow"></span>${cam}<button data-mute></button></div>
     <div class="kt-arena"></div><div class="kt-pad"></div></div>`;
   const root = el.querySelector('.kt-solo');
   const stat = root.querySelector('.kt-stat');
@@ -494,6 +545,12 @@ function phoneScreen(el, { runnerOpts, pad }) {
   const showMute = () => { mute.textContent = isMuted() ? '🔇' : '🔊'; };
   mute.onclick = () => { setMuted(!isMuted()); unlock(); showMute(); };
   showMute();
+  const camBtn = root.querySelector('[data-cam]');
+  if (camBtn) {
+    const showCam = () => { camBtn.title = camRotate() ? 'Camera turns with your kart' : 'Track stays north-up'; camBtn.style.opacity = camRotate() ? '1' : '.55'; };
+    camBtn.onclick = () => { toggleCam(); showCam(); };
+    showCam();
+  }
   const size = () => {
     const top = root.getBoundingClientRect().top + scrollY;
     root.style.height = `${Math.max(260, innerHeight - top - 6)}px`;
@@ -505,14 +562,15 @@ function phoneScreen(el, { runnerOpts, pad }) {
 let solo = null;
 function renderSolo(el, ctx) {
   const { state: s, me, players, sendAction } = ctx;
-  if (!solo || !el.contains(solo.root)) {
+  const chase = s.view === 'phones';
+  if (!solo || !el.contains(solo.root) || solo.chase !== chase) {
     solo?.runner.destroy(); solo?.pad.stop();
     const inputs = {};
     solo = phoneScreen(el, {
-      runnerOpts: { send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => ({ ...(ctx.peek?.() || {}), ...inputs }), me, buttons: true },
+      runnerOpts: { send: (t, p) => setTimeout(() => sendAction(t, p), 0), inputs: () => ({ ...(ctx.peek?.() || {}), ...inputs }), me, buttons: true, chase, solo: true },
       pad: (inp) => { inputs[me] = inp; },
     });
-    solo.inputs = inputs;
+    solo.inputs = inputs; solo.chase = chase;
   }
   solo.root.style.setProperty('--me', colorOf(s, me));
   const live = ctx.peek?.() || {};   // robots say how well to drive through the "live" channel
@@ -522,25 +580,53 @@ function renderSolo(el, ctx) {
   solo.runner.update(s, players, live);
 }
 
+// Racing on phones with a TV: the TV runs the race and streams it here; this phone follows its own kart.
+let cp = null;
+function renderChasePhone(el, { state: s, me, players, sendAction, setLive, onTvLive }) {
+  if (!cp || !el.contains(cp.root)) {
+    cp?.runner.destroy(); cp?.pad.stop(); cp?.off?.();
+    phone?.pad.stop(); phone?.off?.(); phone = null;
+    let cur = {};
+    const mirror = new Mirror({ me, input: () => cur });
+    const offs = [onTvLive?.((m) => { if (m?.kt) mirror.apply(m.kt, 0.03); })];
+    const code = roomCode();
+    if (code) import('../../js/firebase.js').then((f) => { offs.push(f.onValue(f.ref(f.db, `rooms/${code}/media/karena`), (snap) => mirror.apply(snap.val(), 0.12))); });
+    const push = throttled(setLive);
+    cp = phoneScreen(el, {
+      runnerOpts: { send: (t, p) => sendAction(t, p), inputs: () => ({}), me, source: (dt) => mirror.view(dt), sound: false, chase: true },
+      pad: (inp, now) => { cur = inp; push(inp, now); },
+    });
+    cp.off = () => offs.forEach((f) => f?.());
+  }
+  cp.runner.buttons = !!players.find((x) => x.id === me)?.isVip;
+  cp.root.style.setProperty('--me', colorOf(s, me));
+  if (s.round !== cp.round && s.phase === 'intro') { cp.round = s.round; cp.pad.reset(); }
+  if (s.phase !== 'play') cp.stat.innerHTML = `<span>🏁 Race ${Math.max(1, s.round)} of ${s.races} · ${s.points?.[me] || 0} pts</span>`;
+  cp.runner.update(s, players, {});
+}
+
 let near = null;
 function renderNearby(el, { state: s, me, players, sendAction, setLive }) {
-  if (!near || !el.contains(near.root)) {
+  const chase = s.view === 'phones';
+  if (!near || !el.contains(near.root) || near.chase !== chase) {
     near?.runner.destroy(); near?.pad.stop(); near?.off?.();
     // The hosting phone's own controller sits inside the host page, so it can look at the race directly.
     let host = null;
     try { host = window.parent !== window && window.parent.__kartsBoard ? window.parent : null; } catch { host = null; }
-    const mirror = new Mirror();
+    let cur = {};
+    const mirror = new Mirror(chase ? { me, input: () => cur } : {});
     let off = null;
     if (!host) {
       const code = roomCode();
       import('../../js/firebase.js').then((f) => { off = f.onValue(f.ref(f.db, `rooms/${code}/media/karena`), (snap) => mirror.apply(snap.val())); });
     }
     const source = host ? () => { const b = host.__kartsBoard; return b && b.s?.round === b.round ? b.race : null; } : (dt) => mirror.view(dt);
+    const push = throttled(setLive);
     near = phoneScreen(el, {
-      runnerOpts: { send: (t, p) => sendAction(t, p), inputs: () => ({}), me, source, sound: !!host },
-      pad: throttled(setLive),
+      runnerOpts: { send: (t, p) => sendAction(t, p), inputs: () => ({}), me, source, sound: !!host, chase },
+      pad: (inp, now) => { cur = inp; push(inp, now); },
     });
-    near.off = () => off?.();
+    near.off = () => off?.(); near.chase = chase;
   }
   const p = players.find((x) => x.id === me);
   near.runner.buttons = !!p?.isVip;

@@ -30,9 +30,9 @@ function gathered(pc) {
 
 /**
  * Phone side. send(data) returns true when it went down the direct line (false: use Firebase).
- * onState(open) is called when the line opens or drops.
+ * onState(open) is called when the line opens or drops; onMessage(data) for whatever the TV sends back.
  */
-export function phoneLink(roomPath, uid, onState = () => {}) {
+export function phoneLink(roomPath, uid, onState = () => {}, onMessage = () => {}) {
   let pc = null, ch = null, off = null, retry = 0, tries = 0, stopped = false, offerAt = 0;
   const close = () => {
     off?.(); off = null;
@@ -53,6 +53,7 @@ export function phoneLink(roomPath, uid, onState = () => {}) {
       const me = pc = new RTCPeerConnection({ iceServers: ICE });
       const c = ch = me.createDataChannel('live', { ordered: true });
       c.onopen = () => { if (ch === c) { tries = 0; onState(true); } };
+      c.onmessage = (m) => { if (ch === c) { try { onMessage(JSON.parse(m.data)); } catch { /* not ours */ } } };
       c.onclose = () => { if (ch === c) { onState(false); again(); } };
       me.onconnectionstatechange = () => { if (pc === me && me.connectionState === 'failed') { onState(false); close(); again(); } };
       await me.setLocalDescription(await me.createOffer());
@@ -88,10 +89,11 @@ export function phoneLink(roomPath, uid, onState = () => {}) {
 /**
  * TV side: answers every phone that asks for a direct line.
  * onData(uid, data) for each message; onData(uid, null) when a phone's line drops.
+ * Returns { stop(), broadcast(data) }: broadcast sends to every phone with an open line and says how many.
  */
 export function tvLink(roomPath, onData) {
-  if (!rtcSupported) return () => {};
-  const peers = {};   // uid -> { pc, at }
+  if (!rtcSupported) return { stop() {}, broadcast: () => 0 };
+  const peers = {};   // uid -> { pc, at, ch }
   async function answer(uid, offer) {
     try { peers[uid]?.pc.close(); } catch { /* fine */ }
     const pc = new RTCPeerConnection({ iceServers: ICE });
@@ -99,6 +101,7 @@ export function tvLink(roomPath, onData) {
     const mine = () => peers[uid]?.pc === pc;
     pc.ondatachannel = (e) => {
       const ch = e.channel;
+      if (peers[uid]?.pc === pc) peers[uid].ch = ch;
       ch.onmessage = (m) => { if (!mine()) return; try { onData(uid, JSON.parse(m.data)); } catch { /* not ours */ } };
       ch.onclose = () => { if (mine()) onData(uid, null); };
     };
@@ -119,5 +122,15 @@ export function tvLink(roomPath, onData) {
       answer(uid, o);
     }
   });
-  return () => { off(); for (const p of Object.values(peers)) { try { p.pc.close(); } catch { /* fine */ } } };
+  return {
+    stop() { off(); for (const p of Object.values(peers)) { try { p.pc.close(); } catch { /* fine */ } } },
+    broadcast(data) {
+      let n = 0, msg = null;
+      for (const p of Object.values(peers)) {
+        if (p.ch?.readyState !== 'open') continue;
+        try { p.ch.send(msg ||= JSON.stringify(data)); n++; } catch { /* dropped */ }
+      }
+      return n;
+    },
+  };
 }

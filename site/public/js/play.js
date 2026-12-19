@@ -150,6 +150,9 @@ async function join(user, code, name) {
   // On a real phone with a TV, it goes down a direct WebRTC line once one is open (see rtc.js), else through Firebase.
   const fbLive = (data) => set(ref(db, `${roomPath}/live/${user.uid}`), data).catch(() => {});
   let rtc = null, lastLive = null;
+  // What the TV streams back down the direct line (see sendLive in host.js).
+  const tvLiveCbs = new Set();
+  const onTvLive = (cb) => { tvLiveCbs.add(cb); return () => tvLiveCbs.delete(cb); };
   const setLive = (data) => {
     lastLive = data;
     if (!rtc && !BOT && !SOLO && !roomMeta?.phoneHost && !params.has('nortc')) {
@@ -158,7 +161,7 @@ async function join(user, code, name) {
         rtc = m.phoneLink(roomPath, user.uid, (open) => {
           // Line just opened: catch the TV up. Line dropped: Firebase takes over with the latest.
           if (lastLive) { if (!(open && rtc.send(lastLive))) fbLive(lastLive); }
-        });
+        }, (msg) => tvLiveCbs.forEach((cb) => cb(msg)));
       }).catch(() => {});
     }
     if (rtc?.send(data)) return Promise.resolve();
@@ -268,7 +271,7 @@ async function join(user, code, name) {
     // gets hit by a thumb mid-game. (Set before drawing, so games that size themselves count it.)
     const sl = $('#app > .suggest-link');
     if (sl) sl.hidden = !(!state?.phase || /^(lobby|over|gameover|game-over|end|ended|final|results?)$/i.test(state.phase));
-    game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
+    game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive, onTvLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
     // Test bots: games that know how to play well get to decide the bot's moves.
     if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };
     // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a

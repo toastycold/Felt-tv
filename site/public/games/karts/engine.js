@@ -9,7 +9,8 @@ const INTRO_MS = 4200, RESULT_MS = 5000;
 export default class KartsEngine extends BaseGameEngine {
   onInit() {
     this.state = {
-      phase: 'lobby',    // lobby | intro | play | result | over
+      phase: 'lobby',    // lobby | choose (TV or phones?) | intro | play | result | over
+      view: 'tv',        // tv: everyone watches the TV | phones: each phone follows its own kart
       round: 0, races: RACES, track: 0, order: [], startAt: 0,
       points: {}, last: null, champ: '', colors: {}, racers: [],
     };
@@ -18,7 +19,7 @@ export default class KartsEngine extends BaseGameEngine {
   onGameStart() {
     super.onGameStart();
     this.color();
-    this.newCup();
+    this.state.phase = 'choose';
     this.sync();
   }
 
@@ -89,6 +90,12 @@ export default class KartsEngine extends BaseGameEngine {
       case 'game:result':
         if (!arena || s.phase !== 'play' || p.round !== s.round) return;
         this.result(p.places);
+        break;
+      case 'game:view':
+        // Before the first race: race on the TV, or on everyone's phone.
+        if (s.phase !== 'choose' || !(meta.isBoard || meta.isVip || arena)) return;
+        s.view = p.view === 'phones' ? 'phones' : 'tv';
+        this.newCup();
         break;
       case 'game:again':
         if (s.phase !== 'over' || !(meta.isBoard || meta.isVip)) return;
