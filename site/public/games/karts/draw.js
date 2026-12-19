@@ -13,7 +13,8 @@ export function art(name) {
 export const artUrl = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
 const KART_ART = { '#e53935': 'kart-red', '#1e88e5': 'kart-blue', '#fdd835': 'kart-yellow', '#8e24aa': 'kart-purple', '#43a047': 'kart-green', '#fb8c00': 'kart-orange', '#00acc1': 'kart-teal', '#ec407a': 'kart-pink' };
 const PROPS = ['die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'chip-red', 'chip-blue', 'chip-black', 'chip-green', 'card-back', 'card-ace', 'meeple', 'chip-stack', 'felt', 'box', 'oil'];
-PROPS.concat(Object.values(KART_ART)).forEach(art);   // start loading right away
+const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
+PROPS.concat(Object.values(KART_ART), SPARKS).forEach(art);   // start loading right away
 
 // Family faces, cut from the idle pose of each character sheet (192px cells).
 const faces = {};
@@ -147,6 +148,7 @@ export class Arena {
       const tr = (this.trails[k.id] ||= []);
       tr.push([k.x, k.y, k.boost > 0 ? 2 : k.dc > 0.7 ? (k.dc > 1.5 ? 3 : 1) : 0]);
       if (tr.length > 14) tr.shift();
+      if (art('spark5')) continue;
       for (let i = 0; i < tr.length; i++) {
         const [x, y, f] = tr[i];
         if (!f) continue;
@@ -159,6 +161,8 @@ export class Arena {
     for (const k of [...ks].sort((a, b) => (a.id === opt.me) - (b.id === opt.me))) {
       g.save(); g.translate(k.x, k.y); g.rotate(k.a);
       const ki = art(KART_ART[k.color]);
+      const sp = this.flame(k, now);
+      if (sp) { const h = 44 * sp.scale, w = sp.img.naturalWidth * h / sp.img.naturalHeight; g.drawImage(sp.img, -13 - w, -h / 2, w, h); }
       if (ki) {
         g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(2, 3, 17, 12, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
         g.drawImage(ki, -17, -13, 34, 26);
@@ -197,7 +201,23 @@ export class Arena {
     }
   }
 
-  forget() { this.trails = {}; }
+  /** Which spark frame trails behind a kart: small flicker while a drift boost charges, big flame while boosting. */
+  flame(k, now) {
+    const fx = (this.fx ||= {})[k.id] ||= { mode: '', t0: 0 };
+    const boosting = k.boost > 0, charged = k.dc > 0.7;
+    if (boosting && fx.mode !== 'boost') { fx.mode = 'boost'; fx.t0 = now; }
+    else if (!boosting && fx.mode === 'boost') { fx.mode = 'end'; fx.t0 = now; }
+    const t = now - fx.t0;
+    let f = -1, scale = 1;
+    if (fx.mode === 'boost') f = t < 60 ? 1 : t < 120 ? 2 : 3 + (Math.floor(t / 60) % 4);
+    else if (fx.mode === 'end' && t < 180) f = 7 + Math.floor(t / 60);
+    else if (charged) { f = Math.floor(now / 70) % 3; scale = k.dc > 1.5 ? 1 : 0.8; }
+    if (f < 0) return null;
+    const img = art(SPARKS[f]);
+    return img ? { img, scale } : null;
+  }
+
+  forget() { this.trails = {}; this.fx = {}; }
 }
 
 function drawProp(g, o) {
