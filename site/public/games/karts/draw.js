@@ -193,7 +193,7 @@ function paintTrack(g, tr, cull = null) {
     // Jungle: deep green, leafy, with a river winding through (bridges where the road crosses).
     g.fillStyle = '#2e7d32'; g.fillRect(0, 0, W, H);
     const rr = rng(21);
-    for (let i = 0; i < 700; i++) { const x = rr() * W, y = rr() * H, r = 14 + rr() * 30; if (!seen(x, y, r)) continue; g.fillStyle = ['#1b5e20', '#388e3c', '#43a047', '#2e7d32', '#66bb6a'][Math.floor(rr() * 5)]; g.beginPath(); g.ellipse(x, y, r, r * 0.7, rr() * 3, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 700; i++) { const x = rr() * W, y = rr() * H, r = 14 + rr() * 30, ci = Math.floor(rr() * 5), rot = rr() * 3; if (!seen(x, y, r)) continue; g.fillStyle = ['#1b5e20', '#388e3c', '#43a047', '#2e7d32', '#66bb6a'][ci]; g.beginPath(); g.ellipse(x, y, r, r * 0.7, rot, 0, Math.PI * 2); g.fill(); }
     if (tr.def.river) {
       const rv = new Path2D(); tr.def.river.forEach(([x, y], i) => (i ? rv.lineTo(x, y) : rv.moveTo(x, y)));
       g.lineJoin = 'round'; g.lineCap = 'round';
@@ -237,7 +237,8 @@ function paintTrack(g, tr, cull = null) {
     g.fillStyle = '#120d2b'; g.fillRect(0, 0, W, H);
     const rr = rng(44);
     for (let x = 0; x < W; x += 200) for (let y = 0; y < H; y += 200) {
-      if (!seen(x + 100, y + 100, 150)) { rr(); rr(); continue; }
+      if (!seen(x + 100, y + 100, 150)) continue;
+      const rr = rng(44 + x * 7 + y * 131);   // per block, so every tile agrees
       const c = ['#2a2155', '#1f2b5a', '#33204f'][Math.floor(rr() * 3)];
       g.fillStyle = c; g.fillRect(x + 24, y + 24, 152, 152);
       g.strokeStyle = rr() < 0.5 ? '#ff4fd8' : '#40e0ff'; g.lineWidth = 3; g.strokeRect(x + 24, y + 24, 152, 152);
@@ -260,12 +261,12 @@ function paintTrack(g, tr, cull = null) {
     // Snow Peak: snowfields with blue drifts.
     g.fillStyle = '#f2f7fc'; g.fillRect(0, 0, W, H);
     const rr = rng(55);
-    for (let i = 0; i < 160; i++) { const x = rr() * W, y = rr() * H, r = 40 + rr() * 90; if (!seen(x, y, r)) continue; g.fillStyle = 'rgba(160,190,225,.35)'; g.beginPath(); g.ellipse(x, y, r, r * 0.45, rr() * 0.6, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 160; i++) { const x = rr() * W, y = rr() * H, r = 40 + rr() * 90, rot = rr() * 0.6; if (!seen(x, y, r)) continue; g.fillStyle = 'rgba(160,190,225,.35)'; g.beginPath(); g.ellipse(x, y, r, r * 0.45, rot, 0, Math.PI * 2); g.fill(); }
   } else if (tr.theme === 'lava') {
     // Lava Volcano: a sea of lava; the road runs along the top of dark rock (go off it and you fall in).
     g.fillStyle = '#c62800'; g.fillRect(0, 0, W, H);
     const rr = rng(66);
-    for (let i = 0; i < 260; i++) { const x = rr() * W, y = rr() * H, r = 20 + rr() * 70; if (!seen(x, y, r)) continue; g.fillStyle = rr() < 0.5 ? '#ff8f00' : '#ffca28'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(x, y, r, r * 0.6, rr() * 3, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 260; i++) { const x = rr() * W, y = rr() * H, r = 20 + rr() * 70, hot = rr() < 0.5, rot = rr() * 3; if (!seen(x, y, r)) continue; g.fillStyle = hot ? '#ff8f00' : '#ffca28'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(x, y, r, r * 0.6, rot, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = 1;
     if (tr.p2d) {
       g.lineJoin = 'round'; g.lineCap = 'round';
@@ -760,12 +761,15 @@ export class Arena extends Painter {
  * (or north-up if you'd rather), plus a little map of the whole track in the corner.
  */
 const BG_S = 1.6;   // the track picture is kept at 1.6 pixels per world unit
+const TILE = 384, PAD = 2, MAX_TILES = 48, ROUGH_S = 0.4;   // follow-cam tiles
+const QUALITY = [1, 0.8, 0.65, 0.5];   // share of full resolution the follow cam draws at
+let quality = (() => { try { return Math.min(QUALITY.length - 1, Math.max(0, parseInt(localStorage.getItem('kt-quality'), 10) || 0)); } catch { return 0; } })();
 export class Chase extends Painter {
-  constructor(canvas) { super(canvas); this.cam = null; this.mini = null; }
+  constructor(canvas) { super(canvas); this.cam = null; this.mini = null; this.firstFrame = true; }
 
   fit(w, h) {
     if (w < 10 || h < 10) return;
-    this.dpr = Math.min(2, devicePixelRatio || 1);
+    this.dpr = Math.min(2, devicePixelRatio || 1) * QUALITY[quality];
     this.cw = w; this.ch = h;
     this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr);
     this.canvas.style.width = `${Math.round(w)}px`; this.canvas.style.height = `${Math.round(h)}px`;
@@ -774,16 +778,75 @@ export class Chase extends Painter {
     this.mini = null;
   }
 
-  background(tr) {
+  /** A small picture of the whole table, shown under any tile that isn't painted yet. */
+  rough(tr) {
     const ready = artReady();
-    if (this.bg && this.bgTrack === tr && this.bgReady === ready) return this.bg;
+    if (this.rg && this.rgTrack === tr && this.rgReady === ready) return this.rg;
     const c = document.createElement('canvas');
-    c.width = W * BG_S; c.height = H * BG_S;
-    const g = c.getContext('2d');
-    g.scale(BG_S, BG_S);
-    paintTrack(g, tr);
-    this.bg = c; this.bgTrack = tr; this.bgReady = ready;
+    c.width = Math.round(W * ROUGH_S); c.height = Math.round(H * ROUGH_S);
+    const g = c.getContext('2d'); g.scale(ROUGH_S, ROUGH_S); paintTrack(g, tr);
+    this.rg = c; this.rgTrack = tr; this.rgReady = ready;
     return c;
+  }
+
+  /**
+   * The table is painted once, in square tiles at the current zoom, and each frame just stamps the
+   * tiles that are on screen. Repainting the whole track every frame was what made phones lag.
+   */
+  tiles(tr, S) {
+    const ready = artReady();
+    if (!this.tc || this.tc.tr !== tr || this.tc.S !== S || this.tc.ready !== ready) {
+      this.tc = { tr, S, ready, tw: TILE / S, map: new Map(), tick: 0 };
+    }
+    return this.tc;
+  }
+
+  bakeTile(tc, ix, iy) {
+    // Keep memory in check: forget the tiles used longest ago.
+    if (tc.map.size >= MAX_TILES) {
+      const old = [...tc.map.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, 8);
+      for (const [k] of old) tc.map.delete(k);
+    }
+    const c = document.createElement('canvas');
+    c.width = c.height = TILE + PAD * 2;
+    const g = c.getContext('2d');
+    const x0 = ix * tc.tw, y0 = iy * tc.tw, pw = PAD / tc.S;
+    g.setTransform(tc.S, 0, 0, tc.S, -(x0 - pw) * tc.S, -(y0 - pw) * tc.S);
+    paintTrack(g, tc.tr, { x: x0 + tc.tw / 2, y: y0 + tc.tw / 2, r: tc.tw * 0.75 + 260 });
+    const t = { c, used: tc.tick };
+    tc.map.set(`${ix},${iy}`, t);
+    return t;
+  }
+
+  /** Draw the table: box is what the screen sees (world units); ahead is where you're driving to. */
+  drawTable(g, tr, S, box, ahead) {
+    const tc = this.tiles(tr, S); tc.tick++;
+    const tw = tc.tw, pw = PAD / S;
+    const ix0 = Math.max(0, Math.floor(box.x0 / tw)), ix1 = Math.min(Math.ceil(W / tw) - 1, Math.floor(box.x1 / tw));
+    const iy0 = Math.max(0, Math.floor(box.y0 / tw)), iy1 = Math.min(Math.ceil(H / tw) - 1, Math.floor(box.y1 / tw));
+    let budget = this.firstFrame ? 99 : 3, missing = false;
+    const want = [];
+    for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) want.push([ix, iy]);
+    // Nearest tiles first, so what's right around you is never blurry.
+    const d = (a) => Math.hypot((a[0] + 0.5) * tw - box.cx, (a[1] + 0.5) * tw - box.cy);
+    want.sort((a, b) => d(a) - d(b));
+    const got = [];
+    for (const [ix, iy] of want) {
+      let t = tc.map.get(`${ix},${iy}`);
+      if (!t && budget > 0) { t = this.bakeTile(tc, ix, iy); budget--; }
+      if (t) { t.used = tc.tick; got.push([ix, iy, t]); } else missing = true;
+    }
+    if (missing) g.drawImage(this.rough(tr), 0, 0, W, H);
+    for (const [ix, iy, t] of got) g.drawImage(t.c, ix * tw - pw, iy * tw - pw, tw + pw * 2, tw + pw * 2);
+    // With time to spare, paint the tiles you're about to drive into.
+    if (budget > 0 && ahead) {
+      const ax = Math.floor(ahead.x / tw), ay = Math.floor(ahead.y / tw);
+      for (let iy = ay - 1; iy <= ay + 1 && budget > 0; iy++) for (let ix = ax - 1; ix <= ax + 1 && budget > 0; ix++) {
+        if (ix < 0 || iy < 0 || ix * tw >= W || iy * tw >= H || tc.map.has(`${ix},${iy}`)) continue;
+        this.bakeTile(tc, ix, iy); budget--;
+      }
+    }
+    this.firstFrame = false;
   }
 
   minimap(tr) {
@@ -807,9 +870,30 @@ export class Chase extends Painter {
     return c;
   }
 
+  /**
+   * Automatic quality: if this phone can't keep up, draw the race with fewer pixels until it can.
+   * The level sticks (saved on the phone), and creeps back up only after a long smooth stretch.
+   */
+  pace(now) {
+    const iv = now - (this.paceAt || now);
+    this.paceAt = now;
+    if (!iv || iv > 250) return;   // paused or backgrounded
+    this.ema = this.ema ? this.ema * 0.95 + iv * 0.05 : iv;
+    this.slowN = this.ema > 24 ? (this.slowN || 0) + 1 : 0;
+    this.fastN = this.ema < 15 ? (this.fastN || 0) + 1 : 0;
+    let q = quality;
+    if (this.slowN > 60 && q < QUALITY.length - 1) q++;
+    else if (this.fastN > 900 && q > 0) q--;
+    if (q === quality) return;
+    quality = q; this.slowN = this.fastN = 0; this.ema = 0;
+    try { localStorage.setItem('kt-quality', String(q)); } catch { /* fine */ }
+    this.fit(this.cw, this.ch);
+  }
+
   draw(view, opt = {}) {
     const g = this.g;
     if (!this.cw) return;
+    this.pace(opt.now || performance.now());
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#20140b'; g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     if (!view) return;
@@ -828,8 +912,19 @@ export class Chase extends Painter {
     g.rotate(-Math.PI / 2 - this.cam.a);
     g.scale(z, z);
     g.translate(-me.x, -me.y);
-    // The table is big, so it's painted fresh around you each frame (sharp at any zoom), skipping what's off screen.
-    paintTrack(g, view.tr, { x: me.x, y: me.y, r: Math.hypot(this.cw, this.ch) / z });
+    // The table comes from cached tiles (see drawTable). Work out what the screen can see, in world units.
+    {
+      const S = Math.round(z * this.dpr * 20) / 20;
+      const ca = Math.cos(-Math.PI / 2 - this.cam.a), sa = Math.sin(-Math.PI / 2 - this.cam.a);
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const [sx, sy] of [[0, 0], [this.cw, 0], [0, this.ch], [this.cw, this.ch]]) {
+        const dx = (sx - this.cw / 2) / z, dy = (sy - this.ch * 0.64) / z;
+        const wx = me.x + dx * ca + dy * sa, wy = me.y - dx * sa + dy * ca;
+        x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); y0 = Math.min(y0, wy); y1 = Math.max(y1, wy);
+      }
+      const sp = Math.min(1.2, (me.v || 0) / 200);
+      this.drawTable(g, view.tr, S, { x0, y0, x1, y1, cx: me.x, cy: me.y }, { x: me.x + Math.cos(me.a) * 420 * sp, y: me.y + Math.sin(me.a) * 420 * sp });
+    }
     this.drawThings(g, view, opt, now);
     this.drawFaces(g, view, { ...opt, chase: true }, z);
     // Little map of the whole track: where everyone is.
