@@ -160,11 +160,21 @@ function styles() {
   .kt-ctl button .ic img { width: 62%; height: auto; display: block; margin: 0 auto; pointer-events: none; }
   .kt-ctl button small { display: block; font-size: .5em; opacity: .85; }
   .kt-ctl [data-k=d] { font-size: clamp(.8rem, calc(var(--b, 100px) * .22), 1.5rem); }
-  .kt-ctl .steer button { width: calc(var(--b, 100px) * 1.25); font-size: calc(var(--b, 100px) * .38); }
   .kt-ctl button.on { background: var(--me, #f5c542); color: #111; border-color: #fff; }
   .kt-ctl [data-k=i] { border-color: var(--gold, #f5c542); }
   .kt-ctl [data-k=i].has { background: rgba(245,197,66,.3); }
-  .kt-ctl.tilting .steer { visibility: hidden; }
+  .kt-ctl.tilting .kt-joy { visibility: hidden; }
+  .kt-ctl .acts { margin-left: auto; }
+  /* Floating joystick: touch anywhere in this zone and the stick appears under your thumb. */
+  .kt-joy { position: relative; flex: 1; max-width: 55%; align-self: stretch; min-height: calc(var(--b, 100px) * 1.4); touch-action: none; pointer-events: auto; --r: calc(var(--b, 100px) * .75); }
+  .kt-joy-base { position: absolute; left: calc(var(--r) * 1.2); top: calc(100% - var(--r) * 1.15); width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%);
+    border-radius: 50%; border: 3px solid rgba(255,255,255,.35); background: rgba(0,0,0,.22); opacity: .55; pointer-events: none; transition: opacity .15s; }
+  .kt-joy-base i { position: absolute; top: 50%; width: 0; height: 0; border: calc(var(--r) * .14) solid transparent; transform: translateY(-50%); opacity: .7; }
+  .kt-joy-base i:first-child { left: 6%; border-right-color: #fff; border-left-width: 0; }
+  .kt-joy-base i:nth-child(2) { right: 6%; border-left-color: #fff; border-right-width: 0; }
+  .kt-joy-knob { position: absolute; left: 50%; top: 50%; width: calc(var(--r) * .95); height: calc(var(--r) * .95); margin: calc(var(--r) * -.475); border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, #d9d9d9 55%, #9e9e9e); box-shadow: 0 4px 10px rgba(0,0,0,.45); }
+  .kt-joy.on .kt-joy-base { opacity: 1; transition: none; }
   .kt-tilt { align-self: center; background: rgba(0,0,0,.3); border: 0; color: #fff; padding: .45rem .9rem; border-radius: 99px; font-weight: 700; }
   .kt-tilt.on { background: var(--gold, #f5c542); color: #111; }
   /* Solo and nearby: the race on top, buttons under it (sideways: buttons over the corners). */
@@ -306,6 +316,7 @@ function styles() {
   @media (orientation: landscape) {
     .kt-solo .kt-ctl { position: absolute; left: .3rem; right: .3rem; bottom: .3rem; pointer-events: none; --b: min(15vw, 17dvh, 100px); }
     .kt-solo .kt-ctl button { pointer-events: auto; background: rgba(0,0,0,.28); }
+    .kt-solo .kt-joy { position: absolute; left: -.3rem; bottom: -.3rem; width: 50vw; height: 72dvh; max-width: none; }
     .kt-solo .kt-tilt { position: absolute; bottom: .3rem; left: 50%; transform: translateX(-50%); }
     .kt-solo .kt-place { font-size: 1.5rem; }
   }
@@ -992,8 +1003,8 @@ export function renderBoard(el, { state: s, players, sendAction, onLive, sendLiv
 // ===================================================================================
 function controls(box, push) {
   box.innerHTML = `<div class="kt-ctl">
-      <div class="grp steer"><button data-k="l" aria-label="Steer left">◀</button><button data-k="r" aria-label="Steer right">▶</button></div>
-      <div class="grp"><button data-k="d">Drift<small>hold</small></button><button data-k="i"><span class="ic">–</span><small>item</small></button></div>
+      <div class="kt-joy" aria-label="Steering: touch and slide left or right"><div class="kt-joy-base"><i></i><i></i><div class="kt-joy-knob"></div></div></div>
+      <div class="grp acts"><button data-k="d">Drift<small>hold</small></button><button data-k="i"><span class="ic">–</span><small>item</small></button></div>
     </div>
     <button class="kt-tilt" type="button">📱 Tilt to steer: off</button>`;
   const ctl = box.querySelector('.kt-ctl');
@@ -1005,7 +1016,8 @@ function controls(box, push) {
   const AIM = new Set(['die', 'dice3', 'seek', 'oil', 'chips']);
   const ctlState = { item: '', rolling: false, y0: 0, aiming: false };
   let tilt = false, tiltS = 0;
-  const steer = () => { inp.s = tilt ? tiltS : held.r - held.l; };
+  let joyS = 0, joyOn = false;
+  const steer = () => { inp.s = tilt ? tiltS : joyOn ? joyS : held.r - held.l; };
   const send = (force) => { steer(); push({ ...inp }, force); };
   ctl.querySelectorAll('[data-k]').forEach((b) => {
     const k = b.dataset.k;
@@ -1035,6 +1047,38 @@ function controls(box, push) {
     b.addEventListener('pointercancel', up);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   });
+  // Floating joystick: the base appears where the thumb lands; sliding left/right steers (analog).
+  const joy = ctl.querySelector('.kt-joy'), base = joy.querySelector('.kt-joy-base'), knob = joy.querySelector('.kt-joy-knob');
+  let joyId = null, jx = 0;
+  const joyMove = (e) => {
+    const R = base.offsetWidth / 2 || 60;
+    const dx = Math.max(-R, Math.min(R, e.clientX - jx));
+    knob.style.transform = `translateX(${dx}px)`;
+    const f = dx / (R * 0.8), dead = 0.08;
+    const v = Math.abs(f) < dead ? 0 : Math.max(-1, Math.min(1, (f - Math.sign(f) * dead) / (1 - dead)));
+    if (Math.abs(v - joyS) > 0.04 || (v === 0 && joyS !== 0) || Math.abs(v) === 1 && joyS !== v) { joyS = v; send(false); }
+  };
+  const joyEnd = (e) => {
+    if (e.pointerId !== joyId) return;
+    joyId = null; joyOn = false; joyS = 0;
+    joy.classList.remove('on'); base.style.left = base.style.top = ''; knob.style.transform = '';
+    send(true);
+  };
+  joy.addEventListener('pointerdown', (e) => {
+    if (joyId !== null || tilt) return;
+    e.preventDefault(); unlock();
+    try { joy.setPointerCapture(e.pointerId); } catch { /* fine */ }
+    joyId = e.pointerId; joyOn = true; joyS = 0;
+    const r = joy.getBoundingClientRect();
+    jx = e.clientX;
+    base.style.left = `${e.clientX - r.left}px`; base.style.top = `${e.clientY - r.top}px`;
+    joy.classList.add('on'); navigator.vibrate?.(8);
+    send(true);
+  });
+  joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
+  joy.addEventListener('pointerup', joyEnd);
+  joy.addEventListener('pointercancel', joyEnd);
+  joy.addEventListener('contextmenu', (e) => e.preventDefault());
   // Tilt: hold the phone sideways like a steering wheel.
   const orient = (e) => {
     const ang = screen.orientation?.angle ?? window.orientation ?? 0;
