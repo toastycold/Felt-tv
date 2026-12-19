@@ -421,6 +421,36 @@ function paintArena(g, tr) {
       if (st) g.drawImage(st, x - 28, y - 30, 56, 60); else { g.fillStyle = i % 2 ? '#e53935' : '#fafafa'; g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fill(); }
     }
   }
+  // Block Fort: raised toy blocks with ramps (a long shadow and a darker front face make them stand up).
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const c = (v) => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; };
+  for (const b of tr.blocks || []) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(b.x + 26, b.y + 34, b.w, b.h); }
+  for (const b of tr.blocks || []) {
+    for (const r of b.ramps) {
+      // The ramp: a wooden slope with stripes across it, lighter toward the top.
+      const gr = r.dx ? g.createLinearGradient(r.x, 0, r.x + r.w, 0) : g.createLinearGradient(0, r.y, 0, r.y + r.h);
+      const lo = '#8a5a2b', hi = '#d9a066';
+      gr.addColorStop(0, r.dx < 0 || r.dy < 0 ? hi : lo); gr.addColorStop(1, r.dx < 0 || r.dy < 0 ? lo : hi);
+      g.fillStyle = gr; g.fillRect(r.x, r.y, r.w, r.h);
+      g.strokeStyle = 'rgba(60,35,15,.55)'; g.lineWidth = 3;
+      if (r.dx) for (let x = r.x + 14; x < r.x + r.w; x += 18) { g.beginPath(); g.moveTo(x, r.y); g.lineTo(x, r.y + r.h); g.stroke(); }
+      else for (let y = r.y + 14; y < r.y + r.h; y += 18) { g.beginPath(); g.moveTo(r.x, y); g.lineTo(r.x + r.w, y); g.stroke(); }
+      g.strokeStyle = '#3e2410'; g.lineWidth = 4; g.strokeRect(r.x, r.y, r.w, r.h);
+      // Chevrons pointing up the ramp.
+      g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2); g.rotate(Math.atan2(r.dy, r.dx));
+      g.strokeStyle = '#fdd835'; g.lineWidth = 7; g.lineCap = 'round';
+      for (const o of [-30, 0, 30]) { g.beginPath(); g.moveTo(o - 12, -22); g.lineTo(o + 10, 0); g.lineTo(o - 12, 22); g.stroke(); }
+      g.restore();
+    }
+    // Front face (the side toward the bottom of the screen) to show height, then the top.
+    g.fillStyle = shade(b.color, 0.55); g.fillRect(b.x, b.y + b.h - 4, b.w, 26);
+    g.fillStyle = b.color; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.fill();
+    g.fillStyle = shade(b.color, 1.18); g.beginPath(); g.roundRect(b.x + 18, b.y + 18, b.w - 36, b.h - 36, 12); g.fill();
+    g.strokeStyle = shade(b.color, 0.75); g.lineWidth = 6; g.beginPath(); g.roundRect(b.x + 18, b.y + 18, b.w - 36, b.h - 36, 12); g.stroke();
+    g.strokeStyle = shade(b.color, 0.45); g.lineWidth = 6; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 16); g.stroke();
+    // Studs, like a toy building block.
+    g.fillStyle = shade(b.color, 1.3);
+    for (let y = b.y + 75; y < b.y + b.h - 40; y += 150) for (let x = b.x + 90; x < b.x + b.w - 40; x += 175) { g.beginPath(); g.arc(x, y, 26, 0, Math.PI * 2); g.fill(); }
+  }
   g.fillStyle = 'rgba(0,0,0,.3)';
   for (const w of tr.walls) g.fillRect(w.x + 8, w.y + 10, w.w, w.h);
   let n = 0;
@@ -563,7 +593,7 @@ class Painter {
         g.globalAlpha = fall; g.rotate((1 - fall) * 8);
       }
       // In the air: a bit bigger, shadow left behind on the ground. Zapped: shrunk. A drift starts with a little hop.
-      const z = (k.air > 0 ? 1.28 : 1) * (k.small > 0 ? 0.62 : 1) * (1 + Math.max(0, k.hop || 0) * 0.8) * fall * kz;
+      const z = (k.air > 0 ? 1.28 : 1) * (1 + (k.z || 0) * 0.14) * (k.small > 0 ? 0.62 : 1) * (1 + Math.max(0, k.hop || 0) * 0.8) * fall * kz;
       if (k.air > 0) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(6, 12, 16, 11, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.translate(-3, -6); }
       if (k.shield > 0) {
         const pulse = 0.55 + Math.sin(now / 120) * 0.15;

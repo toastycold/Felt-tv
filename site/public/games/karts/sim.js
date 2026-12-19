@@ -117,7 +117,16 @@ export const ARENAS = [
     walls: [[870, 420, 80, 80], [1450, 420, 80, 80], [870, 1000, 80, 80], [1450, 1000, 80, 80]],
     boxes: [[1200, 750], [1200, 300], [1200, 1200], [750, 750], [1650, 750], [1200, 520], [1200, 980], [850, 300], [1550, 300], [850, 1200], [1550, 1200], [1050, 600], [1350, 900], [1050, 900], [1350, 600]],
     spawns: [[1200, 150], [1200, 1350], [600, 750], [1800, 750], [780, 330], [1620, 330], [780, 1170], [1620, 1170]] },
+  // Block Fort: four big raised blocks with ramps up. Up top you're on a different level: items and
+  // bumps only reach karts on your level, and you can drive off the edge to drop back down.
+  { name: 'Block Fort', walls: [],
+    // [x, y, w, h, color, ramps: [side n|s|e|w, center along that side]]
+    blocks: [[250, 200, 700, 450, '#e53935', [['e', 425], ['w', 470]]], [1450, 200, 700, 450, '#1e88e5', [['w', 425], ['e', 470]]],
+      [250, 850, 700, 450, '#fdd835', [['e', 1075], ['w', 1030]]], [1450, 850, 700, 450, '#43a047', [['w', 1075], ['e', 1030]]]],
+    boxes: [[600, 425, 1], [1800, 425, 1], [600, 1075, 1], [1800, 1075, 1], [1200, 750], [1200, 300], [1200, 1200], [700, 750], [1700, 750], [120, 750], [2280, 750], [1200, 520], [1200, 980]],
+    spawns: [[1200, 150], [1200, 1350], [120, 750], [2280, 750], [700, 750], [1700, 750], [1200, 600], [1200, 900]] },
 ];
+export const RAMP = 130;   // how long a ramp up onto a block is
 
 const STEP = 9;   // the centerline is resampled to a point every 9 units
 /** The smooth centerline of a track: an array of [x, y], plus handy lookups. */
@@ -188,22 +197,54 @@ export function buildArena(i = 0) {
   if (arenaCache[i]) return arenaCache[i];
   const def = ARENAS[((i % ARENAS.length) + ARENAS.length) % ARENAS.length];
   const walls = def.walls.map(([x, y, w, h]) => ({ x, y, w, h }));
+  const blocks = (def.blocks || []).map(([x, y, w, h, color, ramps]) => {
+    const b = { x, y, w, h, color };
+    // A ramp sits against one side, going up toward the block.
+    b.ramps = (ramps || []).map(([side, at]) => {
+      const RW = 120;
+      if (side === 'e') return { side, x: x + w, y: at - RW / 2, w: RAMP, h: RW, dx: -1, dy: 0 };
+      if (side === 'w') return { side, x: x - RAMP, y: at - RW / 2, w: RAMP, h: RW, dx: 1, dy: 0 };
+      if (side === 'n') return { side, x: at - RW / 2, y: y - RAMP, w: RW, h: RAMP, dx: 0, dy: 1 };
+      return { side, x: at - RW / 2, y: y + h, w: RW, h: RAMP, dx: 0, dy: -1 };
+    });
+    return b;
+  });
+  const solid = walls.concat(blocks);   // robots plan their way around the blocks
   // Waypoints every 150 units that aren't in a wall, joined when they can see each other.
   const nav = [];
   const circle = def.circle ? { x: def.circle[0], y: def.circle[1], r: def.circle[2] } : null;
-  for (let y = 75; y < H; y += 150) for (let x = 75; x < W; x += 150) if (!inWall(walls, x, y, 40) && (!circle || Math.hypot(x - circle.x, y - circle.y) < circle.r - 50)) nav.push({ x, y, to: [] });
+  for (let y = 75; y < H; y += 150) for (let x = 75; x < W; x += 150) if (!inWall(solid, x, y, 40) && (!circle || Math.hypot(x - circle.x, y - circle.y) < circle.r - 50)) nav.push({ x, y, to: [] });
   for (let a = 0; a < nav.length; a++) for (let b = a + 1; b < nav.length; b++) {
     const A = nav[a], B = nav[b], d = Math.hypot(A.x - B.x, A.y - B.y);
-    if (d < 230 && sees(walls, A.x, A.y, B.x, B.y, 30)) { A.to.push([b, d]); B.to.push([a, d]); }
+    if (d < 230 && sees(solid, A.x, A.y, B.x, B.y, 30)) { A.to.push([b, d]); B.to.push([a, d]); }
   }
-  return (arenaCache[i] = { battle: true, def, index: i, path: [], N: 0, pads: [], ramps: [], spinners: [], spinner: null, shortcut: null, gaps: [], over: [], gapAt: () => null, walls, nav, circle });
+  return (arenaCache[i] = { battle: true, def, index: i, path: [], N: 0, pads: [], ramps: [], spinners: [], spinner: null, shortcut: null, gaps: [], over: [], gapAt: () => null, walls, solid, blocks, nav, circle });
 }
-export const sight = (tr, ax, ay, bx, by) => sees(tr.walls, ax, ay, bx, by);
+
+/**
+ * Block Fort levels. Given a spot and the level you were on (0 floor .. 1 on top of a block), what level
+ * are you on now? A ramp takes you smoothly between them. Returns { z, block } where block is the block
+ * you bumped into from the floor (it's a wall then), or z = -1 if you just drove off a block's edge.
+ */
+export function levelAt(tr, x, y, z) {
+  for (const b of tr.blocks || []) {
+    for (const r of b.ramps) {
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+        const t = r.dx > 0 ? (x - r.x) / r.w : r.dx < 0 ? (r.x + r.w - x) / r.w : r.dy > 0 ? (y - r.y) / r.h : (r.y + r.h - y) / r.h;
+        // Coming onto a ramp from its side, while down on the floor? It's a slope, so you just go up.
+        return { z: Math.max(0, Math.min(1, t)) };
+      }
+    }
+    if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return z > 0.75 ? { z: 1 } : { z, block: b };
+  }
+  return { z: z >= 0.99 ? -1 : 0 };
+}
+export const sight = (tr, ax, ay, bx, by) => sees(tr.solid || tr.walls, ax, ay, bx, by);
 
 /** Robots in battle: the next waypoint toward a target when there's a wall in the way. */
 function route(tr, from, to) {
-  if (sees(tr.walls, from.x, from.y, to.x, to.y)) return to;
-  const near = (p) => { let bi = -1, bd = 1e9; tr.nav.forEach((n, i) => { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd && sees(tr.walls, p.x, p.y, n.x, n.y)) { bd = d; bi = i; } }); return bi; };
+  if (sees(tr.solid || tr.walls, from.x, from.y, to.x, to.y)) return to;
+  const near = (p) => { let bi = -1, bd = 1e9; tr.nav.forEach((n, i) => { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd && sees(tr.solid || tr.walls, p.x, p.y, n.x, n.y)) { bd = d; bi = i; } }); return bi; };
   const s = near(from), g = near(to);
   if (s < 0 || g < 0) return to;
   const dist = new Array(tr.nav.length).fill(Infinity), prev = new Array(tr.nav.length).fill(-1), done = new Set();
@@ -219,7 +260,7 @@ function route(tr, from, to) {
   while (prev[step] >= 0 && prev[step] !== s) step = prev[step];
   // Skip ahead to the furthest waypoint already in sight.
   let pick = tr.nav[step];
-  for (let v = g; v >= 0 && v !== s; v = prev[v]) if (sees(tr.walls, from.x, from.y, tr.nav[v].x, tr.nav[v].y)) { pick = tr.nav[v]; break; }
+  for (let v = g; v >= 0 && v !== s; v = prev[v]) if (sees(tr.solid || tr.walls, from.x, from.y, tr.nav[v].x, tr.nav[v].y)) { pick = tr.nav[v]; break; }
   return pick;
 }
 
@@ -277,7 +318,7 @@ export class Race {
         shield: 0, small: 0, air: 0, hitCD: 0, padCD: 0, ouch: 0, balloons: BALLOONS, out: false, hits: 0,
         lapT0: 0, best: 0, total: 0,
         drift: 0, hop: 0, roll: 0, pending: null, gold: 0, torp: 0, fall: 0, safe: 0, ma: 0,
-        kart: Math.max(0, Math.min(KARTS.length - 1, Number(r.kart) || 0)),
+        kart: Math.max(0, Math.min(KARTS.length - 1, Number(r.kart) || 0)), z: 0,
       };
       k.st = kartStats(k.kart);
       if (this.battle) {
@@ -300,7 +341,7 @@ export class Race {
       k.ma = k.a; k.safe = k.idx;
       return k;
     });
-    this.boxes = mode === 'time' ? [] : boxSpots(this.tr).map(([x, y]) => ({ x, y, t: 0 }));
+    this.boxes = mode === 'time' ? [] : boxSpots(this.tr).map(([x, y, z]) => ({ x, y, t: 0, z: z || 0 }));
     this.traps = [];     // oil slicks and chip piles on the ground
     this.dice = [];      // thrown dice tumbling along
   }
@@ -376,7 +417,7 @@ export class Race {
 
   throwDie(k, seek, back = false) {
     const a = back ? k.a + Math.PI : k.a, off = back ? 30 : 26;
-    this.dice.push({ x: k.x + Math.cos(a) * off, y: k.y + Math.sin(a) * off, a, v: (seek ? 400 : DIE_V) + (back ? 0 : k.v * 0.4), life: seek ? 7 : 9, arm: 0.3, owner: k.id, team: k.team, idx: k.idx, rot: 0, bounces: 0, kind: seek ? 'seek' : 'die', seek: seek ? this.seekTarget(k, back)?.id || null : null });
+    this.dice.push({ x: k.x + Math.cos(a) * off, y: k.y + Math.sin(a) * off, a, v: (seek ? 400 : DIE_V) + (back ? 0 : k.v * 0.4), life: seek ? 7 : 9, arm: 0.3, owner: k.id, team: k.team, idx: k.idx, rot: 0, bounces: 0, z: k.z || 0, kind: seek ? 'seek' : 'die', seek: seek ? this.seekTarget(k, back)?.id || null : null });
     this.on('throw', { id: k.id, seek });
   }
 
@@ -398,7 +439,7 @@ export class Race {
       k.boost = 1.0; this.on('boost', { id: k.id, gold: true });
       return;
     } else if (it === 'oil' || it === 'chips') {
-      this.traps.push({ kind: it, x: k.x - Math.cos(k.a) * 28, y: k.y - Math.sin(k.a) * 28, arm: 0.4, life: 20, owner: k.id, team: k.team });
+      this.traps.push({ kind: it, x: k.x - Math.cos(k.a) * 28, y: k.y - Math.sin(k.a) * 28, arm: 0.4, life: 20, owner: k.id, team: k.team, z: k.z || 0 });
       this.on('drop', { id: k.id, kind: it });
     } else if (it === 'die' || it === 'dice3') this.throwDie(k, false, back);
     else if (it === 'seek') this.throwDie(k, true, back);
@@ -473,10 +514,22 @@ export class Race {
       let foe = null, fd = 1e9;
       for (const o of foes) { const d = Math.hypot(o.x - k.x, o.y - k.y); if (d < fd) { fd = d; foe = o; } }
       if (!target) target = foe;
+      // Block Fort: to reach something up on a block, head for its nearest ramp first.
+      let direct = false;
+      if (target && this.tr.blocks?.length && (target.z || 0) > 0.5 && (k.z || 0) < 0.5) {
+        const blk = this.tr.blocks.find((b) => target.x > b.x && target.x < b.x + b.w && target.y > b.y && target.y < b.y + b.h);
+        if (blk && blk.ramps.length) {
+          const foot = (r) => ({ x: r.x + r.w / 2 - r.dx * (RAMP / 2 + 40), y: r.y + r.h / 2 - r.dy * (RAMP / 2 + 40) });
+          const r = blk.ramps.reduce((a, b) => (Math.hypot(foot(a).x - k.x, foot(a).y - k.y) < Math.hypot(foot(b).x - k.x, foot(b).y - k.y) ? a : b));
+          const f = foot(r);
+          if ((k.z || 0) > 0.02 || Math.hypot(f.x - k.x, f.y - k.y) < 50) direct = true; else target = f;
+        }
+      }
       if (target) {
         // Find a way around the walls (worked out a few times a second, not every frame).
         k.think = (k.think || 0) - dt;
-        if (k.think <= 0 || !k.wp) { k.think = 0.35; k.wp = route(this.tr, k, target); }
+        if (direct) k.wp = target;
+        else if (k.think <= 0 || !k.wp) { k.think = 0.35; k.wp = route(this.tr, k, target); }
         const d = angDiff(k.a, Math.atan2(k.wp.y - k.y, k.wp.x - k.x));
         k.inp.s = Math.max(-1, Math.min(1, d * 2 + (Math.random() - 0.5) * B.wob));
       }
@@ -486,7 +539,7 @@ export class Race {
       k.inp.d = 0;
       if (k.item && foe) {
         const facing = Math.abs(angDiff(k.a, Math.atan2(foe.y - k.y, foe.x - k.x)));
-        const want = ((k.item === 'die' || k.item === 'dice3') && facing < 0.3 && fd < 420 && sees(this.tr.walls, k.x, k.y, foe.x, foe.y)) || k.item === 'seek' || k.item === 'joker' || k.item === 'gold' || ((k.item === 'oil' || k.item === 'chips') && facing > 2.4 && fd < 160)
+        const want = ((k.item === 'die' || k.item === 'dice3') && facing < 0.3 && fd < 420 && sees(this.tr.solid || this.tr.walls, k.x, k.y, foe.x, foe.y) && Math.abs((k.z || 0) - (foe.z || 0)) < 0.5) || k.item === 'seek' || k.item === 'joker' || k.item === 'gold' || ((k.item === 'oil' || k.item === 'chips') && facing > 2.4 && fd < 160)
           || k.item === 'shield' || k.item === 'boost';
         if (want && Math.random() < dt * (1 + B.item * 3)) this.useItem(k);
       }
@@ -614,6 +667,17 @@ export class Race {
             else if (m === pt) { k.y = w.y - r; scrape(0, 1); } else { k.y = w.y + w.h + r; scrape(0, 1); }
           }
         }
+        // Block Fort: up the ramps onto the blocks; from the floor a block is a wall; off an edge you drop.
+        if (tr.blocks?.length) {
+          const L = levelAt(tr, k.x, k.y, k.z || 0);
+          if (L.block) {
+            const w = L.block, r = 0;
+            const pl = k.x - w.x, pr = w.x + w.w - k.x, pt = k.y - w.y, pb = w.y + w.h - k.y, m = Math.min(pl, pr, pt, pb);
+            if (m === pl) { k.x = w.x - 1 - r; scrape(1, 0); } else if (m === pr) { k.x = w.x + w.w + 1 + r; scrape(1, 0); }
+            else if (m === pt) { k.y = w.y - 1 - r; scrape(0, 1); } else { k.y = w.y + w.h + 1 + r; scrape(0, 1); }
+          } else if (L.z === -1) { k.z = 0; if (k.air <= 0) { k.air = 0.3; this.on('jump', { id: k.id, drop: true }); } }
+          else k.z = L.z;
+        }
         if (k.x <= 12 || k.x >= W - 12) scrape(1, 0);
         if (k.y <= 12 || k.y >= H - 12) scrape(0, 1);
         const c = tr.circle;
@@ -670,14 +734,14 @@ export class Race {
       }
       // Item boxes: further back in the pack, better odds of a boost.
       if (!k.item && k.roll <= 0 && !k.done && k.air <= 0 && k.fall <= 0 && k.torp <= 0) for (const b of this.boxes) {
-        if (b.t <= 0 && Math.hypot(b.x - k.x, b.y - k.y) < 18) {
+        if (b.t <= 0 && Math.hypot(b.x - k.x, b.y - k.y) < 18 && Math.abs(b.z - (k.z || 0)) < 0.5) {
           b.t = this.battle ? 4 : 3;
           this.giveItem(k, order);
           break;
         }
       }
       for (const s of this.traps) {
-        if (s.life <= 0 || k.air > 0 || Math.hypot(s.x - k.x, s.y - k.y) > 17) continue;
+        if (s.life <= 0 || k.air > 0 || Math.hypot(s.x - k.x, s.y - k.y) > 17 || Math.abs((s.z || 0) - (k.z || 0)) > 0.5) continue;
         if (s.arm > 0 && s.owner === k.id) continue;
         if (s.team !== undefined && s.team === k.team && s.owner !== k.id) continue;
         this.hit(k, s.kind === 'chips' ? 'chips' : 'spin', s.owner);
@@ -690,6 +754,7 @@ export class Race {
       const ks = this.karts.filter((k) => !k.out && k.air <= 0 && k.fall <= 0);
       for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
         const a = ks[i], b = ks[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (Math.abs((a.z || 0) - (b.z || 0)) > 0.5) continue;   // one of you is up on a block
         const r = (a.small > 0 || b.small > 0) ? 18 : 24;
         if (d < r && d > 0) {
           // A torpedo knocks you aside; in battle, ramming someone while boosting steals a balloon.
@@ -788,7 +853,19 @@ export class Race {
         }
         continue;
       }
-      if (this.battle) { if (bounce(d)) d.bounces++; if (d.bounces > 6) d.life = 0; }
+      if (this.battle) {
+        if (bounce(d)) d.bounces++;
+        if (tr.blocks?.length) {
+          const L = levelAt(tr, d.x, d.y, d.z || 0);
+          if (L.block) {
+            // A die rolling along the floor bounces off a block's side.
+            const w = L.block, pl = d.x - w.x, pr = w.x + w.w - d.x, pt = d.y - w.y, pb = w.y + w.h - d.y, m = Math.min(pl, pr, pt, pb);
+            if (m === pl || m === pr) { d.a = Math.PI - d.a; d.x = m === pl ? w.x - 2 : w.x + w.w + 2; } else { d.a = -d.a; d.y = m === pt ? w.y - 2 : w.y + w.h + 2; }
+            d.bounces++;
+          } else d.z = Math.max(0, L.z);
+        }
+        if (d.bounces > 6) d.life = 0;
+      }
       else {
         const { N, path } = tr;
         let bi = d.idx, bd = 1e12;
@@ -808,7 +885,7 @@ export class Race {
         for (const sp of tr.spinners || []) if (Math.hypot(sp.x - d.x, sp.y - d.y) < 26) d.life = 0;
       }
       for (const k of this.karts) {
-        if (k.out || (d.arm > 0 && k.id === d.owner) || (d.team !== undefined && d.team === k.team && k.id !== d.owner)) continue;
+        if (k.out || (d.arm > 0 && k.id === d.owner) || (d.team !== undefined && d.team === k.team && k.id !== d.owner) || Math.abs((d.z || 0) - (k.z || 0)) > 0.5) continue;
         if (Math.hypot(k.x - d.x, k.y - d.y) < 20) { this.hit(k, 'spin', d.owner); d.life = 0; break; }
       }
     }

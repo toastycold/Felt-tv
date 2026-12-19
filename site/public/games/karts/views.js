@@ -308,14 +308,14 @@ class Mirror {
     }
     const v = this.v;
     v.t = snap.t || 0; this.tAt = performance.now();
-    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv, fl, balloons, ring, best, uses, idx, kart]) => {
+    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv, fl, balloons, ring, best, uses, idx, kart, z]) => {
       let k = this.map[id];
       if (!k) k = this.map[id] = { id, x, y, a, v: sv || 0 };
       fl = fl || 0;
       Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, sv: sv || 0, boost, dc, laps, pos, item, done: !!done, spin: !!spin,
         shield: fl & 1 ? 1 : 0, small: fl & 2 ? 1 : 0, air: fl & 4 ? 1 : 0, out: !!(fl & 8), ouch: fl & 16 ? 1 : 0, win: !!(fl & 32),
         drift: fl & 64 ? -1 : fl & 128 ? 1 : 0, fall: fl & 256 ? 0.5 : 0, torp: fl & 512 ? 1 : 0, roll: fl & 1024 ? 1 : 0, holding: !!(fl & 2048),
-        balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0, idx: idx ?? -99, kart: kart || 0 });
+        balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0, idx: idx ?? -99, kart: kart || 0, z: z || 0 });
       return k;
     });
     v.slicks = (snap.sl || []).map(([x, y, kind]) => ({ x, y, kind: kind === 1 ? 'chips' : 'oil' }));
@@ -357,7 +357,7 @@ function snapshot(r, s) {
   return {
     r: s.round, rid: s.rid || 0, tr: s.track, m: r.mode, t: r2(r.t), at: Date.now(),
     dc: r.dice.map((d) => [r2(d.x), r2(d.y), r2(d.rot), d.ace ? 2 : d.kind === 'seek' ? 1 : 0]),
-    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses, k.idx, k.kart || 0]),
+    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses, k.idx, k.kart || 0, r2(k.z || 0)]),
     sl: r.slicks.map((x) => [r2(x.x), r2(x.y), x.kind === 'chips' ? 1 : 0]),
     bx: r.boxes.map((b) => (b.t > 0 ? 0 : 1)).join(''),
   };

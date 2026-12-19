@@ -82,7 +82,7 @@ export default class KartsEngine extends BaseGameEngine {
     if (s.mode === 'battle') {
       const a = p.random ? ARENAS.length : Math.max(0, Math.min(ARENAS.length, Number(p.arena ?? s.arena) || 0));
       s.arena = a;
-      order = a >= ARENAS.length ? shuffle([-1, -2, -3]) : [-(a + 1), -(a + 1), -(a + 1)];
+      order = a >= ARENAS.length ? shuffle(ARENAS.map((_, j) => -(j + 1))).slice(0, 3) : [-(a + 1), -(a + 1), -(a + 1)];
     } else if (s.mode === 'time') {
       s.pick = p.random ? Math.floor(Math.random() * T) : track(p.track ?? s.pick);
       order = [s.pick];
