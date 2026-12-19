@@ -15,8 +15,8 @@ export const COLORS = ['#e53935', '#1e88e5', '#fdd835', '#8e24aa', '#43a047', '#
 export const COLOR_NAMES = ['Red', 'Blue', 'Yellow', 'Purple', 'Green', 'Orange', 'Teal', 'Pink'];
 export const TEAM_COLORS = ['#e53935', '#1e88e5'];
 export const TEAM_NAMES = ['Red team', 'Blue team'];
-export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
-export const FIELD = 4;              // fewer racers than this: robot karts fill the grid
+export const POINTS = [15, 12, 10, 9, 8, 7, 6, 5, 4, 3];
+export const FIELD = 10;             // always 10 karts: robot karts fill the empty spots
 
 const SEG = 22;
 const BASE_V = 255;                  // top speed on the road (world units a second)
@@ -226,15 +226,19 @@ export class Race {
         drift: 0, hop: 0, roll: 0, pending: null, gold: 0, torp: 0, fall: 0, safe: 0, ma: 0,
       };
       if (this.battle) {
-        const sp = this.tr.def.spawns[n % this.tr.def.spawns.length];
-        k.x = sp[0]; k.y = sp[1];
+        // More karts than spawn spots: the extras start a little closer to the middle.
+        const L = this.tr.def.spawns.length, sp = this.tr.def.spawns[n % L], ring = Math.floor(n / L);
+        const tm = Math.min(0.35, ring * 0.18);
+        k.x = sp[0] + (W / 2 - sp[0]) * tm; k.y = sp[1] + (H / 2 - sp[1]) * tm;
         k.a = Math.atan2(H / 2 - k.y, W / 2 - k.x);
       } else {
-        const { N, path, tangent } = this.tr, a0 = tangent(0);
+        // The grid follows the road back from the line (10 karts reach round the last bend).
+        const { N, path, tangent } = this.tr;
         const back = 34 + Math.floor(n / 2) * 36, sideOff = (n % 2 ? 1 : -1) * 20;
-        k.x = path[0][0] - Math.cos(a0) * back + Math.cos(a0 + Math.PI / 2) * sideOff;
-        k.y = path[0][1] - Math.sin(a0) * back + Math.sin(a0 + Math.PI / 2) * sideOff;
-        k.a = a0; k.idx = (N - 2 - Math.floor(back / 10) + N) % N;
+        const i = (N - Math.round(back / STEP) + N) % N, a0 = tangent(i);
+        k.x = path[i][0] + Math.cos(a0 + Math.PI / 2) * sideOff;
+        k.y = path[i][1] + Math.sin(a0 + Math.PI / 2) * sideOff;
+        k.a = a0; k.idx = (i - 2 + N) % N;
       }
       // Time trial: three rockets to use whenever you like.
       if (mode === 'time') { k.item = 'boost'; k.uses = 3; }

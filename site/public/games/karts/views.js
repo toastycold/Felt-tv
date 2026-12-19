@@ -1,7 +1,7 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
 import { Race, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
 import { Arena, Chase, artUrl } from './draw.js';
-import { CUPS } from './engine.js';
+import { CUPS, RACES as RACES_GP, VS_RACES as VS_RACES_N } from './engine.js';
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
 import { pickRobots, spriteHtml } from '../../js/people.js';
@@ -17,7 +17,7 @@ const ITEM_ICON = Object.fromEntries(Object.entries(ITEM_ART).map(([k, v]) => [k
 const ROULETTE = ['boost', 'oil', 'die', 'shield', 'gold', 'chips', 'seek', 'joker', 'dice3'];
 const MODE_INFO = {
   gp: { icon: '🏆', name: 'Grand Prix', text: 'Race a cup of tracks, points for every place' },
-  vs: { icon: '🏁', name: 'VS Race', text: 'Pick any track for one race' },
+  vs: { icon: '🏁', name: 'VS Race', text: '4 races on the tracks you pick' },
   battle: { icon: '🎈', name: 'Balloon Battle', text: '3 balloons each, items pop them, last kart standing' },
   time: { icon: '⏱️', name: 'Time Trial', text: '3 rockets, no one in your way, beat the family\'s best lap' },
 };
@@ -195,6 +195,62 @@ function styles() {
     .kt-solo .kt-arena canvas { border-radius: 0; }
   }
   .kt-solo.menu .kt-ctl, .kt-solo.menu .kt-tilt { display: none; }
+  .kt-solo.menu .kt-bar { display: none; }
+  body:has(.kt-solo) .solo-bar { display: none !important; }
+  /* ---- Main menu: big buttons down the left, the race picture behind (blurred on the left) ---- */
+  .kt-m { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(250px, 42%) 1fr; color: #fff; text-align: left;
+    background: url(${artUrl('menu-bg')}) center / cover; border-radius: inherit; overflow: hidden; }
+  .kt-m-left { display: flex; flex-direction: column; gap: clamp(.25rem, 1.2vh, .7rem); padding: clamp(.5rem, 2.5vh, 1.6rem) clamp(.7rem, 2.4vw, 2rem);
+    background: linear-gradient(90deg, rgba(4,18,10,.82), rgba(4,18,10,.55) 75%, rgba(4,18,10,0)); min-height: 0; }
+  .kt-m-logo { height: clamp(44px, 15vh, 150px); align-self: flex-start; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+  .kt-m-title { font: 900 clamp(1rem, 3.6vh, 2rem)/1.1 var(--display, system-ui); text-shadow: 0 2px 6px #000; display: flex; align-items: center; gap: .4rem; }
+  .kt-m-title .kt-micon { height: 1.5em; }
+  .kt-m-wait { font-weight: 700; opacity: .85; }
+  .kt-m-list { display: grid; gap: clamp(.3rem, 1.4vh, .8rem); min-height: 0; }
+  .kt-b { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .7rem; width: 100%; text-align: left; cursor: pointer;
+    background: linear-gradient(180deg, #ffffff, #dbe4ee); color: #13233b; border: 3px solid #fff; border-radius: 16px;
+    padding: clamp(.2rem, 1vh, .55rem) .9rem; box-shadow: 0 4px 0 #7f90a6, 0 8px 18px rgba(0,0,0,.35); font: inherit; transition: transform .12s, box-shadow .12s; }
+  .kt-b img { height: clamp(28px, 7vh, 64px); width: clamp(28px, 7vh, 64px); object-fit: contain; }
+  .kt-b b { display: block; font: 900 clamp(.95rem, 3.1vh, 1.7rem)/1.1 var(--display, system-ui); }
+  .kt-b small { display: block; font-size: clamp(.65rem, 1.9vh, 1rem); opacity: .7; line-height: 1.2; }
+  .kt-b.on { background: linear-gradient(180deg, #fff7cf, #ffd54a); border-color: #ffe27a; box-shadow: 0 0 0 3px #f5b800, 0 4px 0 #a67c00, 0 8px 18px rgba(0,0,0,.35); }
+  .kt-b:not([disabled]):hover, .kt-b:not([disabled]):focus-visible { transform: translateX(8px); outline: none; }
+  .kt-b:not([disabled]):active { transform: translate(8px, 3px); box-shadow: 0 1px 0 #7f90a6; }
+  .kt-b[disabled] { cursor: default; }
+  .kt-m-foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .kt-back { background: rgba(0,0,0,.55); color: #fff; border: 2px solid rgba(255,255,255,.5); border-radius: 99px; padding: .3rem .9rem; font: 800 clamp(.8rem, 2.2vh, 1.1rem) system-ui; cursor: pointer; }
+  .kt-m-tog { display: flex; align-items: center; gap: .45rem; background: rgba(0,0,0,.55); border-radius: 99px; padding: .25rem .8rem .25rem .5rem; font-weight: 800; }
+  .kt-m-tog small { opacity: .75; font-weight: 600; }
+  .kt-sw { width: 3rem; height: 1.6rem; border-radius: 99px; border: 2px solid #fff; background: #555; position: relative; cursor: pointer; padding: 0; }
+  .kt-sw i { position: absolute; top: 2px; left: 2px; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #fff; transition: left .15s; }
+  .kt-sw.on { background: #43a047; } .kt-sw.on i { left: calc(100% - 1.2rem - 2px); }
+  .kt-m-right { display: grid; place-items: center; padding: 1rem; }
+  .kt-wifi { background: rgba(6,20,40,.88); border: 3px solid #ffd54a; border-radius: 20px; padding: clamp(.6rem, 3vh, 1.6rem); max-width: 30rem; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .kt-wifi .ic { font-size: clamp(2rem, 9vh, 4rem); line-height: 1; }
+  .kt-wifi h3 { margin: .3rem 0; font-size: clamp(1rem, 3.4vh, 1.6rem); } .kt-wifi p { margin: 0 0 .7rem; opacity: .9; font-size: clamp(.8rem, 2.3vh, 1.1rem); }
+  .kt-wifi-btns { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; } .kt-wifi .btn-big { padding: .4rem 1.2rem; font-size: clamp(.9rem, 2.6vh, 1.2rem); }
+  /* ---- Course screen: its own background, a wall of pictures ---- */
+  .kt-c { container-type: size; position: absolute; inset: 0; display: flex; flex-direction: column; gap: clamp(.3rem, 1.5vh, .8rem); padding: clamp(.4rem, 2vh, 1.4rem) clamp(.6rem, 2vw, 2rem); color: #fff; overflow: hidden;
+    background: repeating-conic-gradient(rgba(255,255,255,.045) 0 25%, transparent 0 50%) 0 0 / 64px 64px, radial-gradient(ellipse at 50% 20%, #2949a8, #0b1538 75%); border-radius: inherit; }
+  .kt-c-head { display: flex; align-items: center; gap: .8rem; }
+  .kt-c-head h2 { flex: 1; margin: 0; font: 900 clamp(1rem, 4vh, 2.1rem)/1.1 var(--display, system-ui); display: flex; align-items: center; gap: .4rem; text-shadow: 0 2px 6px #000; }
+  .kt-c-head h2 .kt-micon { height: 1.4em; }
+  .kt-cc-chip { background: #ffd54a; color: #3a2a00; font-weight: 900; border-radius: 99px; padding: .15rem .7rem; }
+  .kt-c-sub { opacity: .8; font-weight: 600; font-size: clamp(.75rem, 2.2vh, 1rem); }
+  .kt-tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .kt-tab { background: rgba(255,255,255,.12); color: #fff; border: 2px solid rgba(255,255,255,.35); border-radius: 99px; padding: .25rem .9rem; font: 800 clamp(.8rem, 2.4vh, 1.15rem) system-ui; cursor: pointer; }
+  .kt-tab.on { background: #ffd54a; color: #3a2a00; border-color: #fff3b0; }
+  .kt-c-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 17cqw, 300px), 1fr)); gap: clamp(.4rem, 1.4vh, .9rem); align-content: start; }
+  .kt-cc { display: grid; gap: .25rem; justify-items: center; padding: .35rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.28); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .kt-cc b { font-weight: 900; font-size: clamp(.75rem, 2.3vh, 1.15rem); line-height: 1.1; text-align: center; }
+  .kt-cc small { opacity: .75; font-size: clamp(.6rem, 1.8vh, .9rem); }
+  .kt-cc .kt-thumb, .kt-cc .kt-cupimgs, .kt-dice { width: 100%; aspect-ratio: 8 / 5; border-radius: 9px; object-fit: cover; display: grid; border: 0; }
+  .kt-cc:not([disabled]):hover, .kt-cc:not([disabled]):focus-visible { border-color: #ffd54a; transform: scale(1.04); outline: none; box-shadow: 0 0 0 3px rgba(255,213,74,.4); }
+  .kt-cc[disabled] { cursor: default; }
+  .kt-cupimgs { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 2px; overflow: hidden; }
+  .kt-cupimgs img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; aspect-ratio: auto; }
+  .kt-dice { place-items: center; font-size: clamp(2rem, 9vh, 4.5rem); background: linear-gradient(135deg, #7b1fa2, #e91e63 50%, #ff9800); }
+  @media (orientation: portrait) { .kt-m { grid-template-columns: 1fr; } .kt-m-left { background: linear-gradient(180deg, rgba(4,18,10,.8), rgba(4,18,10,.55)); } .kt-m-right:empty { display: none; } }
   @media (orientation: landscape) {
     .kt-solo .kt-ctl { position: absolute; left: .3rem; right: .3rem; bottom: .3rem; pointer-events: none; --b: min(15vw, 17dvh, 100px); }
     .kt-solo .kt-ctl button { pointer-events: auto; background: rgba(0,0,0,.28); }
@@ -337,7 +393,7 @@ class Runner {
     // A small field gets robot karts to race against (they score no points). Not in time trials.
     if (racers.length < FIELD && mode !== 'time') {
       const used = new Set(racers.map((r) => r.color));
-      const free = COLORS.filter((c) => !used.has(c));
+      const free = COLORS.filter((c) => !used.has(c)).concat(COLORS);
       pickRobots(FIELD - racers.length, racers.map((r) => r.name)).forEach((rb, i) => {
         racers.push({ id: `cpu${i}`, name: rb.name, person: rb.person, color: free[i % free.length], cpu: true, bot: s.cpu || 'medium' });
       });
@@ -492,11 +548,21 @@ class Runner {
   }
 
   overlay(s, players) {
-    const key = `${s.phase}|${s.round}|${s.rid}|${s.paused}|${s.step}|${s.mode}|${s.cup}|${s.pick}|${s.arena}|${s.cc}|${s.cpu}|${s.view}|${s.teams}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name + p.isVip).join()}|${this.buttons}`;
+    const who = !!(this.askWho && s.phase === 'choose' && !s.picking);
+    const key = `${who}|${this.wifi}|${s.how}|${s.picking}|${s.phase}|${s.round}|${s.rid}|${s.paused}|${s.step}|${s.mode}|${s.cup}|${s.pick}|${s.arena}|${s.cc}|${s.cpu}|${s.view}|${s.teams}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name + p.isVip).join()}|${this.buttons}`;
     if (key === this.overKey) return;
     this.overKey = key;
-    this.over.innerHTML = overlayHtml(s, players, { me: this.me, compact: this.compact, buttons: this.buttons, solo: this.solo, board: this.board });
+    this.over.innerHTML = overlayHtml(s, players, { me: this.me, compact: this.compact, buttons: this.buttons, solo: this.solo, board: this.board, who, wifi: this.wifi });
     wireOverlay(this.over, (t, p) => { unlock(); this.send(t, p); });
+    // Buttons that only change this phone's menu (solo or nearby, the Wi‑Fi note), or leave.
+    const redo = () => { this.overKey = ''; this.overlay(this.s, this.players || []); };
+    const on = (sel, fn) => this.over.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => { unlock(); fn(b); }));
+    on('[data-who]', (b) => { if (b.dataset.who === 'solo') { this.askWho = false; this.wifi = false; } else this.wifi = true; redo(); });
+    on('[data-nearby-back]', () => { this.wifi = false; redo(); });
+    on('[data-nearby-go]', () => { location.href = 'host.html?game=karts&phone=1'; });
+    on('[data-askwho]', () => { this.askWho = true; redo(); });
+    on('[data-exit]', () => { location.replace('index.html'); });
+    on('[data-howto]', () => { document.querySelector('.solo-bar [data-howto]')?.click(); });
   }
 }
 
@@ -527,51 +593,86 @@ function thumbSvg(kind, i) {
   return (thumbCache[key] = `<svg viewBox="0 0 2400 1500" class="kt-thumb" aria-hidden="true">${body}</svg>`);
 }
 
-/** The Karts main menu: pick a mode and settings, then a cup, track or arena. */
-function setupHtml(s, players, { buttons, solo }) {
-  const on = (v, cur) => (String(v) === String(cur) ? ' on' : '');
+/**
+ * The Karts main menu, Mario Kart style: buttons down the left over the race picture.
+ *   who     (solo phone only) Solo, or multiplayer nearby
+ *   mode    Grand Prix, VS Race, Balloon Battle, Time Trial, with a Teams toggle at the bottom
+ *   cc      50, 100 or 150cc (the robots get better too)
+ *   course  a different screen: cups, tracks or arenas, with pictures (and Random)
+ * Kart selection will go between cc and course once it's built.
+ */
+const CC_INFO = { 50: ['Relaxed', 'Slower karts, easy robots'], 100: ['Racing', 'Normal speed, robots that race'], 150: ['Flat out', 'Fast karts, tough robots'] };
+function setupHtml(s, players, { buttons, solo, who, wifi }) {
   const dis = buttons ? '' : ' disabled';
-  const head = `<img class="kt-logo-img" src="${artUrl('logo')}" alt="Felt Karts">`;
-  const who = buttons ? '' : `<div class="kt-wait">${esc(players.find((p) => p.isVip)?.name || 'The host')} is choosing…</div>`;
-  if (s.step !== 'pick') {
-    const modes = Object.entries(MODE_INFO).map(([id, m]) => `<button class="kt-mode${on(id, s.mode)}" data-set="mode" data-val="${id}"${dis}>${micon(id)}<b>${m.name}</b><small>${m.text}</small></button>`).join('');
-    const pill = (k, v, label) => `<button class="kt-tog${on(v, s[k] === true ? 1 : s[k] === false ? 0 : s[k])}" data-set="${k}" data-val="${v}"${dis}>${label}</button>`;
-    const teamsOk = players.length >= 2 && s.mode !== 'time';
-    const views = solo ? [['tv', '🗺️ Whole track'], ['phones', '🎥 Follow cam']] : [['tv', '📺 TV'], ['phones', '📱 Phones']];
-    return `<div class="kt-menu">${head}${who}
-      <div class="kt-modes">${modes}</div>
-      <div class="kt-set">
-        <div><span>${sicon('speed')}Speed</span>${pill('cc', 50, '50cc')}${pill('cc', 100, '100cc')}${pill('cc', 150, '150cc')}</div>
-        ${s.mode === 'time' ? '' : `<div><span>${sicon('cpu')}Robots</span>${pill('cpu', 'easy', 'Easy')}${pill('cpu', 'medium', 'Normal')}${pill('cpu', 'hard', 'Hard')}</div>`}
-        ${teamsOk ? `<div><span>${sicon('teams')}Teams</span>${pill('teams', 0, 'Off')}${pill('teams', 1, '🔴 vs 🔵')}</div>` : ''}
-        <div><span>${sicon('view')}Watch</span>${views.map(([v, l]) => pill('view', v, l)).join('')}</div>
-      </div>
-      ${buttons ? '<button class="btn btn-primary btn-big kt-next" data-set="step" data-val="pick">Next ▶</button>' : ''}</div>`;
+  const set = (o) => ` data-set='${JSON.stringify(o)}'${dis}`;
+  const btn = (attrs, img, label, sub, on = false) => `<button class="kt-b${on ? ' on' : ''}"${attrs}>${img ? `<img src="${artUrl(img)}" alt="">` : ''}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  const vip = esc(players.find((p) => p.isVip)?.name || 'The host');
+  const wait = buttons ? '' : `<div class="kt-m-wait">${vip} is choosing…</div>`;
+  const humans = players.filter((p) => !p.bot).length;
+  const left = (title, list, foot = '', right = '') => `<div class="kt-m"><div class="kt-m-left">
+      <img class="kt-m-logo" src="${artUrl('logo')}" alt="Felt Karts">
+      <div class="kt-m-title">${title}</div>${wait}
+      <div class="kt-m-list">${list}</div>
+      <div class="kt-m-foot">${foot}</div></div><div class="kt-m-right">${right}</div></div>`;
+  const back = (attrs, label = 'Back') => `<button class="kt-back"${attrs}>◀ ${label}</button>`;
+  const howto = buttons && solo ? '<button class="kt-back" data-howto>❔ How to play</button>' : '';
+
+  // Solo or nearby (only when it's just you on this phone).
+  if (who) {
+    const right = wifi ? `<div class="kt-wifi"><div class="ic">📶</div><h3>Everyone on the same Wi‑Fi</h3>
+        <p>Connect every phone to the same Wi‑Fi network as this one. Next, your phone shows a code for the others to scan. Up to 8 players, and robots fill the rest of the 10 karts.</p>
+        <div class="kt-wifi-btns"><button class="btn btn-primary btn-big" data-nearby-go>Continue ▶</button><button class="btn btn-big" data-nearby-back>Back</button></div></div>` : '';
+    return left('Players', btn(' data-who="solo"', 'set-cpu', 'Solo', 'You and 9 robots', !wifi)
+      + btn(' data-who="nearby"', 'set-view', 'Multiplayer nearby', 'Phones on the same Wi‑Fi', wifi),
+      `${back(' data-exit', 'Exit to Felt')}${howto}`, right);
   }
-  let title, cards;
-  if (s.mode === 'gp') {
+
+  if (s.step === 'mode') {
+    const list = Object.entries(MODE_INFO).map(([id, m]) => btn(set({ mode: id, step: 'cc' }), MODE_ICON[id], m.name, m.text, id === s.mode)).join('');
+    const teamsOk = humans >= 2 && s.mode !== 'time';
+    const teams = teamsOk ? `<div class="kt-m-tog">${sicon('teams')}<span>Teams</span>
+      <button class="kt-sw${s.teams ? ' on' : ''}"${set({ teams: !s.teams })}><i></i></button><small>${s.teams ? 'On · picked on the next screen' : 'Off'}</small></div>` : '';
+    return left('Choose a mode', list, `${solo ? back(set({}).replace('data-set', 'data-askwho')) : ''}${teams}${howto}`);
+  }
+
+  if (s.step === 'cc') {
+    const list = [50, 100, 150].map((cc) => btn(set({ cc, step: 'course' }), 'set-speed', `${cc}cc`, s.mode === 'time' ? CC_INFO[cc][1].split(',')[0] : CC_INFO[cc][1], cc === s.cc)).join('');
+    return left(`${micon(s.mode)} ${MODE_INFO[s.mode].name}`, list, back(set({ step: 'mode' })));
+  }
+
+  // The course screen: pictures of every cup, track or arena.
+  const go = (o) => ` data-go='${JSON.stringify(o)}'${dis}`;
+  const tcard = (i) => `<button class="kt-cc"${go({ track: i })}>${cardImg(`card-t${i}`)}<b>${esc(TRACKS[i].name)}</b></button>`;
+  const ccard = (c, i) => `<button class="kt-cc"${go({ cup: i })}><div class="kt-cupimgs n${Math.min(c.tracks.length, 5)}">${c.tracks.map((t) => cardImg(`card-t${t}`, '')).join('')}</div><b>${c.icon} ${esc(c.name)}</b><small>${c.tracks.length} races</small></button>`;
+  const rnd = (sub) => `<button class="kt-cc kt-rand"${go({ random: true })}><div class="kt-dice">🎲</div><b>Random</b><small>${sub}</small></button>`;
+  let title, tabs = '', cards;
+  if (s.picking) {
+    title = `Race ${s.round + 1} of ${s.races}: pick the next track`;
+    cards = TRACKS.map((_, i) => tcard(i)).join('') + rnd('Any track');
+  } else if (s.mode === 'gp') {
     title = 'Choose a cup';
-    cards = CUPS.map((c, i) => `<button class="kt-card${on(i, s.cup)}" data-set="cup" data-val="${i}"${dis}>
-      <div class="kt-cupimgs">${c.tracks.slice(0, 3).map((t) => cardImg(`card-t${t}`, '')).join('')}</div><b>${c.icon} ${c.name}</b><small>${c.tracks.map((t) => esc(TRACKS[t].name)).join(' · ')}</small></button>`).join('');
+    cards = CUPS.map(ccard).join('') + rnd(`${RACES_GP} random tracks`);
+  } else if (s.mode === 'vs') {
+    title = 'Choose the course';
+    const tab = (h, label) => `<button class="kt-tab${s.how === h ? ' on' : ''}"${set({ how: h })}>${label}</button>`;
+    tabs = `<div class="kt-tabs">${tab('each', '🎯 Choose each track')}${tab('cup', '🏆 Race a cup')}${tab('random', '🎲 Random')}</div>`;
+    cards = s.how === 'cup' ? CUPS.map(ccard).join('') : s.how === 'random' ? rnd(`${VS_RACES_N} random races`) : TRACKS.map((_, i) => tcard(i)).join('');
   } else if (s.mode === 'battle') {
     title = 'Choose an arena';
-    cards = ARENAS.map((a, i) => `<button class="kt-card${on(i, s.arena)}" data-set="arena" data-val="${i}"${dis}>${cardImg(`card-a${i}`)}<b>${esc(a.name)}</b></button>`).join('')
-      + `<button class="kt-card${on(ARENAS.length, s.arena)}" data-set="arena" data-val="${ARENAS.length}"${dis}><div class="kt-cupicon">🔀</div><b>Mix</b><small>A different arena each round</small></button>`;
+    cards = ARENAS.map((a, i) => `<button class="kt-cc"${go({ arena: i })}>${cardImg(`card-a${i}`)}<b>${esc(a.name)}</b></button>`).join('') + rnd('A different arena each round');
   } else {
     title = 'Choose a track';
-    cards = TRACKS.map((t, i) => `<button class="kt-card${on(i, s.pick)}" data-set="pick" data-val="${i}"${dis}>${cardImg(`card-t${i}`)}<b>${esc(t.name)}</b></button>`).join('');
+    cards = TRACKS.map((_, i) => tcard(i)).join('') + rnd('Any track');
   }
-  const mi = MODE_INFO[s.mode];
-  return `<div class="kt-menu">${who}
-    <div class="kt-pickhead">${buttons ? '<button class="kt-back" data-set="step" data-val="mode">◀ Back</button>' : '<span></span>'}<h2>${micon(s.mode)} ${title}</h2><span class="kt-cc">${s.cc}cc</span></div>
-    <div class="kt-cards">${cards}</div>
-    ${buttons ? `<button class="btn btn-primary btn-big kt-next" data-go>Start ${mi.name} ▶</button>` : ''}</div>`;
+  const sub = s.mode === 'vs' && s.how === 'each' && !s.picking ? `<div class="kt-c-sub">${VS_RACES_N} races. You pick the next track before each one.</div>` : '';
+  return `<div class="kt-c"><div class="kt-c-head">${s.picking ? '<span></span>' : back(set({ step: 'cc' }))}<h2>${micon(s.mode)} ${title}</h2><span class="kt-cc-chip">${s.cc}cc</span></div>
+    ${wait}${tabs}${sub}<div class="kt-c-cards">${cards}</div></div>`;
 }
 
-function pauseHtml(s, { buttons, compact }) {
+function pauseHtml(s, { buttons, compact, solo }) {
   return `<div class="kt-banner kt-pause"><h2>⏸ Paused</h2>${s.pausedBy ? `<div class="sub">by ${esc(s.pausedBy)}</div>` : ''}
     <div class="kt-pick${compact ? ' col' : ''}"><button class="btn btn-primary btn-big" data-resume>▶ Resume</button>
-    ${buttons ? '<button class="btn btn-big" data-restart>↻ Restart race</button><button class="btn btn-big" data-menu>🏠 Karts menu</button>' : ''}</div></div>`;
+    ${buttons ? '<button class="btn btn-big" data-restart>↻ Restart race</button><button class="btn btn-big" data-menu>🏠 Karts menu</button>' : ''}${solo ? '<button class="btn btn-big" data-exit>✕ Quit to Felt</button>' : ''}</div></div>`;
 }
 
 function podiumHtml(s, players, ids) {
@@ -580,7 +681,7 @@ function podiumHtml(s, players, ids) {
   return `<div class="kt-podium"><img src="${artUrl('podium')}" alt="">${spot(top[1], 'p2')}${spot(top[0], 'p1')}${spot(top[2], 'p3')}</div>`;
 }
 
-function overlayHtml(s, players, { me, compact, buttons, solo, board }) {
+function overlayHtml(s, players, { me, compact, buttons, solo, board, who, wifi }) {
   const pts = (id) => s.points?.[id] || 0;
   const name = (id) => esc(id === me && compact ? 'You' : nameOf(players, id));
   const mark = (id) => dot(teamOf(s, id) !== undefined ? TEAM_COLORS[teamOf(s, id)] : colorOf(s, id));
@@ -595,8 +696,8 @@ function overlayHtml(s, players, { me, compact, buttons, solo, board }) {
     return `<div class="kt-teams">${TEAM_NAMES.map((n, i) => `<span>${dot(TEAM_COLORS[i])} ${n} <b>${tot[i]}</b></span>`).join('')}</div>`;
   };
   const what = battle ? 'Battle' : time ? 'Track' : 'Race';
-  if (s.phase === 'choose') return setupHtml(s, players, { buttons, solo });
-  if (s.phase === 'play' && s.paused) return pauseHtml(s, { buttons, compact });
+  if (s.phase === 'choose') return setupHtml(s, players, { buttons, solo, who, wifi });
+  if (s.phase === 'play' && s.paused) return pauseHtml(s, { buttons, compact, solo });
   if (s.phase === 'intro') {
     const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
     const grid = compact ? '' : `<div class="kt-grid">${ids.map((id) => { const p = players.find((x) => x.id === id);
@@ -617,7 +718,7 @@ function overlayHtml(s, players, { me, compact, buttons, solo, board }) {
     const champ = players.find((p) => p.id === s.champ);
     const title = s.teams && s.champTeam >= 0
       ? `🏆 ${TEAM_NAMES[s.champTeam]} wins!`
-      : `🏆 ${s.champ === me ? 'You win' : `${esc(champ?.name || 'Someone')} wins`} ${battle ? 'the Battle' : time ? 'the Time Trial' : s.mode === 'gp' ? `the ${esc((CUPS[s.cup] || CUPS[0]).name)}` : 'the race'}!`;
+      : `🏆 ${s.champ === me ? 'You win' : `${esc(champ?.name || 'Someone')} wins`} ${battle ? 'the Battle' : time ? 'the Time Trial' : s.mode === 'gp' ? (s.how === 'random' ? 'the Random Cup' : `the ${esc((CUPS[s.cup] || CUPS[0]).name)}`) : 'VS Race'}!`;
     const fam = time && board?.length ? `<div class="kt-fam"><b>🏆 Family best laps: ${esc(trackName(s))}</b>${board.map((x, i) => `<div>${i + 1}. ${esc(x.name)} <b>${fmtTime(x.lines / 1000)}</b></div>`).join('')}</div>` : '';
     return `<div class="kt-banner kt-final">${compact ? '' : podiumHtml(s, players, ids)}<h2>${title}</h2>${table(ids, false)}${teamLine()}${fam}
       ${buttons ? '<div class="kt-pick"><button class="btn btn-primary btn-big" data-again>Play again</button><button class="btn btn-big" data-menu>Main menu</button></div>' : ''}</div>`;
@@ -628,12 +729,12 @@ function overlayHtml(s, players, { me, compact, buttons, solo, board }) {
 function wireOverlay(box, send) {
   box.querySelector('[data-again]')?.addEventListener('click', () => send('game:again'));
   box.querySelector('[data-menu]')?.addEventListener('click', () => send('game:menu'));
-  box.querySelector('[data-go]')?.addEventListener('click', () => send('game:go'));
+  box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { let p = {}; try { p = JSON.parse(b.dataset.go || '{}'); } catch { /* none */ } send('game:go', p); }));
   box.querySelector('[data-resume]')?.addEventListener('click', () => send('game:resume'));
   box.querySelector('[data-restart]')?.addEventListener('click', () => send('game:restart'));
   box.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => {
-    const k = b.dataset.set, v = b.dataset.val;
-    send('game:set', { [k]: k === 'teams' ? v === '1' : ['cc', 'cup', 'pick', 'arena'].includes(k) ? Number(v) : v });
+    let p = {}; try { p = JSON.parse(b.dataset.set || '{}'); } catch { /* none */ }
+    send('game:set', p);
   }));
 }
 
@@ -926,6 +1027,7 @@ function landscape() {
 }
 
 let solo = null;
+let soloAsked = false;
 function renderSolo(el, ctx) {
   const { state: s, me, players, sendAction } = ctx;
   const chase = s.view === 'phones';
@@ -937,6 +1039,7 @@ function renderSolo(el, ctx) {
       pad: (inp) => { inputs[me] = inp; },
     });
     solo.inputs = inputs; solo.chase = chase;
+    if (!soloAsked) { solo.runner.askWho = true; soloAsked = true; }
   }
   solo.root.style.setProperty('--me', colorOf(s, me));
   const live = ctx.peek?.() || {};   // robots say how well to drive through the "live" channel

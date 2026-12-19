@@ -47,6 +47,11 @@ async function main() {
   document.title = `${game.config.name} · Felt`;
   const modes = modesOf(game.config);
   if (!modes.length) throw new Error(`${game.config.name} needs a TV to play.`);
+  // Some games (Karts) run their own menu, solo or nearby included: straight in, no setup page.
+  if (game.config.solo?.direct && !ARCADE) {
+    const who = localStorage.getItem('tt-person') || '';
+    return play({ name: personName(who) || localStorage.getItem('tt-realname') || 'You', person: who, robots: [], level: 'medium' });
+  }
   const pick = ARCADE ? 'arcade' : params.get('mode');
   const chosen = pick ? modes.find((m) => m.id === pick) : modes.length === 1 ? modes[0] : null;
   if (!chosen) return showModes(modes);

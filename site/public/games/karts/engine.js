@@ -4,11 +4,12 @@
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { TRACKS, ARENAS, POINTS } from './sim.js';
 
-// The menu, Mario Kart style:
-//   gp     Grand Prix: pick a cup, race its tracks in order, points add up
-//   vs     VS Race: pick any one track
-//   battle Balloon Battle: pick an arena (or "Mix"), 3 rounds
-//   time   Time Trial: pick a track, 3 rockets, beat the family's best lap
+// The menu, Mario Kart style: mode (with a Teams toggle), then 50/100/150cc (which also sets how
+// good the robots are), then the course:
+//   gp     Grand Prix: pick a cup (or a random one), race its tracks in order, points add up
+//   vs     VS Race: 4 races. Choose each track before its race, race a cup's tracks, or go random
+//   battle Balloon Battle: pick an arena (or random), 3 rounds
+//   time   Time Trial: pick a track (or random), 3 rockets, beat the family's best lap
 export const MODES = { gp: { sim: 'race' }, vs: { sim: 'race' }, battle: { sim: 'battle' }, time: { sim: 'time' } };
 export const CUPS = [
   { name: 'Felt Cup', icon: '🃏', tracks: [0, 1, 2] },
@@ -16,6 +17,10 @@ export const CUPS = [
   { name: 'Grand Cup', icon: '🏆', tracks: [0, 1, 2, 3, 4] },
 ];
 export const RACES = 3;
+export const VS_RACES = 4;
+export const STEPS = ['mode', 'cc', 'course'];
+const CC_CPU = { 50: 'easy', 100: 'medium', 150: 'hard' };   // the speed class also sets how good the robots are
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INTRO_MS = 4200, RESULT_MS = 6000;
 const CCS = [50, 100, 150];
 const LEVELS = ['easy', 'medium', 'hard'];
@@ -24,8 +29,10 @@ export default class KartsEngine extends BaseGameEngine {
   onInit() {
     this.state = {
       phase: 'lobby',    // lobby | choose (the menu) | intro | play | result | over
-      step: 'mode',      // menu screen: mode | pick (cup, track or arena)
+      step: 'mode',      // menu screen: mode | cc | course
       mode: 'gp', cup: 0, pick: 0, arena: 0, cc: 100, cpu: 'medium',
+      how: 'each',       // VS course choice: each (pick before every race) | cup | random
+      picking: false,    // VS "each": between races, choosing the next track
       view: 'phones', teams: false, team: {},
       round: 0, rid: 0, races: RACES, track: 0, order: [], startAt: 0,
       paused: false, pausedBy: '',
@@ -62,22 +69,49 @@ export default class KartsEngine extends BaseGameEngine {
     this.players.forEach((p, i) => { s.team[p.id] = i % 2; });
   }
 
-  newCup() {
+  /** Start a cup from the course screen. p: { cup } | { track } | { arena } | { random: true } */
+  newCup(p = {}) {
     const s = this.state;
-    let order;
-    if (s.mode === 'gp') order = [...(CUPS[s.cup] || CUPS[0]).tracks];
-    else if (s.mode === 'battle') order = s.arena >= ARENAS.length ? [-1, -2, -3] : [-(s.arena + 1), -(s.arena + 1), -(s.arena + 1)];
-    else order = [Math.max(0, Math.min(TRACKS.length - 1, s.pick))];
+    const T = TRACKS.length, track = (v) => Math.max(0, Math.min(T - 1, Number(v) || 0));
+    let order, races;
+    if (s.mode === 'battle') {
+      const a = p.random ? ARENAS.length : Math.max(0, Math.min(ARENAS.length, Number(p.arena ?? s.arena) || 0));
+      s.arena = a;
+      order = a >= ARENAS.length ? shuffle([-1, -2, -3]) : [-(a + 1), -(a + 1), -(a + 1)];
+    } else if (s.mode === 'time') {
+      s.pick = p.random ? Math.floor(Math.random() * T) : track(p.track ?? s.pick);
+      order = [s.pick];
+    } else if (p.random) {
+      order = shuffle([...Array(T).keys()]).slice(0, s.mode === 'gp' ? RACES : VS_RACES);
+      if (order.length < VS_RACES && s.mode === 'vs') order.push(...shuffle([...Array(T).keys()]).slice(0, VS_RACES - order.length));
+      s.how = 'random';
+    } else if (p.cup !== undefined) {
+      s.cup = Math.max(0, Math.min(CUPS.length - 1, Number(p.cup) || 0));
+      order = [...CUPS[s.cup].tracks];
+      s.how = 'cup';
+    } else {
+      // VS, choose each: this is race 1; the next ones get picked between races.
+      s.pick = track(p.track ?? s.pick);
+      order = [s.pick]; races = VS_RACES; s.how = 'each';
+    }
     this.pickTeams();
     s.rid += 1; // a fresh race id so screens never keep showing the last cup's track
-    Object.assign(s, { round: 0, races: order.length, order, points: {}, last: null, champ: '', champTeam: -1, paused: false, pausedBy: '' });
+    Object.assign(s, { round: 0, races: races || order.length, order, points: {}, last: null, champ: '', champTeam: -1, paused: false, pausedBy: '', picking: false });
+    this.next();
+  }
+
+  /** VS, choose each: the next race's track. */
+  nextPick(t) {
+    const s = this.state;
+    s.order.push(Math.max(0, Math.min(TRACKS.length - 1, Number(t) || 0)));
+    s.picking = false;
     this.next();
   }
 
   next() {
     const s = this.state;
     s.round += 1;
-    s.track = s.order[(s.round - 1) % s.order.length];
+    s.track = s.order[Math.min(s.round - 1, s.order.length - 1)];
     s.racers = this.players.map((p) => p.id).slice(0, 8);   // late joiners race next time
     if (s.teams) {
       for (const id of s.racers) {
@@ -132,7 +166,13 @@ export default class KartsEngine extends BaseGameEngine {
       return;
     }
     s.phase = 'result';
-    this.timer = setTimeout(() => { if (s.phase === 'result') { this.next(); this.sync(); } }, RESULT_MS);
+    this.timer = setTimeout(() => {
+      if (s.phase !== 'result') return;
+      // VS, choose each: back to the course screen to pick the next track.
+      if (s.mode === 'vs' && s.how === 'each' && s.order.length <= s.round) Object.assign(s, { phase: 'choose', step: 'course', picking: true });
+      else this.next();
+      this.sync();
+    }, RESULT_MS);
   }
 
   processAction(type, p, meta) {
@@ -149,25 +189,25 @@ export default class KartsEngine extends BaseGameEngine {
       case 'game:set': {
         // The menu: mode, which cup/track/arena, speed, robots, teams, where to watch, which screen.
         if (s.phase !== 'choose' || !boss) return;
+        if (s.picking) return;   // between VS races only the next track can be chosen
         if (p.mode && MODES[p.mode]) s.mode = p.mode;
-        if (p.step === 'mode' || p.step === 'pick') s.step = p.step;
-        if (p.cup !== undefined) s.cup = Math.max(0, Math.min(CUPS.length - 1, Number(p.cup) || 0));
-        if (p.pick !== undefined) s.pick = Math.max(0, Math.min(TRACKS.length - 1, Number(p.pick) || 0));
-        if (p.arena !== undefined) s.arena = Math.max(0, Math.min(ARENAS.length, Number(p.arena) || 0));
-        if (p.cc !== undefined && CCS.includes(Number(p.cc))) s.cc = Number(p.cc);
+        if (STEPS.includes(p.step)) s.step = p.step;
+        if (p.how && ['each', 'cup', 'random'].includes(p.how)) s.how = p.how;
+        if (p.cc !== undefined && CCS.includes(Number(p.cc))) { s.cc = Number(p.cc); s.cpu = CC_CPU[s.cc]; }
         if (p.cpu && LEVELS.includes(p.cpu)) s.cpu = p.cpu;
-        if (p.view) s.view = p.view === 'phones' ? 'phones' : 'tv';
         if (p.teams !== undefined) s.teams = !!p.teams && this.players.length >= 2;
         if (s.mode === 'time') s.teams = false;
         break;
       }
       case 'game:go':
         if (s.phase !== 'choose' || !boss) return;
-        this.newCup();
+        if (s.picking) this.nextPick(p.random ? Math.floor(Math.random() * TRACKS.length) : p.track);
+        else this.newCup(p);
         break;
       case 'game:again':
         if (s.phase !== 'over' || !boss) return;
-        this.newCup();
+        // Same mode and course choice again (VS "each" starts on the same first track).
+        this.newCup(s.mode === 'battle' ? { arena: s.arena } : s.how === 'random' ? { random: true } : s.how === 'cup' || s.mode === 'gp' ? { cup: s.cup } : { track: s.order[0] });
         break;
       case 'game:pause':
         // Anyone racing can pause.
@@ -189,7 +229,7 @@ export default class KartsEngine extends BaseGameEngine {
         // Back to the Karts main menu (from the pause screen or after the last race).
         if (!['play', 'over', 'result', 'intro'].includes(s.phase) || !boss) return;
         clearTimeout(this.timer);
-        Object.assign(s, { phase: 'choose', step: 'mode', paused: false, pausedBy: '' });
+        Object.assign(s, { phase: 'choose', step: 'mode', paused: false, pausedBy: '', picking: false });
         break;
       default:
         return;
