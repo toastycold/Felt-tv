@@ -203,13 +203,8 @@ function paintTrack(g, tr, cull = null) {
   line(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = HW * 2 + 22; g.stroke(road);
   if (tr.theme === 'rainbow') {
     // Rainbow stripes running along the road, edge to edge. Overpasses are drawn again on top, with a shadow.
-    const rainbow = (path) => {
-      RAINBOW.forEach((c, i) => { g.strokeStyle = c; g.lineWidth = HW * 2 + 8 - i * (HW * 2 + 8) / RAINBOW.length; g.stroke(path); });
-      g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = HW * 2; g.stroke(path);
-      g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.stroke(path); g.setLineDash([]);
-    };
-    rainbow(road);
-    for (const q of tr.p2over || []) { g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = HW * 2 + 34; g.stroke(q); rainbow(q); g.lineCap = 'round'; }
+    rainbowRoad(g, road);
+    paintOver(g, tr);
     // Gaps: a ramp at the edge, and a dotted trail of sparkles showing where you'll fly.
     for (const gp of tr.gaps) {
       const a = tr.path[gp.i0], b = tr.path[gp.i1];
@@ -359,9 +354,25 @@ class Painter {
     }
     // Thrown dice, tumbling.
     for (const d of view.dice || []) {
-      const di = art(`roll${Math.floor(d.rot || 0) % 10}`);
-      if (d.seek) { g.fillStyle = 'rgba(255,40,40,.35)'; g.beginPath(); g.arc(d.x, d.y, 22 * kz, 0, Math.PI * 2); g.fill(); }
+      if (d.ace) {
+        // The Ace flies high: big, spinning, glowing, with its shadow far below.
+        const ai = art('card-ace'), z = (30 + Math.sin(now / 90) * 3) * kz;
+        g.globalAlpha = 0.25; g.fillStyle = '#000'; g.beginPath(); g.ellipse(d.x + 18, d.y + 26, 14, 10, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+        g.fillStyle = 'rgba(80,160,255,.35)'; g.beginPath(); g.arc(d.x, d.y, z * 1.1, 0, Math.PI * 2); g.fill();
+        g.save(); g.translate(d.x, d.y); g.rotate(now / 120);
+        if (ai) g.drawImage(ai, -z * 0.7, -z, z * 1.4, z * 2); else { g.fillStyle = '#fff'; g.fillRect(-z * 0.6, -z * 0.85, z * 1.2, z * 1.7); }
+        g.restore();
+        continue;
+      }
       g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(d.x + 3, d.y + 5, 12, 9, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      const si = d.kind === 'seek' && art('item-seek');
+      if (si) {
+        // The seeking die: the angry red one, tumbling.
+        g.save(); g.translate(d.x, d.y); g.rotate((d.rot || 0) * 0.6);
+        g.drawImage(si, -16 * kz, -16 * kz, 32 * kz, 32 * kz); g.restore();
+        continue;
+      }
+      const di = art(`roll${Math.floor(d.rot || 0) % 10}`);
       if (di) g.drawImage(di, d.x - 14 * kz, d.y - 14 * kz, 28 * kz, 28 * kz); else { g.fillStyle = '#fff'; g.fillRect(d.x - 10, d.y - 10, 20, 20); }
     }
     const ks = view.karts;
@@ -378,7 +389,21 @@ class Painter {
       }
       g.globalAlpha = 1;
     }
-    for (const k of [...ks].sort((a, b) => (a.id === opt.me) - (b.id === opt.me) || (a.air > 0) - (b.air > 0))) {
+    // Rainbow Felt's bridge: karts underneath are drawn first, then the bridge over them, then karts on top.
+    const tr = view.tr, hasOver = tr.p2over?.length;
+    const sorted = [...ks].sort((a, b) => (a.id === opt.me) - (b.id === opt.me) || (a.air > 0) - (b.air > 0));
+    let lower = sorted, upper = [];
+    if (hasOver) {
+      lower = []; upper = [];
+      for (const k of sorted) { const st = overState(tr, k); k._under = st === false; (st === false ? lower : upper).push(k); }
+    }
+    this.drawKarts(g, lower, opt, now, kz);
+    if (hasOver && lower.some((k) => k._under)) paintOver(g, tr);
+    this.drawKarts(g, upper, opt, now, kz);
+  }
+
+  drawKarts(g, list, opt, now, kz) {
+    for (const k of list) {
       g.save(); g.translate(k.x, k.y);
       if (k.out) g.globalAlpha = 0.35;
       // Falling off the edge: spin away and shrink into the void.
@@ -397,6 +422,11 @@ class Painter {
         g.beginPath(); g.arc(0, 0, 25 * z, 0, Math.PI * 2); g.fill(); g.stroke();
       }
       g.rotate(k.a); g.scale(z, z);
+      // Chips or oil held out behind as a shield.
+      if (k.holding && (k.item === 'chips' || k.item === 'oil')) {
+        const hi = art(k.item === 'chips' ? 'item-chips' : 'oil');
+        if (hi) g.drawImage(hi, -46, -13, 26, 26);
+      }
       const sp = this.flame(k, now);
       if (sp) { const h = 44 * sp.scale, w = sp.img.naturalWidth * h / sp.img.naturalHeight; g.drawImage(sp.img, -13 - w, -h / 2, w, h); }
       // Drift sparks off the back wheels: blue, then orange, then purple as the mini-turbo charges.
@@ -436,7 +466,7 @@ class Painter {
     for (const k of view.karts) {
       const p = m.transformPoint(new DOMPoint(k.x, k.y));
       const sx = p.x / d; let sy = p.y / d;
-      if (sx < -40 || sy < -40 || sx > this.cw + 40 || sy > this.ch + 40 || k.fall > 0) continue;
+      if (sx < -40 || sy < -40 || sx > this.cw + 40 || sy > this.ch + 40 || k.fall > 0 || k._under) continue;
       // Faces and name tags are drawn once into little pictures and reused (much faster with lots of karts).
       const fs = faceSprite(k.person, k.ouch > 0 ? 'ouch' : k.win ? 'win' : 'idle', fr, k.ring || k.color, Math.max(1.5, (k.ring ? 3 : 2) * worldScale), d);
       g.drawImage(fs, sx - fs.w / 2, sy - fs.w / 2, fs.w, fs.w);
@@ -626,7 +656,8 @@ export class Chase extends Painter {
     // Little map of the whole track: where everyone is.
     const mm = this.minimap(view.tr);
     // On a full-screen sideways phone the top bar sits over the race, so the map goes below it.
-    const my = this.canvas.closest?.('.kt-solo') && matchMedia('(orientation: landscape) and (max-height: 600px)').matches ? 50 : 8;
+    if (this.myAt !== this.cw) { this.myAt = this.cw; this.my = this.canvas.closest?.('.kt-solo') && matchMedia('(orientation: landscape) and (max-height: 600px)').matches ? 50 : 8; }
+    const my = this.my;
     const mx = this.cw - this.miniW - 8;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.drawImage(mm, mx, my, this.miniW, this.miniH);
@@ -641,13 +672,33 @@ export class Chase extends Painter {
   }
 }
 
+/** Rainbow Felt's road: stripes of color with a dashed center line. */
+function rainbowRoad(g, path) {
+  RAINBOW.forEach((c, i) => { g.strokeStyle = c; g.lineWidth = HW * 2 + 8 - i * (HW * 2 + 8) / RAINBOW.length; g.stroke(path); });
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = HW * 2; g.stroke(path);
+  g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.stroke(path); g.setLineDash([]);
+}
+/** The bridge where the road crosses over itself (also drawn again over karts passing underneath). */
+function paintOver(g, tr) {
+  for (const q of tr.p2over || []) { g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = HW * 2 + 34; g.stroke(q); rainbowRoad(g, q); g.lineCap = 'round'; }
+}
+/** Is this kart on the bridge (true), under it (false), or nowhere near it (null)? */
+function overState(tr, k) {
+  if (!tr.over?.length) return null;
+  for (const [a, b] of tr.over) {
+    if (k.idx >= a - 2 && k.idx <= b + 2) return true;
+  }
+  for (const [a, b] of tr.over) for (let i = a; i <= b; i += 3) { const p = tr.path[i]; if (Math.abs(p[0] - k.x) < HW + 26 && Math.abs(p[1] - k.y) < HW + 26) return false; }
+  return null;
+}
+
 function drawProp(g, o) {
   g.save(); g.translate(o.x, o.y); g.rotate(o.a);
   const pi = o.img && art(o.img);
   if (pi) {
     let h = o.kind === 'card' ? o.size * 1.6 : o.size * 2.1, w = h * pi.naturalWidth / pi.naturalHeight;
     if (o.kind === 'img') { const k = o.size * 2 / Math.max(pi.naturalWidth, pi.naturalHeight); w = pi.naturalWidth * k; h = pi.naturalHeight * k; }
-    if (o.kind !== 'space' && !o.flat) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(4, 5, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+    if (o.kind !== 'space' && o.kind !== 'img' && !o.flat) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(4, 5, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
     g.drawImage(pi, -w / 2, -h / 2, w, h);
     g.restore();
     return;

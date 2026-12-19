@@ -7,14 +7,16 @@ import { escapeHtml as esc } from '../../js/catalog.js';
 import { pickRobots, spriteHtml } from '../../js/people.js';
 
 const SOLO_PAGE = /solo\.html$/.test(location.pathname);
-const colorOf = (s, id) => COLORS[(s.colors?.[id] ?? 0) % COLORS.length];
+const colorOf = (s, id) => { const c = s.cpus?.find((x) => x.id === id); return COLORS[(c ? c.c : s.colors?.[id] ?? 0) % COLORS.length]; };
+/** Players plus this cup's robot karts, for names on the standings. */
+const withCpus = (s, players) => [...players, ...(s.cpus || []).filter((c) => !players.some((p) => p.id === c.id)).map((c) => ({ id: c.id, name: c.name, person: c.person, bot: true, cpu: true }))];
 const colorName = (s, id) => COLOR_NAMES[(s.colors?.[id] ?? 0) % COLOR_NAMES.length];
 const nameOf = (players, id) => players.find((p) => p.id === id)?.name || 'Someone';
 const dot = (c) => `<span class="kt-dot" style="--c:${c}"></span>`;
 const ord = (n) => (n ? `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th'}` : '–');
-const ITEM_ART = { boost: 'rocket', oil: 'oil', die: 'item-die', shield: 'item-shield', chips: 'item-chips', zap: 'item-zap', seek: 'item-seek', dice3: 'item-dice3', gold: 'item-gold', joker: 'item-joker', torpedo: 'torpedo' };
+const ITEM_ART = { boost: 'rocket', oil: 'oil', die: 'item-die', shield: 'item-shield', chips: 'item-chips', zap: 'item-zap', seek: 'item-seek', dice3: 'item-dice3', gold: 'item-gold', joker: 'item-joker', torpedo: 'torpedo', ace: 'card-ace' };
 const ITEM_ICON = Object.fromEntries(Object.entries(ITEM_ART).map(([k, v]) => [k, `<img src="${artUrl(v)}" alt="${k}">`]));
-const ROULETTE = ['boost', 'oil', 'die', 'shield', 'gold', 'chips', 'seek', 'joker', 'dice3'];
+const ROULETTE = ['boost', 'oil', 'die', 'shield', 'gold', 'chips', 'seek', 'joker', 'dice3', 'ace'];
 const MODE_INFO = {
   gp: { icon: '🏆', name: 'Grand Prix', text: 'Race a cup of tracks, points for every place' },
   vs: { icon: '🏁', name: 'VS Race', text: '4 races on the tracks you pick' },
@@ -136,6 +138,7 @@ function styles() {
   .kt-table .me { color: #ffeb3b; }
   /* Phone controller */
   .kt-phone { display: flex; flex-direction: column; gap: .5rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .kt-table.many { grid-template-columns: repeat(2, auto auto 1fr auto auto); column-gap: .6rem; font-size: .9em; }
   .kt-me { display: flex; align-items: center; gap: .6rem; font-weight: 800; justify-content: space-between; }
   .kt-me .who { display: flex; align-items: center; gap: .45rem; min-width: 0; }
   .kt-me .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -148,6 +151,8 @@ function styles() {
     font: 800 clamp(1rem, 5vw, 1.9rem) var(--display, system-ui); touch-action: none; display: grid; place-items: center; padding: 0; line-height: 1.05; }
   .kt-ctl button .ic img { width: 62%; height: auto; display: block; margin: 0 auto; pointer-events: none; }
   .kt-ctl button small { display: block; font-size: .5em; opacity: .85; }
+  .kt-ctl [data-k=d] { font-size: clamp(.8rem, calc(var(--b, 100px) * .22), 1.5rem); }
+  .kt-ctl .steer button { width: calc(var(--b, 100px) * 1.25); font-size: calc(var(--b, 100px) * .38); }
   .kt-ctl button.on { background: var(--me, #f5c542); color: #111; border-color: #fff; }
   .kt-ctl [data-k=i] { border-color: var(--gold, #f5c542); }
   .kt-ctl [data-k=i].has { background: rgba(245,197,66,.3); }
@@ -241,7 +246,7 @@ function styles() {
   .kt-tab { background: rgba(255,255,255,.12); color: #fff; border: 2px solid rgba(255,255,255,.35); border-radius: 99px; padding: .25rem .9rem; font: 800 clamp(.8rem, 2.4vh, 1.15rem) system-ui; cursor: pointer; }
   .kt-tab.on { background: #ffd54a; color: #3a2a00; border-color: #fff3b0; }
   .kt-c-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 17cqw, 300px), 1fr)); gap: clamp(.4rem, 1.4vh, .9rem); align-content: start; }
-  .kt-cc { display: grid; gap: .25rem; justify-items: center; padding: .35rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.28); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .kt-cc { min-width: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; justify-items: center; padding: .35rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.28); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; transition: transform .12s, border-color .12s; }
   .kt-cc b { font-weight: 900; font-size: clamp(.75rem, 2.3vh, 1.15rem); line-height: 1.1; text-align: center; }
   .kt-cc small { opacity: .75; font-size: clamp(.6rem, 1.8vh, .9rem); }
   .kt-cc .kt-thumb, .kt-cc .kt-cupimgs, .kt-dice { width: 100%; aspect-ratio: 8 / 5; border-radius: 9px; object-fit: cover; display: grid; border: 0; }
@@ -281,18 +286,18 @@ class Mirror {
     }
     const v = this.v;
     v.t = snap.t || 0; this.tAt = performance.now();
-    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv, fl, balloons, ring, best, uses]) => {
+    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv, fl, balloons, ring, best, uses, idx]) => {
       let k = this.map[id];
       if (!k) k = this.map[id] = { id, x, y, a, v: sv || 0 };
       fl = fl || 0;
       Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, sv: sv || 0, boost, dc, laps, pos, item, done: !!done, spin: !!spin,
         shield: fl & 1 ? 1 : 0, small: fl & 2 ? 1 : 0, air: fl & 4 ? 1 : 0, out: !!(fl & 8), ouch: fl & 16 ? 1 : 0, win: !!(fl & 32),
-        drift: fl & 64 ? -1 : fl & 128 ? 1 : 0, fall: fl & 256 ? 0.5 : 0, torp: fl & 512 ? 1 : 0, roll: fl & 1024 ? 1 : 0,
-        balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0 });
+        drift: fl & 64 ? -1 : fl & 128 ? 1 : 0, fall: fl & 256 ? 0.5 : 0, torp: fl & 512 ? 1 : 0, roll: fl & 1024 ? 1 : 0, holding: !!(fl & 2048),
+        balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0, idx: idx ?? -99 });
       return k;
     });
     v.slicks = (snap.sl || []).map(([x, y, kind]) => ({ x, y, kind: kind === 1 ? 'chips' : 'oil' }));
-    v.dice = (snap.dc || []).map(([x, y, rot, seek]) => ({ x, y, rot, seek }));
+    v.dice = (snap.dc || []).map(([x, y, rot, kd]) => ({ x, y, rot, kind: kd === 2 ? 'ace' : kd === 1 ? 'seek' : 'die', ace: kd === 2 }));
     [...(snap.bx || '')].forEach((c, i) => { if (v.boxes[i]) v.boxes[i].t = c === '1' ? 0 : 1; });
   }
   view(dt) {
@@ -326,11 +331,11 @@ class Mirror {
 
 function snapshot(r, s) {
   const flags = (k) => (k.shield > 0 ? 1 : 0) | (k.small > 0 ? 2 : 0) | (k.air > 0 ? 4 : 0) | (k.out ? 8 : 0) | (k.ouch > 0 ? 16 : 0) | (k.win ? 32 : 0)
-    | (k.drift < 0 ? 64 : 0) | (k.drift > 0 ? 128 : 0) | (k.fall > 0 ? 256 : 0) | (k.torp > 0 ? 512 : 0) | (k.roll > 0 ? 1024 : 0);
+    | (k.drift < 0 ? 64 : 0) | (k.drift > 0 ? 128 : 0) | (k.fall > 0 ? 256 : 0) | (k.torp > 0 ? 512 : 0) | (k.roll > 0 ? 1024 : 0) | (k.holding ? 2048 : 0);
   return {
     r: s.round, rid: s.rid || 0, tr: s.track, m: r.mode, t: r2(r.t), at: Date.now(),
-    dc: r.dice.map((d) => [r2(d.x), r2(d.y), r2(d.rot), d.seek ? 1 : 0]),
-    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses]),
+    dc: r.dice.map((d) => [r2(d.x), r2(d.y), r2(d.rot), d.ace ? 2 : d.kind === 'seek' ? 1 : 0]),
+    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses, k.idx]),
     sl: r.slicks.map((x) => [r2(x.x), r2(x.y), x.kind === 'chips' ? 1 : 0]),
     bx: r.boxes.map((b) => (b.t > 0 ? 0 : 1)).join(''),
   };
@@ -390,13 +395,11 @@ class Runner {
       const p = players.find((x) => x.id === id), team = teamOf(s, id);
       return { id, name: p?.name || 'Racer', person: p?.person || '', color: colorOf(s, id), bot: live[id]?.bot || null, team, ring: team !== undefined ? TEAM_COLORS[team] : '' };
     });
-    // A small field gets robot karts to race against (they score no points). Not in time trials.
-    if (racers.length < FIELD && mode !== 'time') {
-      const used = new Set(racers.map((r) => r.color));
-      const free = COLORS.filter((c) => !used.has(c)).concat(COLORS);
-      pickRobots(FIELD - racers.length, racers.map((r) => r.name)).forEach((rb, i) => {
-        racers.push({ id: `cpu${i}`, name: rb.name, person: rb.person, color: free[i % free.length], cpu: true, bot: s.cpu || 'medium' });
-      });
+    // Robot karts fill the grid to 10: the same robots all cup, chosen by the game (not in time trials).
+    if (mode !== 'time') {
+      let cpus = s.cpus || [];
+      if (!cpus.length && racers.length < FIELD) cpus = pickRobots(FIELD - racers.length, racers.map((r) => r.name)).map((rb, i) => ({ id: `cpu${i}`, name: rb.name, person: rb.person, c: i + racers.length }));
+      for (const c of cpus.slice(0, Math.max(0, FIELD - racers.length))) racers.push({ id: c.id, name: c.name, person: c.person, color: COLORS[c.c % COLORS.length], cpu: true, bot: s.cpu || 'medium' });
     }
     this.race = new Race({ track: s.track, racers, mode, cc: s.cc || 100, on: (t, d) => this.event(t, d) });
     this.race.standings().forEach((k, i) => { k.pos = i + 1; });
@@ -411,7 +414,17 @@ class Runner {
       if (type === 'hit') this.arena.shake(7, 0.4);
     }
     if (type === 'zap') { this.arena.flash(); this.arena.shake(4, 0.3); }
+    if (type === 'boom') { this.arena.shake(9, 0.5); if (d.id === this.me) this.arena.flash(); }
     if (!this.sound) return;
+    // Phones only hear what happens near their own kart, and each sound at most every 90ms.
+    if (this.me && !mine && this.race) {
+      const me = this.race.kart(this.me), o = d.id ? this.race.kart(d.id) : d;
+      if (me && o && o.x !== undefined && Math.hypot(o.x - me.x, o.y - me.y) > 650) return;
+    }
+    const t = performance.now();
+    this.sndAt ||= {};
+    if (t - (this.sndAt[type] || 0) < 90) return;
+    this.sndAt[type] = t;
     if (type === 'item' && (mine || !this.me)) sfx('pop');
     else if (type === 'boost' || type === 'pad') sfx('rocket');
     else if (type === 'hit') sfx('hit');
@@ -419,7 +432,8 @@ class Runner {
     else if (type === 'out') sfx('dead');
     else if (type === 'drop') sfx('mine');
     else if (type === 'throw') sfx('shot');
-    else if (type === 'zap') sfx('boom');
+    else if (type === 'zap' || type === 'boom') sfx('boom');
+    else if (type === 'ace') sfx('rocket');
     else if (type === 'block' || type === 'jump') sfx('bounce');
     else if (type === 'lap' && mine) sfx('bounce');
     else if (type === 'finish') sfx(mine || (!this.me && d.place === 1) ? 'win' : 'tick');
@@ -459,7 +473,7 @@ class Runner {
         if (r.over && r.t - r.over.at > 1.5 && this.sent !== this.rk) {
           this.sent = this.rk;
           const places = {}, bests = {}, pops = {};
-          for (const k of r.karts) if (!k.cpu) { places[k.id] = k.place; pops[k.id] = k.hits; if (k.best) bests[k.id] = k.best; }
+          for (const k of r.karts) { places[k.id] = k.place; pops[k.id] = k.hits; if (k.best && !k.cpu) bests[k.id] = k.best; }
           const winner = r.karts.find((k) => k.place === 1);
           if (winner) winner.win = true;
           this.send('game:result', { round: this.round, rid: this.rid, places, bests, pops });
@@ -491,9 +505,11 @@ class Runner {
     if (this.onMe && view && this.me && s.phase === 'play') {
       const k = view.karts.find((x) => x.id === this.me);
       if (k) {
-        const key = `${s.round}|${k.pos}|${k.laps}|${k.item}|${k.uses}|${k.roll > 0}|${k.done}|${k.balloons}|${k.out}|${view.karts.length}`;
-        if (key !== this.meKey) {
-          this.meKey = key;
+        // Places swap many times a second in a pack: the bar only redraws for that a few times a second.
+        const key = `${s.round}|${k.item}|${k.uses}|${k.roll > 0}|${k.done}|${k.balloons}|${k.out}|${view.karts.length}`;
+        const posKey = `${k.pos}|${k.laps}`;
+        if (key !== this.meKey || (posKey !== this.mePos && now - (this.meAt || 0) > 300)) {
+          this.meKey = key; this.mePos = posKey; this.meAt = now;
           this.onMe({ pos: k.pos, lap: Math.min(LAPS, k.laps + 1), item: k.item || '', uses: k.uses || 0, rolling: k.roll > 0, done: !!k.done, n: view.karts.length, battle: !!view.battle, balloons: k.balloons, out: !!k.out, time: (view.mode || this.s?.mode) === 'time' || s.mode === 'time' });
         }
       }
@@ -682,17 +698,18 @@ function podiumHtml(s, players, ids) {
 }
 
 function overlayHtml(s, players, { me, compact, buttons, solo, board, who, wifi }) {
+  players = withCpus(s, players);
   const pts = (id) => s.points?.[id] || 0;
   const name = (id) => esc(id === me && compact ? 'You' : nameOf(players, id));
   const mark = (id) => dot(teamOf(s, id) !== undefined ? TEAM_COLORS[teamOf(s, id)] : colorOf(s, id));
   const time = s.mode === 'time', battle = s.mode === 'battle';
-  const table = (ids, gain) => `<div class="kt-table">${ids.map((id, i) => `
+  const table = (ids, gain) => `<div class="kt-table${ids.length > 6 ? ' many' : ''}">${ids.map((id, i) => `
       <span>${gain && !battle ? ord(s.last?.places?.[id]) : ord(i + 1)}</span>${mark(id)}<span class="${id === me ? 'me' : ''}">${name(id)}</span>
       <span class="gain">${gain ? (time ? fmtTime(s.last?.bests?.[id]) : battle ? `🎈 ${s.last?.pops?.[id] || 0}` : `+${POINTS[(s.last?.places?.[id] || 99) - 1] || 0}`) : ''}</span><span class="pts">${pts(id)}</span>`).join('')}</div>`;
   const teamLine = () => {
     if (!s.teams) return '';
     const tot = [0, 0];
-    for (const id of Object.keys(s.points || {})) tot[teamOf(s, id) ?? 0] += pts(id);
+    for (const id of Object.keys(s.points || {})) if (teamOf(s, id) !== undefined) tot[teamOf(s, id)] += pts(id);
     return `<div class="kt-teams">${TEAM_NAMES.map((n, i) => `<span>${dot(TEAM_COLORS[i])} ${n} <b>${tot[i]}</b></span>`).join('')}</div>`;
   };
   const what = battle ? 'Battle' : time ? 'Track' : 'Race';
@@ -804,8 +821,12 @@ function controls(box, push) {
     <button class="kt-tilt" type="button">📱 Tilt to steer: off</button>`;
   const ctl = box.querySelector('.kt-ctl');
   const tiltBtn = box.querySelector('.kt-tilt');
-  const inp = { s: 0, d: 0, i: 0 };
+  const inp = { s: 0, d: 0, i: 0, k: 0, h: 0 };
   const held = { l: 0, r: 0 };
+  // Dice and traps go on release: hold the button to keep chips/oil behind you as a shield,
+  // or flick down as you let go to throw it backward. Everything else goes the moment you press.
+  const AIM = new Set(['die', 'dice3', 'seek', 'oil', 'chips']);
+  const ctlState = { item: '', rolling: false, y0: 0, aiming: false };
   let tilt = false, tiltS = 0;
   const steer = () => { inp.s = tilt ? tiltS : held.r - held.l; };
   const send = (force) => { steer(); push({ ...inp }, force); };
@@ -817,6 +838,7 @@ function controls(box, push) {
       b.classList.add('on');
       if (k === 'l' || k === 'r') held[k] = 1;
       else if (k === 'd') inp.d = 1;
+      else if (AIM.has(ctlState.item) && !ctlState.rolling) { ctlState.aiming = true; ctlState.y0 = e.clientY; inp.h = 1; navigator.vibrate?.(12); }
       else { inp.i += 1; navigator.vibrate?.(25); }
       send(true);
     };
@@ -825,7 +847,10 @@ function controls(box, push) {
       b.classList.remove('on');
       if (k === 'l' || k === 'r') held[k] = 0;
       else if (k === 'd') inp.d = 0;
-      else return;
+      else if (ctlState.aiming) {
+        ctlState.aiming = false; inp.h = 0;
+        if (e.type !== 'pointercancel') { if (e.clientY - ctlState.y0 > 26) inp.k += 1; else inp.i += 1; navigator.vibrate?.(25); }
+      } else return;
       send(true);
     };
     b.addEventListener('pointerdown', down);
@@ -854,17 +879,24 @@ function controls(box, push) {
     ctl.classList.toggle('tilting', tilt);
     send(true);
   });
-  // Keyboard (handy on a laptop): arrows or A/D steer, space or shift drifts, E or Enter uses the item.
+  // Keyboard (handy on a laptop): arrows or A/D steer, space or shift drifts, E or Enter uses the item
+  // (hold it to keep a trap behind you), Q throws it backward.
   const keys = new Set();
   const kd = (e) => {
     const k = e.key.toLowerCase();
-    if (['arrowleft', 'arrowright', 'a', 'd', ' ', 'shift', 'e', 'enter'].includes(k)) e.preventDefault();
+    if (['arrowleft', 'arrowright', 'a', 'd', ' ', 'shift', 'e', 'enter', 'q'].includes(k)) e.preventDefault();
     if (e.repeat) return;
     keys.add(k);
-    if (k === 'e' || k === 'enter') inp.i += 1;
+    if (k === 'q') inp.k += 1;
+    else if (k === 'e' || k === 'enter') { if (AIM.has(ctlState.item) && !ctlState.rolling) { ctlState.keyAim = true; inp.h = 1; } else inp.i += 1; }
     keyState(); send(true);
   };
-  const ku = (e) => { keys.delete(e.key.toLowerCase()); keyState(); send(true); };
+  const ku = (e) => {
+    const k = e.key.toLowerCase();
+    keys.delete(k);
+    if ((k === 'e' || k === 'enter') && ctlState.keyAim) { ctlState.keyAim = false; inp.h = 0; inp.i += 1; }
+    keyState(); send(true);
+  };
   const keyState = () => {
     const on = (k) => !!ctl.querySelector(`[data-k=${k}].on`);
     held.l = keys.has('arrowleft') || keys.has('a') || on('l') ? 1 : 0;
@@ -876,13 +908,14 @@ function controls(box, push) {
   return {
     inp,
     setItem(item, uses = 0, rolling = false) {
+      ctlState.item = item || ''; ctlState.rolling = rolling;
       const ic = itemBtn.querySelector('.ic');
       // The roulette: icons flick past like a slot machine until the item lands.
       clearInterval(this.spin); this.spin = 0;
       if (rolling) {
         let n = 0;
         const tick = () => { ic.innerHTML = ITEM_ICON[ROULETTE[n++ % ROULETTE.length]]; ic.dataset.h = ''; navigator.vibrate?.(6); };
-        tick(); this.spin = setInterval(tick, 90);
+        tick(); this.spin = setInterval(tick, 110);
         itemBtn.classList.add('has', 'rolling');
         return;
       }
@@ -954,7 +987,7 @@ export function renderPlayer(el, ctx) {
     : s.phase === 'intro' ? `Race ${s.round} of ${s.races}: ${esc(trackName(s))}. Watch the TV!`
     : s.phase === 'play' ? (s.paused ? '' : done ? 'You finished! 🏁' : '')
     : s.phase === 'result' ? `You came ${ord(s.last?.places?.[me])} (+${POINTS[(s.last?.places?.[me] || 99) - 1] || 0} pts)${s.last?.bests?.[me] ? ` · best lap ${fmtTime(s.last.bests[me])}` : ''}`
-    : s.phase === 'over' ? (s.teams && s.champTeam >= 0 ? `🏆 ${TEAM_NAMES[s.champTeam]} wins!` : s.champ === me ? '🏆 You win!' : `🏆 ${esc(nameOf(players, s.champ))} wins!`) : '';
+    : s.phase === 'over' ? (s.teams && s.champTeam >= 0 ? `🏆 ${TEAM_NAMES[s.champTeam]} wins!` : s.champ === me ? '🏆 You win!' : `🏆 ${esc(nameOf(withCpus(s, players), s.champ))} wins!`) : '';
   const again = s.phase === 'over' && meP?.isVip ? '<div class="kt-pick"><button class="btn btn-primary" data-again>Play again</button><button class="btn" data-menu>Main menu</button></div>' : '';
   const m = phone.root.querySelector('.kt-msg');
   if (m.dataset.k !== msg + again + pick) {
@@ -1040,6 +1073,7 @@ function renderSolo(el, ctx) {
     });
     solo.inputs = inputs; solo.chase = chase;
     if (!soloAsked) { solo.runner.askWho = true; soloAsked = true; }
+    window.__kt = solo;   // handy for testing
   }
   solo.root.style.setProperty('--me', colorOf(s, me));
   const live = ctx.peek?.() || {};   // robots say how well to drive through the "live" channel

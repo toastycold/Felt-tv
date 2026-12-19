@@ -2,7 +2,8 @@
 // never lags; this engine keeps score and runs the menus: mode, cup or track, speed, robots,
 // teams, pausing.
 import { BaseGameEngine } from '../../js/engine-base.js';
-import { TRACKS, ARENAS, POINTS } from './sim.js';
+import { TRACKS, ARENAS, POINTS, FIELD, COLORS } from './sim.js';
+import { pickRobots } from '../../js/people.js';
 
 // The menu, Mario Kart style: mode (with a Teams toggle), then 50/100/150cc (which also sets how
 // good the robots are), then the course:
@@ -36,7 +37,7 @@ export default class KartsEngine extends BaseGameEngine {
       view: 'phones', teams: false, team: {},
       round: 0, rid: 0, races: RACES, track: 0, order: [], startAt: 0,
       paused: false, pausedBy: '',
-      points: {}, last: null, champ: '', champTeam: -1, colors: {}, racers: [],
+      points: {}, last: null, champ: '', champTeam: -1, colors: {}, racers: [], cpus: [],
     };
   }
 
@@ -95,6 +96,12 @@ export default class KartsEngine extends BaseGameEngine {
       order = [s.pick]; races = VS_RACES; s.how = 'each';
     }
     this.pickTeams();
+    // The robot karts for this whole cup: same robots every race, and they score points like everyone else.
+    const humans = this.players.slice(0, 8);
+    const n = s.mode === 'time' ? 0 : Math.max(0, FIELD - humans.length);
+    const used = new Set(humans.map((p) => s.colors[p.id]));
+    const free = [...COLORS.keys()].filter((i) => !used.has(i));
+    s.cpus = pickRobots(n, humans.map((p) => p.name)).map((rb, i) => ({ id: `cpu${i}`, name: rb.name, person: rb.person, c: free.length ? free[i % free.length] : i % COLORS.length }));
     s.rid += 1; // a fresh race id so screens never keep showing the last cup's track
     Object.assign(s, { round: 0, races: races || order.length, order, points: {}, last: null, champ: '', champTeam: -1, paused: false, pausedBy: '', picking: false });
     this.next();
@@ -142,7 +149,8 @@ export default class KartsEngine extends BaseGameEngine {
   result(places, bests, pops) {
     const s = this.state;
     const clean = {}, best = {}, popped = {};
-    for (const id of s.racers) {
+    for (const id of [...s.racers, ...(s.cpus || []).map((c) => c.id)]) {
+      if (places?.[id] === undefined && id.startsWith('cpu')) continue;
       const n = Math.max(1, Math.min(16, Number(places?.[id]) || 16));
       clean[id] = n;
       popped[id] = Math.max(0, Math.min(40, Number(pops?.[id]) || 0));
@@ -154,12 +162,13 @@ export default class KartsEngine extends BaseGameEngine {
     clearTimeout(this.timer);
     if (s.round >= s.races) {
       // Most points wins; a tie goes to whoever did better in the last race.
-      const ids = Object.keys(s.points).filter((id) => this.players.some((p) => p.id === id));
+      const ids = Object.keys(s.points).filter((id) => this.players.some((p) => p.id === id) || (s.cpus || []).some((c) => c.id === id));
       ids.sort((a, b) => (s.points[b] - s.points[a]) || ((clean[a] || 99) - (clean[b] || 99)));
       s.champ = ids[0] || '';
+      if (s.teams) s.champ = ids.find((id) => s.team[id] !== undefined) || s.champ;
       if (s.teams) {
         const tot = [0, 0];
-        for (const id of ids) tot[s.team[id] ?? 0] += s.points[id];
+        for (const id of ids) if (s.team[id] !== undefined) tot[s.team[id]] += s.points[id];
         s.champTeam = tot[0] === tot[1] ? (s.team[s.champ] ?? 0) : tot[0] > tot[1] ? 0 : 1;
       }
       s.phase = 'over';
