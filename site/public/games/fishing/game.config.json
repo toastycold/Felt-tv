@@ -1,0 +1,29 @@
+{
+  "id": "fishing",
+  "name": "Fishing Frenzy",
+  "version": "1.0.0",
+  "subtitle": "One pond, everybody's bobber in it. Flick your phone to hook the big one.",
+  "description": "Up to 8 people fish the same pond on the TV at once. Steer your bobber with your thumb, wait for a bite, then flick your phone up like a rod. Big fish fight back: reel while they rest, stop while they thrash. Watch for bonus fish, the golden fish, junk, and the shark. Most points in 2 minutes wins.",
+  "tags": ["Action", "Real-time", "Party"],
+  "players": { "min": 1, "max": 8, "recommended": 4 },
+  "averageDurationMinutes": 4,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "howTo": {
+    "goal": "Catch the most points' worth of fish in 2 minutes.",
+    "steps": [
+      "Everyone's bobber floats in the same pond on the TV. Drag your thumb on your phone to steer yours; your name is on it.",
+      "Park near a fish and hold still. Moving fast scares fish away.",
+      "The bobber bobs when a fish nibbles. Wait! When it really bites, the bobber dunks, a ! pops up and your phone buzzes. Flick your phone up (or tap Hook) right then. Too early scares it off; too late and it gets away.",
+      "Big fish fight. Reel (flick or tap) while it's calm and green. When it thrashes and turns red, stop, or the line snaps.",
+      "When the TV calls out a fish, the first person to catch one gets triple points.",
+      "The golden fish shows up now and then and is worth 150. Junk on the bottom snags your hook: boots and cans are worth almost nothing, but a treasure chest can be worth a lot.",
+      "Watch out for the shark: it steals fish right off your line. Brave people can try to hook it for 250 points."
+    ],
+    "phone": "Drag on the big pad to steer your bobber. Flick your phone up like a fishing rod (or tap the big button) to hook and to reel.",
+    "tips": ["Big fish are worth way more, but they take longer.", "Get to called-out fish before everyone else does."]
+  },
+  "solo": { "max": 8, "table": "none", "soloText": "You against robot fishermen, on this phone." }
+}
