@@ -42,7 +42,7 @@ export const TRACKS = [
 
 // Balloon battle arenas: the floor is the whole table; walls are rows of giant dice [x, y, w, h].
 export const ARENAS = [
-  { name: 'Battle Table', dirt: [1200, 750, 230], wall: 'wall-domino',
+  { name: 'Battle Table', wall: 'wall-domino',
     walls: [[0, 0, 500, 300], [1900, 0, 500, 300], [0, 1200, 500, 300], [1900, 1200, 500, 300], [500, 0, 500, 120], [1400, 0, 500, 120], [500, 1380, 500, 120], [1400, 1380, 500, 120],
       [0, 300, 140, 350], [0, 850, 140, 350], [2260, 300, 140, 350], [2260, 850, 140, 350],
       [600, 400, 450, 40], [600, 400, 40, 250], [760, 560, 290, 40], [760, 560, 40, 90],
@@ -59,6 +59,10 @@ export const ARENAS = [
       [1130, 680, 140, 140]],
     boxes: [[620, 420], [1780, 420], [620, 1080], [1780, 1080], [1200, 560], [1200, 940], [1050, 750], [1350, 750], [100, 750], [2300, 750], [1200, 100], [1200, 1400], [450, 420], [1950, 1080], [450, 1080], [1950, 420], [100, 100], [2300, 100], [100, 1400], [2300, 1400]],
     spawns: [[620, 430], [1780, 430], [620, 1070], [1780, 1070], [1200, 300], [1200, 1200], [100, 750], [2300, 750]] },
+  { name: 'Dirt Bowl', circle: [1200, 750, 680], wall: 'wall-chips',
+    walls: [[870, 420, 80, 80], [1450, 420, 80, 80], [870, 1000, 80, 80], [1450, 1000, 80, 80]],
+    boxes: [[1200, 750], [1200, 300], [1200, 1200], [750, 750], [1650, 750], [1200, 520], [1200, 980], [850, 300], [1550, 300], [850, 1200], [1550, 1200], [1050, 600], [1350, 900], [1050, 900], [1350, 600]],
+    spawns: [[1200, 150], [1200, 1350], [600, 750], [1800, 750], [780, 330], [1620, 330], [780, 1170], [1620, 1170]] },
 ];
 
 const STEP = 9;   // the centerline is resampled to a point every 9 units
@@ -126,12 +130,13 @@ export function buildArena(i = 0) {
   const walls = def.walls.map(([x, y, w, h]) => ({ x, y, w, h }));
   // Waypoints every 150 units that aren't in a wall, joined when they can see each other.
   const nav = [];
-  for (let y = 75; y < H; y += 150) for (let x = 75; x < W; x += 150) if (!inWall(walls, x, y, 40)) nav.push({ x, y, to: [] });
+  const circle = def.circle ? { x: def.circle[0], y: def.circle[1], r: def.circle[2] } : null;
+  for (let y = 75; y < H; y += 150) for (let x = 75; x < W; x += 150) if (!inWall(walls, x, y, 40) && (!circle || Math.hypot(x - circle.x, y - circle.y) < circle.r - 50)) nav.push({ x, y, to: [] });
   for (let a = 0; a < nav.length; a++) for (let b = a + 1; b < nav.length; b++) {
     const A = nav[a], B = nav[b], d = Math.hypot(A.x - B.x, A.y - B.y);
     if (d < 230 && sees(walls, A.x, A.y, B.x, B.y, 30)) { A.to.push([b, d]); B.to.push([a, d]); }
   }
-  return (arenaCache[i] = { battle: true, def, index: i, path: [], N: 0, pads: [], ramps: [], spinners: [], spinner: null, shortcut: null, walls, nav });
+  return (arenaCache[i] = { battle: true, def, index: i, path: [], N: 0, pads: [], ramps: [], spinners: [], spinner: null, shortcut: null, walls, nav, circle });
 }
 export const sight = (tr, ax, ay, bx, by) => sees(tr.walls, ax, ay, bx, by);
 
@@ -194,7 +199,8 @@ export class Race {
    * mode: 'race' | 'time' | 'battle'
    * on(type, data): 'item' | 'boost' | 'drop' | 'throw' | 'hit' | 'block' | 'zap' | 'jump' | 'pad' | 'lap' | 'finish' | 'pop' | 'out'
    */
-  constructor({ track = 0, racers, mode = 'race', on = () => {} }) {
+  constructor({ track = 0, racers, mode = 'race', cc = 100, on = () => {} }) {
+    this.speed = cc === 50 ? 0.8 : cc === 150 ? 1.2 : 1;   // 50cc / 100cc / 150cc
     this.mode = mode;
     this.battle = mode === 'battle';
     // Battle: track -1 is the first arena, -2 the second.
@@ -401,7 +407,7 @@ export class Race {
         if (gap > N * 0.3) rubber = 0.93; else if (gap < -N * 0.3) rubber = 1.05;
       }
       const B = BOT[k.bot] || (k.cpu ? BOT.medium : null);
-      const top = BASE_V * (B ? B.spd : 1) * rubber * (k.small > 0 ? 0.72 : 1);
+      const top = BASE_V * this.speed * (B ? B.spd : 1) * rubber * (k.small > 0 ? 0.72 : 1);
       const ground = k.air > 0 ? 1 : k.dirt ? DIRT : k.off ? FELT : 1;
 
       if (k.air > 0) k.air -= dt;
@@ -419,19 +425,24 @@ export class Race {
       k.y = Math.max(12, Math.min(H - 12, k.y + Math.sin(k.a) * k.v * dt));
 
       if (this.battle) {
-        // Bounce off the walls of dice and the table edge.
+        // Walls stop you and you slide along them (no bouncing). Driving straight in slows you most.
+        const scrape = (nx, ny) => { k.v *= 1 - 0.85 * Math.abs(Math.cos(k.a) * nx + Math.sin(k.a) * ny) * Math.min(1, dt * 20); };
         for (const w of tr.walls) {
           const r = 13;
           if (k.x > w.x - r && k.x < w.x + w.w + r && k.y > w.y - r && k.y < w.y + w.h + r) {
             const pl = k.x - (w.x - r), pr = w.x + w.w + r - k.x, pt = k.y - (w.y - r), pb = w.y + w.h + r - k.y;
             const m = Math.min(pl, pr, pt, pb);
-            if (m === pl) { k.x = w.x - r; k.a = Math.PI - k.a; } else if (m === pr) { k.x = w.x + w.w + r; k.a = Math.PI - k.a; }
-            else if (m === pt) { k.y = w.y - r; k.a = -k.a; } else { k.y = w.y + w.h + r; k.a = -k.a; }
-            k.v *= 0.5;
+            if (m === pl) { k.x = w.x - r; scrape(1, 0); } else if (m === pr) { k.x = w.x + w.w + r; scrape(1, 0); }
+            else if (m === pt) { k.y = w.y - r; scrape(0, 1); } else { k.y = w.y + w.h + r; scrape(0, 1); }
           }
         }
-        if (k.x <= 12 || k.x >= W - 12) { k.a = Math.PI - k.a; k.v *= 0.6; }
-        if (k.y <= 12 || k.y >= H - 12) { k.a = -k.a; k.v *= 0.6; }
+        if (k.x <= 12 || k.x >= W - 12) scrape(1, 0);
+        if (k.y <= 12 || k.y >= H - 12) scrape(0, 1);
+        const c = tr.circle;
+        if (c) {
+          const dx = k.x - c.x, dy = k.y - c.y, d = Math.hypot(dx, dy), lim = c.r - 16;
+          if (d > lim) { k.x = c.x + dx / d * lim; k.y = c.y + dy / d * lim; scrape(dx / d, dy / d); }
+        }
       } else {
         const prev = k.idx;
         let [ni, dist] = this.nearest(k);
@@ -519,6 +530,11 @@ export class Race {
             if (m === pl) { d.x = w.x - r; d.a = Math.PI - d.a; } else if (m === pr) { d.x = w.x + w.w + r; d.a = Math.PI - d.a; }
             else if (m === pt) { d.y = w.y - r; d.a = -d.a; } else { d.y = w.y + w.h + r; d.a = -d.a; }
           }
+        }
+        const c = tr.circle;
+        if (c) {
+          const dx = d.x - c.x, dy = d.y - c.y, dd = Math.hypot(dx, dy), lim = c.r - 10;
+          if (dd > lim) { const nx = dx / dd, ny = dy / dd; d.x = c.x + nx * lim; d.y = c.y + ny * lim; const vx = Math.cos(d.a), vy = Math.sin(d.a), dot = vx * nx + vy * ny; d.a = Math.atan2(vy - 2 * dot * ny, vx - 2 * dot * nx); }
         }
       } else {
         // On a track the die tumbles down the road.

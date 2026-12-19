@@ -1,23 +1,34 @@
 // Felt Karts. The race itself runs on the TV (or the hosting phone, or your phone in solo) so it
-// never lags; this engine keeps score: which mode, which track is next, points, colors and teams.
+// never lags; this engine keeps score and runs the menus: mode, cup or track, speed, robots,
+// teams, pausing.
 import { BaseGameEngine } from '../../js/engine-base.js';
-import { TRACKS, POINTS } from './sim.js';
+import { TRACKS, ARENAS, POINTS } from './sim.js';
 
-// cup: 3 races on random tracks | battle: 3 balloon battles | time: a time trial on every track
-export const MODES = {
-  cup: { races: 3, sim: 'race' },
-  battle: { races: 3, sim: 'battle' },
-  time: { races: TRACKS.length, sim: 'time' },
-};
+// The menu, Mario Kart style:
+//   gp     Grand Prix: pick a cup, race its tracks in order, points add up
+//   vs     VS Race: pick any one track
+//   battle Balloon Battle: pick an arena (or "Mix"), 3 rounds
+//   time   Time Trial: pick a track, 3 rockets, beat the family's best lap
+export const MODES = { gp: { sim: 'race' }, vs: { sim: 'race' }, battle: { sim: 'battle' }, time: { sim: 'time' } };
+export const CUPS = [
+  { name: 'Felt Cup', icon: '🃏', tracks: [0, 1, 2] },
+  { name: 'Star Cup', icon: '⭐', tracks: [3, 2, 4] },
+  { name: 'Grand Cup', icon: '🏆', tracks: [0, 1, 2, 3, 4] },
+];
 export const RACES = 3;
 const INTRO_MS = 4200, RESULT_MS = 6000;
+const CCS = [50, 100, 150];
+const LEVELS = ['easy', 'medium', 'hard'];
 
 export default class KartsEngine extends BaseGameEngine {
   onInit() {
     this.state = {
-      phase: 'lobby',    // lobby | choose (mode, TV or phones, teams) | intro | play | result | over
-      mode: 'cup', view: 'tv', teams: false, team: {},
-      round: 0, races: RACES, track: 0, order: [], startAt: 0,
+      phase: 'lobby',    // lobby | choose (the menu) | intro | play | result | over
+      step: 'mode',      // menu screen: mode | pick (cup, track or arena)
+      mode: 'gp', cup: 0, pick: 0, arena: 0, cc: 100, cpu: 'medium',
+      view: 'tv', teams: false, team: {},
+      round: 0, rid: 0, races: RACES, track: 0, order: [], startAt: 0,
+      paused: false, pausedBy: '',
       points: {}, last: null, champ: '', champTeam: -1, colors: {}, racers: [],
     };
   }
@@ -25,7 +36,7 @@ export default class KartsEngine extends BaseGameEngine {
   onGameStart() {
     super.onGameStart();
     this.color();
-    this.state.phase = 'choose';
+    Object.assign(this.state, { phase: 'choose', step: 'mode' });
     this.sync();
   }
 
@@ -53,12 +64,12 @@ export default class KartsEngine extends BaseGameEngine {
 
   newCup() {
     const s = this.state;
-    const m = MODES[s.mode] || MODES.cup;
-    let order = TRACKS.map((_, i) => i);
-    if (s.mode !== 'time') for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    if (s.mode === 'battle') order = Math.random() < 0.5 ? [-1, -2] : [-2, -1];   // the two battle arenas, taking turns
+    let order;
+    if (s.mode === 'gp') order = [...(CUPS[s.cup] || CUPS[0]).tracks];
+    else if (s.mode === 'battle') order = s.arena >= ARENAS.length ? [-1, -2, -3] : [-(s.arena + 1), -(s.arena + 1), -(s.arena + 1)];
+    else order = [Math.max(0, Math.min(TRACKS.length - 1, s.pick))];
     this.pickTeams();
-    Object.assign(s, { round: 0, races: m.races, order, points: {}, last: null, champ: '', champTeam: -1 });
+    Object.assign(s, { round: 0, races: order.length, order, points: {}, last: null, champ: '', champTeam: -1, paused: false, pausedBy: '' });
     this.next();
   }
 
@@ -74,9 +85,14 @@ export default class KartsEngine extends BaseGameEngine {
         s.team[id] = reds > blues ? 1 : 0;
       }
     }
+    this.intro();
+  }
+
+  intro() {
+    const s = this.state;
     s.phase = 'intro';
     s.startAt = Date.now() + INTRO_MS;
-    s.last = null;
+    s.last = null; s.paused = false; s.pausedBy = '';
     clearTimeout(this.timer);
     this.timer = setTimeout(() => { if (s.phase === 'intro') { s.phase = 'play'; this.sync(); } }, INTRO_MS);
   }
@@ -121,24 +137,27 @@ export default class KartsEngine extends BaseGameEngine {
     // Only the arena reports results: the TV, or your own phone when it's just you and robots.
     const arena = meta.isBoard || (meta.playerId === 'me' && this.soloRun());
     const boss = meta.isBoard || meta.isVip || arena;
+    const player = meta.isBoard || this.players.some((x) => x.id === meta.playerId);
     switch (type) {
       case 'game:result':
-        if (!arena || s.phase !== 'play' || p.round !== s.round) return;
+        if (!arena || s.phase !== 'play' || p.round !== s.round || (p.rid ?? 0) !== s.rid) return;
         this.result(p.places, p.bests);
         break;
-      case 'game:set':
-        // The setup screen: mode, where to race, teams.
+      case 'game:set': {
+        // The menu: mode, which cup/track/arena, speed, robots, teams, where to watch, which screen.
         if (s.phase !== 'choose' || !boss) return;
         if (p.mode && MODES[p.mode]) s.mode = p.mode;
+        if (p.step === 'mode' || p.step === 'pick') s.step = p.step;
+        if (p.cup !== undefined) s.cup = Math.max(0, Math.min(CUPS.length - 1, Number(p.cup) || 0));
+        if (p.pick !== undefined) s.pick = Math.max(0, Math.min(TRACKS.length - 1, Number(p.pick) || 0));
+        if (p.arena !== undefined) s.arena = Math.max(0, Math.min(ARENAS.length, Number(p.arena) || 0));
+        if (p.cc !== undefined && CCS.includes(Number(p.cc))) s.cc = Number(p.cc);
+        if (p.cpu && LEVELS.includes(p.cpu)) s.cpu = p.cpu;
         if (p.view) s.view = p.view === 'phones' ? 'phones' : 'tv';
         if (p.teams !== undefined) s.teams = !!p.teams && this.players.length >= 2;
         if (s.mode === 'time') s.teams = false;
         break;
-      case 'game:view':   // (older phones) pick where to race and go
-        if (s.phase !== 'choose' || !boss) return;
-        s.view = p.view === 'phones' ? 'phones' : 'tv';
-        this.newCup();
-        break;
+      }
       case 'game:go':
         if (s.phase !== 'choose' || !boss) return;
         this.newCup();
@@ -147,10 +166,27 @@ export default class KartsEngine extends BaseGameEngine {
         if (s.phase !== 'over' || !boss) return;
         this.newCup();
         break;
+      case 'game:pause':
+        // Anyone racing can pause.
+        if (s.phase !== 'play' || s.paused || !player) return;
+        s.paused = true;
+        s.pausedBy = meta.isBoard ? 'TV' : this.players.find((x) => x.id === meta.playerId)?.name || '';
+        break;
+      case 'game:resume':
+        if (!s.paused || !player) return;
+        s.paused = false; s.pausedBy = '';
+        break;
+      case 'game:restart':
+        // Start this race over from the grid.
+        if (!['play', 'result'].includes(s.phase) || !boss) return;
+        s.rid += 1;
+        this.intro();
+        break;
       case 'game:menu':
-        // Back to the setup screen to switch modes.
-        if (s.phase !== 'over' || !boss) return;
-        s.phase = 'choose';
+        // Back to the Karts main menu (from the pause screen or after the last race).
+        if (!['play', 'over', 'result', 'intro'].includes(s.phase) || !boss) return;
+        clearTimeout(this.timer);
+        Object.assign(s, { phase: 'choose', step: 'mode', paused: false, pausedBy: '' });
         break;
       default:
         return;
