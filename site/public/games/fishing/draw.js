@@ -3,6 +3,7 @@
 import { W, H, SPECIES } from './sim.js';
 
 const img = {};
+let artVersion = 0;   // bumps as pictures finish loading, so the cached water gets redrawn
 const FISH_SCALE = 1.45;   // fish drawn a bit bigger than their hit size so they read on a TV
 let manifestLoaded = false;
 export function loadArt() {
@@ -11,7 +12,7 @@ export function loadArt() {
   fetch(new URL('./art/manifest.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((list) => {
     for (const name of list || []) {
       const im = new Image();
-      im.onload = () => { img[name] = im; };
+      im.onload = () => { img[name] = im; artVersion++; };
       im.src = new URL(`./art/${name}.webp`, import.meta.url).href;
     }
   }).catch(() => {});
@@ -66,7 +67,7 @@ export class Painter {
   draw(pond, now, { me = null } = {}) {
     const g = this.g, u = this.u * this.dpr;
     if (!u) return;
-    if (!this.bg) this.background();
+    if (!this.bg || this.bgVer !== artVersion) { this.background(); this.bgVer = artVersion; }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this.bg, 0, 0);
     if (!pond) return;
