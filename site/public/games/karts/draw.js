@@ -13,7 +13,8 @@ export function art(name) {
 export const artUrl = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
 const KART_ART = { '#e53935': 'kart-red', '#1e88e5': 'kart-blue', '#fdd835': 'kart-yellow', '#8e24aa': 'kart-purple', '#43a047': 'kart-green', '#fb8c00': 'kart-orange', '#00acc1': 'kart-teal', '#ec407a': 'kart-pink' };
 const PROPS = ['die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'chip-red', 'chip-blue', 'chip-black', 'chip-green', 'card-back', 'card-ace', 'meeple', 'chip-stack', 'felt', 'box', 'oil', 'pad', 'ramp'];
-const MORE = ['spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
+const SPACE = ['space-star', 'space-sparkle', 'space-saturn', 'space-moon', 'space-comet', 'space-shoot', 'space-stars3', 'space-planet'];
+const MORE = [...SPACE, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
 PROPS.concat(Object.values(KART_ART), SPARKS, MORE).forEach(art);   // start loading right away
 
@@ -48,6 +49,11 @@ function makeScenery(tr) {
     const size = kind === 'card' ? 30 : kind === 'die' ? 16 : 13;
     if (!clear(x, y, size + 20) || out.some((o) => Math.hypot(o.x - x, o.y - y) < size + o.size + 10)) continue;
     const n = 1 + Math.floor(r() * 6), pick = r();
+    if (tr.theme === 'rainbow') {
+      const img = SPACE[Math.floor(pick * SPACE.length)], big = /saturn|planet|moon/.test(img);
+      out.push({ kind: 'space', x, y, size: big ? 26 + r() * 14 : 14 + r() * 8, img, a: /comet|shoot/.test(img) ? 0 : r() * 0.6 - 0.3, n });
+      continue;
+    }
     const img = kind === 'die' ? `die${n}` : kind === 'card' ? (pick < 0.5 ? 'card-back' : 'card-ace')
       : pick < 0.15 ? 'meeple' : pick < 0.3 ? 'chip-stack' : ['chip-red', 'chip-blue', 'chip-black', 'chip-green'][Math.floor(pick * 40) % 4];
     out.push({ kind, x, y, size, img, a: r() * Math.PI, n, c: ['#d32f2f', '#1565c0', '#212121', '#2e7d32', '#f9a825'][Math.floor(r() * 5)], suit: ['♥', '♠', '♦', '♣'][Math.floor(r() * 4)] });
@@ -101,6 +107,9 @@ function paintTrack(g, tr) {
   const a = tr.tangent(0), p = tr.path[0];
   g.save(); g.translate(p[0], p[1]); g.rotate(a);
   for (let r = 0; r < 2; r++) for (let y = -HW; y < HW; y += 8) { g.fillStyle = ((y + HW) / 8 + r) % 2 === 0 ? '#fff' : '#111'; g.fillRect(r * 6 - 6, y, 6, 8); }
+  // The start/finish banner, strung across the road between two chip-stack posts.
+  const bn = art('banner');
+  if (bn) { const len = HW * 2 + 64, th = len * bn.naturalHeight / bn.naturalWidth; g.rotate(Math.PI / 2); g.drawImage(bn, -len / 2, -th / 2, len, th); }
   g.restore();
   const pi = art('pad'), ri = art('ramp');
   for (const q of tr.pads) { g.save(); g.translate(q.x, q.y); g.rotate(q.a); if (pi) g.drawImage(pi, -20, -12, 40, 24); else { g.fillStyle = '#fdd835'; g.fillRect(-18, -10, 36, 20); } g.restore(); }
@@ -110,6 +119,8 @@ function paintTrack(g, tr) {
 
 /** Battle: the open table; walls are rows of dice (big blocks get a wooden fill with dice along the edge). */
 function paintArena(g, tr) {
+  const dirt = art('dirt');
+  if (dirt && tr.def.dirt) { const [x, y, r] = tr.def.dirt; g.drawImage(dirt, x - r, y - r, r * 2, r * 2); }
   g.fillStyle = 'rgba(0,0,0,.3)';
   for (const w of tr.walls) g.fillRect(w.x + 8, w.y + 10, w.w, w.h);
   let n = 0;
@@ -123,6 +134,19 @@ function paintArena(g, tr) {
       g.strokeStyle = '#2e1a0b'; g.lineWidth = 6; g.strokeRect(w.x + 3, w.y + 3, w.w - 6, w.h - 6);
       continue;
     }
+    // Long thin walls: a row of dominoes, or a wooden plank (the arena picks).
+    const strip = art(tr.def.wall || 'wall-domino');
+    if (strip) {
+      const L = Math.max(w.w, w.h), tile = t * strip.naturalWidth / strip.naturalHeight;
+      g.save(); g.translate(w.x, w.y);
+      if (w.h > w.w) { g.translate(w.w, 0); g.rotate(Math.PI / 2); }
+      for (let x0 = 0; x0 < L; x0 += tile) {
+        const len = Math.min(tile, L - x0);
+        g.drawImage(strip, 0, 0, strip.naturalWidth * len / tile, strip.naturalHeight, x0, 0, len, t);
+      }
+      g.restore();
+      continue;
+    }
     const cnt = Math.max(1, Math.round(Math.max(w.w, w.h) / t));
     for (let i = 0; i < cnt; i++) {
       const di = art(`die${(n++ % 6) + 1}`);
@@ -132,7 +156,7 @@ function paintArena(g, tr) {
     }
   }
 }
-const artReady = () => PROPS.every((n) => art(n));
+const artReady = () => PROPS.every((n) => art(n)) && MORE.every((n) => art(n));
 
 /** Shared by the whole-track view and the follow cam. */
 class Painter {
@@ -440,7 +464,7 @@ function drawProp(g, o) {
   const pi = o.img && art(o.img);
   if (pi) {
     const h = o.kind === 'card' ? o.size * 1.6 : o.size * 2.1, w = h * pi.naturalWidth / pi.naturalHeight;
-    g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(4, 5, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    if (o.kind !== 'space') { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(4, 5, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
     g.drawImage(pi, -w / 2, -h / 2, w, h);
     g.restore();
     return;
