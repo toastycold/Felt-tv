@@ -19,14 +19,11 @@ const THEMES = {
   kitchen: [['k-plate', 150], ['k-bowl', 140], ['k-mug', 105], ['k-fork', 170], ['k-spoon', 150], ['k-salt', 80], ['k-napkin', 130], ['k-cereal', 90]],
   casino: [['c-wheel', 200], ['c-aces', 130], ['c-stack', 105], ['c-spade', 85], ['c-dice', 100], ['c-shoe', 140], ['c-chips', 115], ['c-jack', 105]],
   desert: [['d-die', 130], ['d-cactus', 100], ['d-weed', 70], ['d-dune', 150], ['d-rocks', 120], ['d-skull', 105], ['d-bush', 95]],
-  city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
-};
-// New tracks whose prop pictures haven't come from ChatGPT yet: they use the classic table props meanwhile.
-const PENDING_THEMES = {
   chess: [['ch-king', 120], ['ch-queen', 115], ['ch-knight', 100], ['ch-rook', 105], ['ch-pawn', 75], ['ch-bishop', 105], ['ch-pile', 110], ['ch-clock', 110]],
   candy: [['cd-gumdrop', 90], ['cd-lolly', 120], ['cd-mint', 80], ['cd-cane', 130], ['cd-choc', 120], ['cd-cupcake', 100], ['cd-ginger', 150], ['cd-cotton', 130]],
   pool: [['p-8ball', 70], ['p-9ball', 70], ['p-rack', 150], ['p-cue', 260], ['p-chalk', 50], ['p-dartboard', 140], ['p-darts', 80]],
   toy: [['t-block', 90], ['t-jenga', 130], ['t-train', 140], ['t-duck', 90], ['t-bear', 130], ['t-top', 85], ['t-soldier', 100], ['t-rocket', 120]],
+  city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
 };
 const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
 const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
@@ -99,7 +96,7 @@ function makeScenery(tr) {
       const [img, big] = set[Math.floor(r() * set.length)], size = big * (0.8 + r() * 0.4) / 2;
       const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80);
       if (!clear(x, y, size + 12) || out.some((o) => Math.hypot(o.x - x, o.y - y) < size + o.size + 14)) continue;
-      out.push({ kind: 'img', x, y, size, img, a: /fork|spoon|train|car|jack|aces/.test(img) ? r() * Math.PI * 2 : r() * 0.5 - 0.25 });
+      out.push({ kind: 'img', x, y, size, img, a: /fork|spoon|train|car|jack|aces|cue|cane|choc|darts/.test(img) ? r() * Math.PI * 2 : r() * 0.5 - 0.25 });
     }
     return out;
   }

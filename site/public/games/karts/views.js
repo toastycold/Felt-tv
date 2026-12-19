@@ -26,7 +26,7 @@ const MODE_INFO = {
 const MODE_ICON = { gp: 'mode-gp', vs: 'mode-vs', battle: 'mode-battle', time: 'mode-time' };
 const micon = (id) => `<img class="kt-micon" src="${artUrl(MODE_ICON[id])}" alt="">`;
 const sicon = (n) => `<img class="kt-sicon" src="${artUrl('set-' + n)}" alt="">`;
-const CARD_ART = 5;   // tracks with a ChatGPT course card so far; the rest show their map
+const CARD_ART = 9;   // tracks with a ChatGPT course card so far; the rest show their map
 const cardImg = (n, cls = 'kt-thumb') => {
   const t = /^card-t(\d+)$/.exec(n);
   if (t && Number(t[1]) >= CARD_ART) return `<div class="${cls || 'kt-mini'} kt-svgthumb">${thumbSvg('track', Number(t[1]))}</div>`;
