@@ -486,6 +486,7 @@ function sticks(box, onChange) {
     };
     pad.addEventListener('pointerup', end);
     pad.addEventListener('pointercancel', end);
+    pad.addEventListener('lostpointercapture', end);   // a lift the phone never reported: let go anyway
   });
   box.querySelector('.tk-mine').addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); inp.mine += 1; navigator.vibrate?.(30); onChange(inp, true); });
   // Keyboard too (handy on a laptop): WASD drive, arrows aim, space fires, M lays a mine.
@@ -506,7 +507,14 @@ function sticks(box, onChange) {
     if (ax || ay) { inp.ax = ax; inp.ay = ay; }
   };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
-  return { inp, stop: () => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); } };
+  // Phone locked or switched apps mid-drive: let go of everything so the tank stops.
+  const away = () => {
+    if (document.visibilityState === 'visible') return;
+    for (const id of Object.keys(touches)) { knob(touches[id].pad, 0, 0, false); delete touches[id]; }
+    keys.clear(); inp.mx = 0; inp.my = 0; onChange(inp, true);
+  };
+  document.addEventListener('visibilitychange', away);
+  return { inp, stop: () => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); document.removeEventListener('visibilitychange', away); } };
 }
 
 let phone = null;

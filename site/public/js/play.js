@@ -149,7 +149,7 @@ async function join(user, code, name) {
   // A fast lane for games that stream lots of small updates (Tetris boards): straight to the TV, skipping the game logic.
   // On a real phone with a TV, it goes down a direct WebRTC line once one is open (see rtc.js), else through Firebase.
   const fbLive = (data) => set(ref(db, `${roomPath}/live/${user.uid}`), data).catch(() => {});
-  let rtc = null, lastLive = null;
+  let rtc = null, lastLive = null, mirror = 0;
   // What the TV streams back down the direct line (see sendLive in host.js).
   const tvLiveCbs = new Set();
   const onTvLive = (cb) => { tvLiveCbs.add(cb); return () => tvLiveCbs.delete(cb); };
@@ -164,7 +164,12 @@ async function join(user, code, name) {
         }, (msg) => tvLiveCbs.forEach((cb) => cb(msg)));
       }).catch(() => {});
     }
-    if (rtc?.send(data)) return Promise.resolve();
+    if (rtc?.send(data)) {
+      // Keep Firebase a step behind as a backup, in case the direct line goes quiet without closing.
+      if (!mirror) mirror = setTimeout(() => { mirror = 0; fbLive(lastLive); }, 300);
+      return Promise.resolve();
+    }
+    clearTimeout(mirror); mirror = 0;
     return fbLive(data);
   };
   const mediaCache = {};

@@ -130,7 +130,12 @@ function runRoom({ code, game, user, resume }) {
   const emitLive = () => {
     const all = {};
     for (const [uid, v] of Object.entries(fbLive)) all[aliases[uid] || uid] = v;
-    for (const [uid, v] of Object.entries(rtcLive)) all[aliases[uid] || uid] = v;
+    // A direct line can go quiet without saying so (busy Wi-Fi), while the phone keeps writing to
+    // Firebase too: whichever copy the phone stamped later wins, so a tank never sticks on old input.
+    for (const [uid, v] of Object.entries(rtcLive)) {
+      const k = aliases[uid] || uid, fb = all[k];
+      if (!fb || !(fb.t > 0) || !(v?.t > 0) || v.t >= fb.t) all[k] = v;
+    }
     liveCb?.(all);
   };
   const onLive = (cb) => {
