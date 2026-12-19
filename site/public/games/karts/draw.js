@@ -221,6 +221,17 @@ function paintTrack(g, tr, cull = null) {
       g.fillStyle = '#c56a3c'; g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#d98a55'; g.beginPath(); g.ellipse(x - r * 0.15, y - r * 0.12, r * 0.6, r * 0.42, 0, 0, Math.PI * 2); g.fill();
     }
+    // The canyon you jump across.
+    for (const gp of tr.gaps || []) {
+      const a = tr.path[gp.i0], b = tr.path[gp.i1], cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!seen(cx, cy, 500)) continue;
+      g.save(); g.translate(cx, cy); g.rotate(gp.a);
+      g.fillStyle = '#7a3b1f'; g.beginPath(); g.roundRect(-len / 2 - 14, -300, len + 28, 600, 40); g.fill();
+      g.fillStyle = '#4a2010'; g.beginPath(); g.roundRect(-len / 2, -300, len, 600, 30); g.fill();
+      g.fillStyle = '#2a8fbf'; g.fillRect(-len * 0.18, -300, len * 0.36, 600);
+      g.fillStyle = 'rgba(255,255,255,.35)'; for (let y = -280; y < 300; y += 60) g.fillRect(-len * 0.1, y, len * 0.2, 6);
+      g.restore();
+    }
   } else if (tr.theme === 'neon') {
     // Neon City at night: dark blocks of buildings with lit windows.
     g.fillStyle = '#120d2b'; g.fillRect(0, 0, W, H);
