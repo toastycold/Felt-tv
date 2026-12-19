@@ -6,11 +6,11 @@
 //   time   - time trial: same track, no other karts in your way, 3 rockets, best lap counts
 //   battle - balloon battle on an open table: items pop balloons, last kart with balloons wins
 
-export const W = 1000, H = 620;      // every track fits in this box
+export const W = 2400, H = 1500;     // every track and battle arena fits on this table
 export const HW = 46;                // half the road's width
 export const LAPS = 3;
 export const BALLOONS = 3;
-export const BATTLE_SECS = 120;
+export const BATTLE_SECS = 150;
 export const COLORS = ['#e53935', '#1e88e5', '#fdd835', '#8e24aa', '#43a047', '#fb8c00', '#00acc1', '#ec407a'];
 export const COLOR_NAMES = ['Red', 'Blue', 'Yellow', 'Purple', 'Green', 'Orange', 'Teal', 'Pink'];
 export const TEAM_COLORS = ['#e53935', '#1e88e5'];
@@ -23,64 +23,151 @@ const BASE_V = 255;                  // top speed on the road (world units a sec
 const FELT = 0.48, DIRT = 0.47;      // speed off the road; a shortcut only pays off with a rocket
 const DIE_V = 430;
 
-// Each track: a loop of control points (smoothed into a curve), where the item boxes sit (fractions
-// of a lap), boost pads [fraction, sideways offset], jump ramps, a spinner [fraction, side] and a
-// dirt shortcut [from index, to index] that's about twice as short as the road around.
+// Each track: a loop of control points (smoothed into a curve; square: right-angle corners, rounded
+// off), where it starts, where the item boxes sit (fractions of a lap), boost pads [fraction, sideways
+// offset], jump ramps, spinners [fraction, side] and a dirt shortcut [from index, to index] that's
+// about twice as short as the road around.
 export const TRACKS = [
-  { name: 'Kitchen Table Loop', pts: [[150, 330], [150, 170], [290, 90], [470, 130], [560, 250], [690, 200], [840, 110], [930, 240], [890, 420], [730, 510], [560, 470], [430, 530], [270, 520], [165, 450]],
-    boxes: [0.27, 0.56, 0.82], pads: [[0.12, 0], [0.66, -16]], ramps: [0.42], spinner: [0.94, 1], shortcut: null },
-  { name: 'Card Shark Curves', pts: [[115, 400], [115, 165], [250, 90], [400, 150], [480, 300], [600, 330], [700, 200], [820, 100], [910, 190], [890, 370], [760, 440], [790, 535], [560, 545], [380, 480], [250, 535]],
-    boxes: [0.2, 0.5, 0.78], pads: [[0.08, 0], [0.7, 14]], ramps: [0.9], spinner: [0.3, -1], shortcut: [126, 197] },
-  { name: 'Dice Canyon', pts: [[105, 500], [100, 280], [180, 100], [340, 95], [400, 240], [500, 320], [600, 230], [660, 100], [830, 95], [910, 230], [850, 375], [905, 505], [740, 545], [520, 500], [330, 545]],
-    boxes: [0.2, 0.52, 0.8], pads: [[0.6, 0]], ramps: [0.11], spinner: [0.68, 1], shortcut: [75, 143] },
-  { name: 'Boardwalk Boulevard', pts: [[110, 130], [330, 100], [520, 160], [700, 100], [900, 140], [910, 330], [780, 360], [640, 300], [560, 420], [700, 520], [480, 545], [260, 520], [130, 470], [180, 300]],
-    boxes: [0.2, 0.46, 0.84], pads: [[0.1, 0], [0.39, 0]], ramps: [0.3], spinner: [0.9, -1], shortcut: [162, 218] },
+  { name: 'Kitchen Table Circuit', pts: [[200, 1250], [200, 800], [200, 350], [330, 180], [560, 170], [700, 330], [700, 600], [820, 760], [1000, 760], [1100, 600], [1100, 300], [1240, 170], [1500, 170], [1900, 170], [2180, 220], [2240, 450], [2100, 600], [1800, 650], [1650, 800], [1800, 950], [2150, 1000], [2240, 1200], [2100, 1330], [1600, 1330], [1100, 1330], [600, 1330], [330, 1330]],
+    boxes: [0.13, 0.32, 0.5, 0.74, 0.9], pads: [[0.06, 0], [0.42, -16], [0.82, 14]], ramps: [0.27, 0.93], spinners: [[0.47, 1]], shortcut: [494, 578] },
+  { name: 'Card Shark Curves', pts: [[250, 1300], [150, 1000], [250, 750], [500, 700], [600, 500], [450, 300], [600, 140], [900, 180], [1000, 400], [950, 650], [1100, 850], [1350, 800], [1400, 550], [1350, 300], [1550, 140], [1850, 180], [1900, 420], [1750, 620], [1900, 820], [2200, 850], [2250, 1100], [2050, 1330], [1700, 1250], [1450, 1350], [1150, 1250], [850, 1350], [550, 1250]],
+    boxes: [0.1, 0.25, 0.5, 0.66, 0.85], pads: [[0.2, 0], [0.62, 14], [0.92, 0]], ramps: [0.55], spinners: [[0.78, -1]], shortcut: [250, 358] },
+  { name: 'Dice Canyon', pts: [[300, 1300], [150, 1050], [300, 850], [200, 600], [180, 300], [400, 150], [700, 250], [800, 500], [1000, 620], [1200, 500], [1250, 250], [1500, 150], [1800, 200], [2000, 150], [2250, 300], [2200, 600], [1950, 650], [1750, 550], [1550, 650], [1600, 900], [1900, 950], [2200, 1000], [2250, 1250], [2000, 1350], [1650, 1250], [1300, 1350], [1000, 1150], [700, 1050], [550, 1300]],
+    boxes: [0.12, 0.3, 0.45, 0.7, 0.88], pads: [[0.06, 0], [0.38, 0], [0.8, -14]], ramps: [0.22, 0.95], spinners: [[0.6, 1]], shortcut: [506, 590] },
+  { name: 'Boardwalk Boulevard', square: true, start: 0.04, pts: [[150, 1350], [150, 150], [700, 150], [700, 600], [1000, 600], [1000, 150], [1700, 150], [1700, 500], [1400, 500], [1400, 800], [2250, 800], [2250, 1350], [1700, 1350], [1700, 1100], [1100, 1100], [1100, 1350]],
+    boxes: [0.08, 0.3, 0.58, 0.72, 0.9], pads: [[0.15, 0], [0.62, 0], [0.82, 0]], ramps: [0.37, 0.98], spinners: [[0.12, 1], [0.68, -1]], shortcut: [418, 494] },
+  { name: 'Rainbow Felt', square: true, theme: 'rainbow', start: 0.1, pts: [[150, 150], [2250, 150], [2250, 1350], [1650, 1350], [1650, 550], [1350, 550], [1350, 1350], [800, 1350], [800, 550], [500, 550], [500, 1350], [150, 1350]],
+    boxes: [0.05, 0.25, 0.52, 0.68, 0.88], pads: [[0.12, 0], [0.35, 0], [0.6, 0], [0.95, 0]], ramps: [0.2, 0.78], spinners: [[0.31, 1], [0.92, -1]], shortcut: [426, 506] },
 ];
 
-// Battle: the whole table is the floor. Giant dice are walls.
-export const ARENA = {
-  name: 'Battle Table',
-  blocks: [[250, 180, 42], [750, 180, 42], [500, 310, 52], [250, 440, 42], [750, 440, 42], [500, 90, 30], [500, 530, 30]],
-  boxes: [[120, 310], [880, 310], [380, 310], [620, 310], [500, 200], [500, 420], [140, 110], [860, 110], [140, 510], [860, 510]],
-};
+// Balloon battle arenas: the floor is the whole table; walls are rows of giant dice [x, y, w, h].
+export const ARENAS = [
+  { name: 'Battle Table',
+    walls: [[0, 0, 500, 300], [1900, 0, 500, 300], [0, 1200, 500, 300], [1900, 1200, 500, 300], [500, 0, 500, 120], [1400, 0, 500, 120], [500, 1380, 500, 120], [1400, 1380, 500, 120],
+      [0, 300, 140, 350], [0, 850, 140, 350], [2260, 300, 140, 350], [2260, 850, 140, 350],
+      [600, 400, 450, 40], [600, 400, 40, 250], [760, 560, 290, 40], [760, 560, 40, 90],
+      [1350, 400, 450, 40], [1760, 400, 40, 250], [1350, 560, 290, 40], [1600, 560, 40, 90],
+      [600, 1060, 450, 40], [600, 850, 40, 250], [760, 900, 290, 40], [760, 850, 40, 90],
+      [1350, 1060, 450, 40], [1760, 850, 40, 250], [1350, 900, 290, 40], [1600, 850, 40, 90]],
+    boxes: [[1200, 150], [1200, 1350], [80, 750], [2320, 750], [880, 480], [1520, 480], [880, 1020], [1520, 1020], [1200, 750], [400, 450], [2000, 450], [400, 1050], [2000, 1050], [1200, 450], [1200, 1050], [880, 750], [1520, 750], [700, 750], [1700, 750], [300, 750], [2100, 750]],
+    spawns: [[1200, 250], [1200, 1250], [250, 750], [2150, 750], [700, 300], [1700, 300], [700, 1200], [1700, 1200]] },
+  { name: 'Four Forts',
+    walls: [[250, 200, 750, 40], [250, 200, 40, 450], [250, 610, 500, 40], [960, 200, 40, 250],
+      [1400, 200, 750, 40], [2110, 200, 40, 450], [1650, 610, 500, 40], [1400, 200, 40, 250],
+      [250, 1260, 750, 40], [250, 850, 40, 450], [250, 850, 500, 40], [960, 1050, 40, 250],
+      [1400, 1260, 750, 40], [2110, 850, 40, 450], [1650, 850, 500, 40], [1400, 1050, 40, 250],
+      [1130, 680, 140, 140]],
+    boxes: [[620, 420], [1780, 420], [620, 1080], [1780, 1080], [1200, 560], [1200, 940], [1050, 750], [1350, 750], [100, 750], [2300, 750], [1200, 100], [1200, 1400], [450, 420], [1950, 1080], [450, 1080], [1950, 420], [100, 100], [2300, 100], [100, 1400], [2300, 1400]],
+    spawns: [[620, 430], [1780, 430], [620, 1070], [1780, 1070], [1200, 300], [1200, 1200], [100, 750], [2300, 750]] },
+];
 
+const STEP = 9;   // the centerline is resampled to a point every 9 units
 /** The smooth centerline of a track: an array of [x, y], plus handy lookups. */
 export function buildTrack(def) {
-  const c = def.pts, path = [];
+  let c = def.pts;
+  if (def.square) {
+    // Right-angle corners: replace each with a few points so the curve rounds it off cleanly.
+    const out = [];
+    for (let i = 0; i < c.length; i++) {
+      const p = c[i], a = c[(i - 1 + c.length) % c.length], b = c[(i + 1) % c.length];
+      const da = Math.hypot(a[0] - p[0], a[1] - p[1]), db = Math.hypot(b[0] - p[0], b[1] - p[1]);
+      const ra = Math.min(90, da / 2.2), rb = Math.min(90, db / 2.2);
+      const ax = (a[0] - p[0]) / da, ay = (a[1] - p[1]) / da, bx = (b[0] - p[0]) / db, by = (b[1] - p[1]) / db;
+      out.push([p[0] + ax * ra * 1.6, p[1] + ay * ra * 1.6], [p[0] + ax * ra * 0.75, p[1] + ay * ra * 0.75],
+        [p[0] + (ax * ra + bx * rb) * 0.3, p[1] + (ay * ra + by * rb) * 0.3],
+        [p[0] + bx * rb * 0.75, p[1] + by * rb * 0.75], [p[0] + bx * rb * 1.6, p[1] + by * rb * 1.6]);
+    }
+    c = out;
+  }
+  const raw = [];
   for (let i = 0; i < c.length; i++) {
     const p0 = c[(i - 1 + c.length) % c.length], p1 = c[i], p2 = c[(i + 1) % c.length], p3 = c[(i + 2) % c.length];
     for (let s = 0; s < SEG; s++) {
       const t = s / SEG, t2 = t * t, t3 = t2 * t;
       const f = (k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
-      path.push([f(0), f(1)]);
+      raw.push([f(0), f(1)]);
     }
   }
+  // Even spacing, so "10 points ahead" means the same distance everywhere.
+  let path = [raw[0]], carry = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const a = raw[i], b = raw[(i + 1) % raw.length];
+    const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let pos = STEP - carry;
+    while (pos <= seg) { path.push([a[0] + (b[0] - a[0]) * pos / seg, a[1] + (b[1] - a[1]) * pos / seg]); pos += STEP; }
+    carry = seg - (pos - STEP);
+  }
+  if (Math.hypot(path.at(-1)[0] - path[0][0], path.at(-1)[1] - path[0][1]) < STEP * 0.5) path.pop();
+  const k0 = Math.floor((def.start || 0) * path.length);
+  path = path.slice(k0).concat(path.slice(0, k0));
   const N = path.length;
-  const tangent = (i) => { const a = path[((i - 1) % N + N) % N], b = path[(i + 1) % N]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  const tangent = (i) => { const a = path[((i - 2) % N + N) % N], b = path[(i + 2) % N]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
   const side = (i, o) => { i = ((Math.round(i) % N) + N) % N; const a = tangent(i) + Math.PI / 2; return [path[i][0] + Math.cos(a) * o, path[i][1] + Math.sin(a) * o]; };
-  const tr = { def, path, N, tangent, side };
+  const tr = { def, path, N, tangent, side, theme: def.theme || '' };
   tr.pads = (def.pads || []).map(([f, o]) => { const i = Math.floor(N * f); const [x, y] = side(i, o); return { x, y, a: tangent(i) }; });
   tr.ramps = (def.ramps || []).map((f) => { const i = Math.floor(N * f); return { x: path[i][0], y: path[i][1], a: tangent(i) }; });
-  if (def.spinner) { const i = Math.floor(N * def.spinner[0]); const [x, y] = side(i, def.spinner[1] * (HW + 8)); tr.spinner = { x, y, len: HW * 2 - 6 }; }
+  tr.spinners = (def.spinners || []).map(([f, sd]) => { const i = Math.floor(N * f); const [x, y] = side(i, sd * (HW + 8)); return { x, y, len: HW * 2 - 6, ph: f * 7 }; });
+  tr.spinner = tr.spinners[0] || null;
   if (def.shortcut) { const [i, j] = def.shortcut; tr.shortcut = { i, j, a: path[i], b: path[j] }; }
   return tr;
 }
 
-/** The battle table, shaped like a track so drawing code can share. */
-export function buildArena() {
-  return { battle: true, def: ARENA, path: [], N: 0, pads: [], ramps: [], spinner: null, shortcut: null, blocks: ARENA.blocks.map(([x, y, s]) => ({ x, y, s })) };
+const inWall = (walls, x, y, pad) => walls.some((w) => x > w.x - pad && x < w.x + w.w + pad && y > w.y - pad && y < w.y + w.h + pad);
+const sees = (walls, ax, ay, bx, by, pad = 22) => {
+  const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 20);
+  for (let i = 1; i < n; i++) if (inWall(walls, ax + (bx - ax) * i / n, ay + (by - ay) * i / n, pad)) return false;
+  return true;
+};
+const arenaCache = {};
+/** A battle arena, shaped like a track so drawing code can share, with a little road map for the robots. */
+export function buildArena(i = 0) {
+  if (arenaCache[i]) return arenaCache[i];
+  const def = ARENAS[((i % ARENAS.length) + ARENAS.length) % ARENAS.length];
+  const walls = def.walls.map(([x, y, w, h]) => ({ x, y, w, h }));
+  // Waypoints every 150 units that aren't in a wall, joined when they can see each other.
+  const nav = [];
+  for (let y = 75; y < H; y += 150) for (let x = 75; x < W; x += 150) if (!inWall(walls, x, y, 40)) nav.push({ x, y, to: [] });
+  for (let a = 0; a < nav.length; a++) for (let b = a + 1; b < nav.length; b++) {
+    const A = nav[a], B = nav[b], d = Math.hypot(A.x - B.x, A.y - B.y);
+    if (d < 230 && sees(walls, A.x, A.y, B.x, B.y, 30)) { A.to.push([b, d]); B.to.push([a, d]); }
+  }
+  return (arenaCache[i] = { battle: true, def, index: i, path: [], N: 0, pads: [], ramps: [], spinners: [], spinner: null, shortcut: null, walls, nav });
+}
+export const sight = (tr, ax, ay, bx, by) => sees(tr.walls, ax, ay, bx, by);
+
+/** Robots in battle: the next waypoint toward a target when there's a wall in the way. */
+function route(tr, from, to) {
+  if (sees(tr.walls, from.x, from.y, to.x, to.y)) return to;
+  const near = (p) => { let bi = -1, bd = 1e9; tr.nav.forEach((n, i) => { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd && sees(tr.walls, p.x, p.y, n.x, n.y)) { bd = d; bi = i; } }); return bi; };
+  const s = near(from), g = near(to);
+  if (s < 0 || g < 0) return to;
+  const dist = new Array(tr.nav.length).fill(Infinity), prev = new Array(tr.nav.length).fill(-1), done = new Set();
+  dist[s] = 0;
+  for (;;) {
+    let u = -1, ud = Infinity;
+    for (let i = 0; i < dist.length; i++) if (!done.has(i) && dist[i] < ud) { ud = dist[i]; u = i; }
+    if (u < 0 || u === g) break;
+    done.add(u);
+    for (const [v, w] of tr.nav[u].to) if (ud + w < dist[v]) { dist[v] = ud + w; prev[v] = u; }
+  }
+  let step = g;
+  while (prev[step] >= 0 && prev[step] !== s) step = prev[step];
+  // Skip ahead to the furthest waypoint already in sight.
+  let pick = tr.nav[step];
+  for (let v = g; v >= 0 && v !== s; v = prev[v]) if (sees(tr.walls, from.x, from.y, tr.nav[v].x, tr.nav[v].y)) { pick = tr.nav[v]; break; }
+  return pick;
 }
 
 /** Where the item boxes sit: rows of three across the road (or scattered around the battle table). */
 export function boxSpots(tr) {
-  if (tr.battle) return ARENA.boxes.map((p) => [...p]);
+  if (tr.battle) return tr.def.boxes.map((p) => [...p]);
   const out = [];
   for (const f of tr.def.boxes) { const i = Math.floor(tr.N * f); for (const o of [-26, 0, 26]) out.push(tr.side(i, o)); }
   return out;
 }
 
 /** Where the spinner's arm points at race time t. */
-export const spinnerAngle = (t) => t * 1.3;
+export const spinnerAngle = (t, ph = 0) => t * 1.3 + ph;
 
 const BOT = {
   easy: { spd: 0.84, look: 7, wob: 0.55, item: 0.25, drift: false, start: 0.15 },
@@ -110,7 +197,8 @@ export class Race {
   constructor({ track = 0, racers, mode = 'race', on = () => {} }) {
     this.mode = mode;
     this.battle = mode === 'battle';
-    this.tr = this.battle ? buildArena() : buildTrack(TRACKS[track % TRACKS.length]);
+    // Battle: track -1 is the first arena, -2 the second.
+    this.tr = this.battle ? buildArena(track < 0 ? -track - 1 : track) : buildTrack(TRACKS[((track % TRACKS.length) + TRACKS.length) % TRACKS.length]);
     this.on = on;
     this.t = 0;
     this.finished = [];
@@ -124,8 +212,8 @@ export class Race {
         lapT0: 0, best: 0, total: 0,
       };
       if (this.battle) {
-        const ang = (n / racers.length) * Math.PI * 2 + 0.4;
-        k.x = W / 2 + Math.cos(ang) * 380; k.y = H / 2 + Math.sin(ang) * 230;
+        const sp = this.tr.def.spawns[n % this.tr.def.spawns.length];
+        k.x = sp[0]; k.y = sp[1];
         k.a = Math.atan2(H / 2 - k.y, W / 2 - k.x);
       } else {
         const { N, path, tangent } = this.tr, a0 = tangent(0);
@@ -255,18 +343,19 @@ export class Race {
       for (const o of foes) { const d = Math.hypot(o.x - k.x, o.y - k.y); if (d < fd) { fd = d; foe = o; } }
       if (!target) target = foe;
       if (target) {
-        const d = angDiff(k.a, Math.atan2(target.y - k.y, target.x - k.x));
+        // Find a way around the walls (worked out a few times a second, not every frame).
+        k.think = (k.think || 0) - dt;
+        if (k.think <= 0 || !k.wp) { k.think = 0.35; k.wp = route(this.tr, k, target); }
+        const d = angDiff(k.a, Math.atan2(k.wp.y - k.y, k.wp.x - k.x));
         k.inp.s = Math.max(-1, Math.min(1, d * 2 + (Math.random() - 0.5) * B.wob));
       }
-      // Steer around the giant dice.
-      for (const b of this.tr.blocks) {
-        const ax = k.x + Math.cos(k.a) * 60, ay = k.y + Math.sin(k.a) * 60;
-        if (Math.abs(ax - b.x) < b.s + 18 && Math.abs(ay - b.y) < b.s + 18) k.inp.s = angDiff(k.a, Math.atan2(b.y - k.y, b.x - k.x)) > 0 ? -1 : 1;
-      }
+      // Stuck on a wall: back off by turning hard.
+      k.stuck = k.v < 60 ? (k.stuck || 0) + dt : 0;
+      if (k.stuck > 0.6) { k.inp.s = 1; if (k.stuck > 1.4) k.stuck = 0; }
       k.inp.d = 0;
       if (k.item && foe) {
         const facing = Math.abs(angDiff(k.a, Math.atan2(foe.y - k.y, foe.x - k.x)));
-        const want = (k.item === 'die' && facing < 0.3 && fd < 320) || ((k.item === 'oil' || k.item === 'chips') && facing > 2.4 && fd < 160)
+        const want = (k.item === 'die' && facing < 0.3 && fd < 420 && sees(this.tr.walls, k.x, k.y, foe.x, foe.y)) || ((k.item === 'oil' || k.item === 'chips') && facing > 2.4 && fd < 160)
           || k.item === 'shield' || k.item === 'boost';
         if (want && Math.random() < dt * (1 + B.item * 3)) this.useItem(k);
       }
@@ -300,7 +389,6 @@ export class Race {
     const order = this.standings();
     const humans = this.karts.filter((k) => !k.bot && !k.cpu && !k.done);
     const leadHuman = !this.battle && humans.length ? Math.max(...humans.map((k) => this.progress(k))) : null;
-    const sp = tr.spinner, spA = spinnerAngle(this.t);
 
     for (const k of this.karts) {
       for (const f of ['shield', 'small', 'hitCD', 'padCD', 'ouch']) if (k[f] > 0) k[f] -= dt;
@@ -331,12 +419,14 @@ export class Race {
       k.y = Math.max(12, Math.min(H - 12, k.y + Math.sin(k.a) * k.v * dt));
 
       if (this.battle) {
-        // Bounce off the giant dice and the table edge.
-        for (const b of tr.blocks) {
-          const dx = k.x - b.x, dy = k.y - b.y, r = b.s + 13;
-          if (Math.abs(dx) < r && Math.abs(dy) < r) {
-            if (r - Math.abs(dx) < r - Math.abs(dy)) { k.x = b.x + Math.sign(dx) * r; k.a = Math.PI - k.a; }
-            else { k.y = b.y + Math.sign(dy) * r; k.a = -k.a; }
+        // Bounce off the walls of dice and the table edge.
+        for (const w of tr.walls) {
+          const r = 13;
+          if (k.x > w.x - r && k.x < w.x + w.w + r && k.y > w.y - r && k.y < w.y + w.h + r) {
+            const pl = k.x - (w.x - r), pr = w.x + w.w + r - k.x, pt = k.y - (w.y - r), pb = w.y + w.h + r - k.y;
+            const m = Math.min(pl, pr, pt, pb);
+            if (m === pl) { k.x = w.x - r; k.a = Math.PI - k.a; } else if (m === pr) { k.x = w.x + w.w + r; k.a = Math.PI - k.a; }
+            else if (m === pt) { k.y = w.y - r; k.a = -k.a; } else { k.y = w.y + w.h + r; k.a = -k.a; }
             k.v *= 0.5;
           }
         }
@@ -365,7 +455,9 @@ export class Race {
           const dx = k.x - r.x, dy = k.y - r.y, al = dx * Math.cos(r.a) + dy * Math.sin(r.a), ac = -dx * Math.sin(r.a) + dy * Math.cos(r.a);
           if (Math.abs(al) < 10 && Math.abs(ac) < HW && k.air <= 0 && k.v > 140 && Math.cos(angDiff(r.a, k.a)) > 0.3) { k.air = 0.55; this.on('jump', { id: k.id }); }
         }
-        if (sp && k.air <= 0) {
+        for (const sp of tr.spinners) {
+          if (k.air > 0) break;
+          const spA = spinnerAngle(this.t, sp.ph);
           const [d] = segDist(k.x, k.y, sp.x, sp.y, sp.x + Math.cos(spA) * sp.len, sp.y + Math.sin(spA) * sp.len);
           if (d < 12) this.hit(k, 'spin', null);
         }
@@ -420,10 +512,12 @@ export class Race {
         d.x += Math.cos(d.a) * d.v * dt; d.y += Math.sin(d.a) * d.v * dt;
         if (d.x < 10 || d.x > W - 10) { d.a = Math.PI - d.a; d.x = Math.max(10, Math.min(W - 10, d.x)); }
         if (d.y < 10 || d.y > H - 10) { d.a = -d.a; d.y = Math.max(10, Math.min(H - 10, d.y)); }
-        for (const b of tr.blocks) {
-          const dx = d.x - b.x, dy = d.y - b.y, r = b.s + 8;
-          if (Math.abs(dx) < r && Math.abs(dy) < r) {
-            if (r - Math.abs(dx) < r - Math.abs(dy)) { d.x = b.x + Math.sign(dx) * r; d.a = Math.PI - d.a; } else { d.y = b.y + Math.sign(dy) * r; d.a = -d.a; }
+        for (const w of tr.walls) {
+          const r = 8;
+          if (d.x > w.x - r && d.x < w.x + w.w + r && d.y > w.y - r && d.y < w.y + w.h + r) {
+            const pl = d.x - (w.x - r), pr = w.x + w.w + r - d.x, pt = d.y - (w.y - r), pb = w.y + w.h + r - d.y, m = Math.min(pl, pr, pt, pb);
+            if (m === pl) { d.x = w.x - r; d.a = Math.PI - d.a; } else if (m === pr) { d.x = w.x + w.w + r; d.a = Math.PI - d.a; }
+            else if (m === pt) { d.y = w.y - r; d.a = -d.a; } else { d.y = w.y + w.h + r; d.a = -d.a; }
           }
         }
       } else {

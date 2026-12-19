@@ -29,15 +29,20 @@ function face(person) {
 
 // Same scenery every time a track is drawn.
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const sceneryCache = new WeakMap();
 function scenery(tr) {
+  if (!sceneryCache.has(tr)) sceneryCache.set(tr, makeScenery(tr));
+  return sceneryCache.get(tr);
+}
+function makeScenery(tr) {
   if (tr.battle) return [];
   const r = rng(tr.N * 7919 + tr.path[0][0]);
   const out = [];
   const segD = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
   const clear = (x, y, pad) => tr.path.every(([px, py]) => Math.hypot(px - x, py - y) > HW + pad)
     && (!tr.shortcut || segD(x, y, tr.shortcut.a, tr.shortcut.b) > 20 + pad)
-    && (!tr.spinner || Math.hypot(tr.spinner.x - x, tr.spinner.y - y) > 40 + pad);
-  for (let n = 0; n < 140 && out.length < 16; n++) {
+    && tr.spinners.every((sp) => Math.hypot(sp.x - x, sp.y - y) > 40 + pad);
+  for (let n = 0; n < 900 && out.length < 60; n++) {
     const kind = ['die', 'chip', 'card', 'chip', 'die'][Math.floor(r() * 5)];
     const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80);
     const size = kind === 'card' ? 30 : kind === 'die' ? 16 : 13;
@@ -55,12 +60,18 @@ const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]]
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
 /** The felt, scenery and road, in world units. Drawn once per track and size, then reused. */
+const RAINBOW = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'];
 function paintTrack(g, tr) {
   const felt = art('felt');
-  if (felt) {
+  if (tr.theme === 'rainbow') {
+    // Rainbow Felt: midnight-blue felt with stars.
+    g.fillStyle = '#0d1440'; g.fillRect(0, 0, W, H);
+    if (felt) { g.save(); g.globalAlpha = 0.18; g.globalCompositeOperation = 'luminosity'; g.scale(0.6, 0.6); g.fillStyle = g.createPattern(felt, 'repeat'); g.fillRect(0, 0, W / 0.6, H / 0.6); g.restore(); }
+    for (let i = 0; i < 260; i++) { const x = (i * 977.3) % W, y = (i * 613.7) % H, r = 1 + (i % 3); g.fillStyle = i % 7 ? 'rgba(255,255,255,.7)' : '#fff59d'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  } else if (felt) {
     g.save(); g.scale(0.6, 0.6); g.fillStyle = g.createPattern(felt, 'repeat'); g.fillRect(0, 0, W / 0.6, H / 0.6); g.restore();
   } else { g.fillStyle = '#2a7a46'; g.fillRect(0, 0, W, H); }
-  const grd = g.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 720);
+  const grd = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1500);
   grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.45)');
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   g.strokeStyle = '#5d3a1a'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
@@ -76,10 +87,17 @@ function paintTrack(g, tr) {
     g.setLineDash([3, 9]); g.strokeStyle = 'rgba(70,45,20,.55)'; g.lineWidth = 26; g.stroke(); g.setLineDash([]);
   }
   line(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = HW * 2 + 22; g.stroke();
-  line(); g.strokeStyle = '#f5f5f5'; g.lineWidth = HW * 2 + 10; g.stroke();
-  line(); g.setLineDash([14, 14]); g.strokeStyle = '#d32f2f'; g.stroke(); g.setLineDash([]);
-  line(); g.strokeStyle = '#4a4a52'; g.lineWidth = HW * 2; g.stroke();
-  line(); g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+  if (tr.theme === 'rainbow') {
+    // Rainbow stripes running along the road, edge to edge.
+    RAINBOW.forEach((c, i) => { line(); g.strokeStyle = c; g.lineWidth = HW * 2 + 8 - i * (HW * 2 + 8) / RAINBOW.length; g.stroke(); });
+    line(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = HW * 2; g.stroke();
+    line(); g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+  } else {
+    line(); g.strokeStyle = '#f5f5f5'; g.lineWidth = HW * 2 + 10; g.stroke();
+    line(); g.setLineDash([14, 14]); g.strokeStyle = '#d32f2f'; g.stroke(); g.setLineDash([]);
+    line(); g.strokeStyle = '#4a4a52'; g.lineWidth = HW * 2; g.stroke();
+    line(); g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+  }
   const a = tr.tangent(0), p = tr.path[0];
   g.save(); g.translate(p[0], p[1]); g.rotate(a);
   for (let r = 0; r < 2; r++) for (let y = -HW; y < HW; y += 8) { g.fillStyle = ((y + HW) / 8 + r) % 2 === 0 ? '#fff' : '#111'; g.fillRect(r * 6 - 6, y, 6, 8); }
@@ -87,21 +105,32 @@ function paintTrack(g, tr) {
   const pi = art('pad'), ri = art('ramp');
   for (const q of tr.pads) { g.save(); g.translate(q.x, q.y); g.rotate(q.a); if (pi) g.drawImage(pi, -20, -12, 40, 24); else { g.fillStyle = '#fdd835'; g.fillRect(-18, -10, 36, 20); } g.restore(); }
   for (const q of tr.ramps) { g.save(); g.translate(q.x, q.y); g.rotate(q.a); if (ri) g.drawImage(ri, -16, -HW, 32, HW * 2); else { g.fillStyle = '#a1887f'; g.fillRect(-14, -HW, 28, HW * 2); } g.restore(); }
-  if (tr.spinner) {
-    const s = tr.spinner, si = art('spinner');
-    if (si) g.drawImage(si, s.x - 20, s.y - 20, 40, 40);
-  }
+  for (const s of tr.spinners) { const si = art('spinner'); if (si) g.drawImage(si, s.x - 20, s.y - 20, 40, 40); }
 }
 
-/** Battle: the open table, giant dice for walls. */
+/** Battle: the open table; walls are rows of dice (big blocks get a wooden fill with dice along the edge). */
 function paintArena(g, tr) {
-  tr.blocks.forEach((b, i) => {
-    const di = art(`die${(i % 6) + 1}`);
-    g.save(); g.translate(b.x, b.y);
-    g.globalAlpha = 0.35; g.fillStyle = '#000'; g.fillRect(-b.s + 6, -b.s + 8, b.s * 2, b.s * 2); g.globalAlpha = 1;
-    if (di) g.drawImage(di, -b.s - 3, -b.s - 3, b.s * 2 + 6, b.s * 2 + 6); else { g.fillStyle = '#fafafa'; g.fillRect(-b.s, -b.s, b.s * 2, b.s * 2); }
-    g.restore();
-  });
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  for (const w of tr.walls) g.fillRect(w.x + 8, w.y + 10, w.w, w.h);
+  let n = 0;
+  for (const w of tr.walls) {
+    const t = Math.min(w.w, w.h);
+    if (t > 90) {
+      // A big block: a wooden box.
+      g.fillStyle = '#6d4425'; g.fillRect(w.x, w.y, w.w, w.h);
+      g.strokeStyle = '#4a2c14'; g.lineWidth = 3;
+      for (let y = w.y + 30; y < w.y + w.h; y += 30) { g.beginPath(); g.moveTo(w.x, y); g.lineTo(w.x + w.w, y); g.stroke(); }
+      g.strokeStyle = '#2e1a0b'; g.lineWidth = 6; g.strokeRect(w.x + 3, w.y + 3, w.w - 6, w.h - 6);
+      continue;
+    }
+    const cnt = Math.max(1, Math.round(Math.max(w.w, w.h) / t));
+    for (let i = 0; i < cnt; i++) {
+      const di = art(`die${(n++ % 6) + 1}`);
+      const x = w.w > w.h ? w.x + (w.w / cnt) * i : w.x, y = w.w > w.h ? w.y : w.y + (w.h / cnt) * i;
+      const bw = w.w > w.h ? w.w / cnt : w.w, bh = w.w > w.h ? w.h : w.h / cnt;
+      if (di) g.drawImage(di, x - 1, y - 1, bw + 2, bh + 2); else { g.fillStyle = '#fafafa'; g.fillRect(x, y, bw, bh); }
+    }
+  }
 }
 const artReady = () => PROPS.every((n) => art(n));
 
@@ -115,10 +144,11 @@ class Painter {
 
   /** Item boxes, oil, karts. The world transform must already be set on g. */
   drawThings(g, view, opt, now) {
+    const kz = opt.kz || 1;   // the whole-track view on a big table draws karts and items a bit bigger
     const bi = art('box');
     for (const b of view.boxes) {
       if (b.t > 0) continue;
-      if (bi) { const z = 22 + Math.sin(now / 250 + b.x) * 1.5; g.drawImage(bi, b.x - z / 2, b.y - z / 2, z, z); continue; }
+      if (bi) { const z = (22 + Math.sin(now / 250 + b.x) * 1.5) * kz; g.drawImage(bi, b.x - z / 2, b.y - z / 2, z, z); continue; }
       g.save(); g.translate(b.x, b.y); g.rotate(now / 400);
       g.fillStyle = 'rgba(255,213,79,.92)'; g.strokeStyle = '#fff'; g.lineWidth = 2;
       g.beginPath(); g.roundRect(-8, -8, 16, 16, 3); g.fill(); g.stroke();
@@ -126,14 +156,13 @@ class Painter {
     }
     const oi = art('oil'), ci = art('item-chips');
     for (const s of view.slicks) {
-      if (s.kind === 'chips' && ci) { g.drawImage(ci, s.x - 16, s.y - 16, 32, 32); continue; }
-      if (oi) { g.drawImage(oi, s.x - 16, s.y - 13, 32, 26); continue; }
+      if (s.kind === 'chips' && ci) { g.drawImage(ci, s.x - 16 * kz, s.y - 16 * kz, 32 * kz, 32 * kz); continue; }
+      if (oi) { g.drawImage(oi, s.x - 16 * kz, s.y - 13 * kz, 32 * kz, 26 * kz); continue; }
       g.fillStyle = 'rgba(15,15,25,.88)'; g.beginPath(); g.ellipse(s.x, s.y, 13, 9, 0.4, 0, Math.PI * 2); g.fill();
     }
     // The spinner's arm sweeps across the road.
-    const sp = view.tr.spinner;
-    if (sp) {
-      const a = spinnerAngle(view.t || 0);
+    for (const sp of view.tr.spinners || []) {
+      const a = spinnerAngle(view.t || 0, sp.ph);
       g.save(); g.translate(sp.x, sp.y); g.rotate(a);
       g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(4, -3, sp.len, 12);
       g.fillStyle = '#8d5a2b'; g.strokeStyle = '#3e2410'; g.lineWidth = 2;
@@ -147,7 +176,7 @@ class Painter {
     for (const d of view.dice || []) {
       const di = art(`roll${Math.floor(d.rot || 0) % 10}`);
       g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(d.x + 3, d.y + 5, 12, 9, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
-      if (di) g.drawImage(di, d.x - 14, d.y - 14, 28, 28); else { g.fillStyle = '#fff'; g.fillRect(d.x - 10, d.y - 10, 20, 20); }
+      if (di) g.drawImage(di, d.x - 14 * kz, d.y - 14 * kz, 28 * kz, 28 * kz); else { g.fillStyle = '#fff'; g.fillRect(d.x - 10, d.y - 10, 20, 20); }
     }
     const ks = view.karts;
     if (!art('spark5')) for (const k of ks) {
@@ -167,7 +196,7 @@ class Painter {
       g.save(); g.translate(k.x, k.y);
       if (k.out) g.globalAlpha = 0.35;
       // In the air: a bit bigger, shadow left behind on the ground. Zapped: shrunk.
-      const z = (k.air > 0 ? 1.28 : 1) * (k.small > 0 ? 0.62 : 1);
+      const z = (k.air > 0 ? 1.28 : 1) * (k.small > 0 ? 0.62 : 1) * kz;
       if (k.air > 0) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(6, 12, 16, 11, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.translate(-3, -6); }
       if (k.shield > 0) {
         const pulse = 0.55 + Math.sin(now / 120) * 0.15;
@@ -194,7 +223,7 @@ class Painter {
   drawFaces(g, view, opt, worldScale) {
     const m = g.getTransform(), d = this.dpr;
     g.setTransform(d, 0, 0, d, 0, 0);
-    const fr = Math.max(6, 7 * worldScale);
+    const fr = Math.max(6, 7 * worldScale * (opt.kz || 1));
     for (const k of view.karts) {
       const p = m.transformPoint(new DOMPoint(k.x, k.y));
       const sx = p.x / d; let sy = p.y / d;
@@ -309,8 +338,9 @@ export class Arena extends Painter {
     g.drawImage(this.background(view.tr), 0, 0);
     this.world(g);
     const now = opt.now || performance.now();
-    this.drawThings(g, view, opt, now);
-    this.drawFaces(g, view, opt, this.s);
+    const o = { ...opt, kz: Math.max(1, 0.85 / this.s) };
+    this.drawThings(g, view, o, now);
+    this.drawFaces(g, view, o, this.s);
     this.post(g, now);
   }
 }
@@ -329,7 +359,7 @@ export class Chase extends Painter {
     this.cw = w; this.ch = h;
     this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr);
     this.canvas.style.width = `${Math.round(w)}px`; this.canvas.style.height = `${Math.round(h)}px`;
-    // About 9 kart-lengths of road across the short side of the screen.
+    // About 9 kart-lengths of road across the short side of the screen (times the zoom button).
     this.z = Math.max(0.9, Math.min(w, h) / 300);
     this.mini = null;
   }
@@ -353,12 +383,12 @@ export class Chase extends Painter {
     c.width = Math.round(mw * this.dpr); c.height = Math.round(mh * this.dpr);
     const g = c.getContext('2d');
     g.scale(c.width / W, c.height / H);
-    g.fillStyle = 'rgba(10,30,18,.7)'; g.beginPath(); g.roundRect(0, 0, W, H, 60); g.fill();
-    if (tr.battle) { g.fillStyle = 'rgba(255,255,255,.75)'; for (const b of tr.blocks) g.fillRect(b.x - b.s, b.y - b.s, b.s * 2, b.s * 2); }
+    g.fillStyle = 'rgba(10,30,18,.7)'; g.beginPath(); g.roundRect(0, 0, W, H, 120); g.fill();
+    if (tr.battle) { g.fillStyle = 'rgba(255,255,255,.75)'; for (const w of tr.walls) g.fillRect(w.x, w.y, w.w, w.h); }
     else {
       g.beginPath(); tr.path.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
-      g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 36; g.stroke();
-      g.strokeStyle = '#4a4a52'; g.lineWidth = 22; g.stroke();
+      g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 70; g.stroke();
+      g.strokeStyle = '#4a4a52'; g.lineWidth = 44; g.stroke();
     }
     this.mini = c; this.miniTrack = tr; this.miniW = mw; this.miniH = mh;
     return c;
@@ -379,13 +409,14 @@ export class Chase extends Painter {
     const want = opt.rotate === false ? -Math.PI / 2 : me.a;
     if (!this.cam || this.cam.track !== view.tr) this.cam = { a: want, track: view.tr };
     if (!me.spin) this.cam.a += angDiff(this.cam.a, want) * Math.min(1, dt * 6);
-    const z = this.z;
+    const z = this.z * (opt.zoom || 1);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.translate(this.cw / 2, this.ch * 0.64);
     g.rotate(-Math.PI / 2 - this.cam.a);
     g.scale(z, z);
     g.translate(-me.x, -me.y);
-    g.drawImage(this.background(view.tr), 0, 0, W, H);
+    // The table is big, so it's painted fresh around you each frame (sharp at any zoom).
+    paintTrack(g, view.tr);
     this.drawThings(g, view, opt, now);
     this.drawFaces(g, view, { ...opt, chase: true }, z);
     // Little map of the whole track: where everyone is.

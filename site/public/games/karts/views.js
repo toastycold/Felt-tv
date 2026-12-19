@@ -1,5 +1,5 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
-import { Race, TRACKS, ARENA, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS } from './sim.js';
+import { Race, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
 import { Arena, Chase, artUrl } from './draw.js';
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
@@ -21,12 +21,17 @@ const MODE_INFO = {
 const SIM_MODE = { cup: 'race', battle: 'battle', time: 'time' };
 const fmtTime = (t) => (t > 0 ? `${Math.floor(t / 60) ? `${Math.floor(t / 60)}:` : ''}${(t % 60).toFixed(2).padStart(Math.floor(t / 60) ? 5 : 4, '0')}` : '–');
 const teamOf = (s, id) => (s.teams ? s.team?.[id] : undefined);
-const trackName = (s) => (s.track < 0 || s.mode === 'battle' ? ARENA.name : TRACKS[(s.track ?? 0) % TRACKS.length].name);
+const trackName = (s) => (s.track < 0 ? ARENAS[(-s.track - 1) % ARENAS.length].name : TRACKS[(s.track ?? 0) % TRACKS.length].name);
 const r2 = (v) => Math.round(v * 100) / 100;
 // Follow cam: turn with your kart (default) or keep the track north-up. Remembered per phone.
 const CAM_KEY = 'kt-cam-north';
 const camRotate = () => { try { return localStorage.getItem(CAM_KEY) !== '1'; } catch { return true; } };
 const toggleCam = () => { try { localStorage.setItem(CAM_KEY, camRotate() ? '1' : '0'); } catch { /* fine */ } };
+// Follow cam zoom: − shows more of the track, + gets closer. Remembered per phone.
+const ZOOMS = [0.45, 0.6, 0.8, 1, 1.25, 1.6];
+const zoomStep = () => { try { const v = Number(localStorage.getItem('kt-zoom')); return Number.isInteger(v) && ZOOMS[v] ? v : 3; } catch { return 3; } };
+const zoomVal = () => ZOOMS[zoomStep()];
+const setZoom = (d) => { const v = Math.max(0, Math.min(ZOOMS.length - 1, zoomStep() + d)); try { localStorage.setItem('kt-zoom', String(v)); } catch { /* fine */ } return v; };
 
 function styles() {
   if (document.getElementById('kt-css')) return;
@@ -104,7 +109,8 @@ function styles() {
   .kt-solo { position: relative; display: flex; flex-direction: column; gap: .35rem; touch-action: none; user-select: none; -webkit-user-select: none; }
   .kt-solo .kt-bar { display: flex; align-items: center; gap: .6rem; font-weight: 800; }
   .kt-solo .kt-bar .grow { flex: 1; }
-  .kt-solo .kt-bar button { background: rgba(0,0,0,.35); border: 0; color: #fff; border-radius: 8px; padding: .25rem .55rem; font-size: 1rem; }
+  .kt-solo .kt-bar button { background: rgba(0,0,0,.35); border: 0; color: #fff; border-radius: 8px; padding: .25rem .55rem; font-size: 1rem; min-width: 2.2rem; }
+  .kt-solo .kt-bar [data-zoom] { font-size: 1.3rem; font-weight: 800; line-height: 1; padding: .2rem .5rem; }
   .kt-solo .kt-ctl { --b: min(21vw, 92px, 12dvh); }
   @media (orientation: landscape) {
     .kt-solo .kt-ctl { position: absolute; left: .3rem; right: .3rem; bottom: .3rem; pointer-events: none; --b: min(15vw, 17dvh, 100px); }
@@ -130,7 +136,7 @@ class Mirror {
     this.lastAt = snap.at || 0; this.lag = lag; this.rxAt = performance.now();
     if (!this.v || snap.tr !== this.trIdx || snap.r !== this.round || snap.m !== this.mode) {
       this.trIdx = snap.tr; this.round = snap.r; this.mode = snap.m;
-      const tr = snap.m === 'battle' ? buildArena() : buildTrack(TRACKS[snap.tr % TRACKS.length]);
+      const tr = snap.m === 'battle' ? buildArena(-snap.tr - 1) : buildTrack(TRACKS[snap.tr % TRACKS.length]);
       this.v = { tr, battle: snap.m === 'battle', karts: [], boxes: snap.m === 'time' ? [] : boxSpots(tr).map(([x, y]) => ({ x, y, t: 0 })), slicks: [], dice: [], t: 0 };
       this.map = {};
     }
@@ -325,7 +331,7 @@ class Runner {
         this.wasSpin = k.spin; this.wasSmall = k.small;
       }
     }
-    this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate() });
+    this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate(), zoom: zoomVal() });
     this.countdown();
     this.standings(view);
     if (this.onMe && view && this.me && s.phase === 'play') {
@@ -375,7 +381,7 @@ class Runner {
     const key = `${lead}|${ks.map((k) => k.id + extra(k)).join(',')}`;
     if (key === this.sideKey) return;
     this.sideKey = key;
-    const head = view.battle ? `Battle · ${Math.max(0, Math.ceil(120 - (view.t || 0)))}s` : time ? `Time trial · lap ${lead}/${LAPS}` : `Lap ${lead}/${LAPS}`;
+    const head = view.battle ? `Battle · ${Math.max(0, Math.ceil(BATTLE_SECS - (view.t || 0)))}s` : time ? `Time trial · lap ${lead}/${LAPS}` : `Lap ${lead}/${LAPS}`;
     this.side.innerHTML = `<div class="lap">${head}</div>${ks.map((k, i) => `<div class="row"><i>${ord(k.pos || i + 1)}</i>${dot(k.ring || k.color)}<span>${esc(k.name)}${extra(k)}</span></div>`).join('')}`;
   }
 
@@ -688,7 +694,7 @@ export function renderPlayer(el, ctx) {
 // Solo on one phone, and play nearby: the race on top, buttons underneath.
 // ===================================================================================
 function phoneScreen(el, { runnerOpts, pad }) {
-  const cam = runnerOpts.chase ? '<button data-cam aria-label="Camera">🧭</button>' : '';
+  const cam = runnerOpts.chase ? '<button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="1" aria-label="Zoom in">+</button><button data-cam aria-label="Camera">🧭</button>' : '';
   el.innerHTML = `<div class="kt-solo"><div class="kt-bar"><span class="kt-stat grow"></span>${cam}<button data-mute></button></div>
     <div class="kt-arena"></div><div class="kt-pad"></div></div>`;
   const root = el.querySelector('.kt-solo');
@@ -707,6 +713,9 @@ function phoneScreen(el, { runnerOpts, pad }) {
   const showMute = () => { mute.textContent = isMuted() ? '🔇' : '🔊'; };
   mute.onclick = () => { setMuted(!isMuted()); unlock(); showMute(); };
   showMute();
+  root.querySelectorAll('[data-zoom]').forEach((b) => { b.onclick = () => { setZoom(Number(b.dataset.zoom)); showZoom(); }; });
+  const showZoom = () => root.querySelectorAll('[data-zoom]').forEach((b) => { const v = zoomStep(); b.disabled = b.dataset.zoom === '1' ? v >= ZOOMS.length - 1 : v <= 0; b.style.opacity = b.disabled ? '.4' : '1'; });
+  showZoom();
   const camBtn = root.querySelector('[data-cam]');
   if (camBtn) {
     const showCam = () => { camBtn.title = camRotate() ? 'Camera turns with your kart' : 'Track stays north-up'; camBtn.style.opacity = camRotate() ? '1' : '.55'; };

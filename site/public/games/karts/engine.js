@@ -56,7 +56,7 @@ export default class KartsEngine extends BaseGameEngine {
     const m = MODES[s.mode] || MODES.cup;
     let order = TRACKS.map((_, i) => i);
     if (s.mode !== 'time') for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    if (s.mode === 'battle') order = [-1];
+    if (s.mode === 'battle') order = Math.random() < 0.5 ? [-1, -2] : [-2, -1];   // the two battle arenas, taking turns
     this.pickTeams();
     Object.assign(s, { round: 0, races: m.races, order, points: {}, last: null, champ: '', champTeam: -1 });
     this.next();
