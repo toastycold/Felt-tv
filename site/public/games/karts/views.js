@@ -283,8 +283,8 @@ function styles() {
   .kt-kc { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: .15rem; padding: .3rem .5rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; text-align: left; }
   .kt-kc.on { border-color: #ffd54a; background: rgba(255,213,74,.18); box-shadow: 0 0 0 3px rgba(255,213,74,.35); }
   .kt-kc b { font-size: clamp(.7rem, 2.3vh, 1.1rem); text-align: center; }
-  .kt-kimg { min-height: 0; display: grid; place-items: center; overflow: hidden; }
-  .kt-kimg img { max-height: 100%; max-width: 80%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .kt-kimg { position: relative; min-height: 0; overflow: hidden; }
+  .kt-kimg img { position: absolute; inset: 4% 10%; width: 80%; height: 92%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
   .kt-stats { display: grid; grid-template-columns: auto 1fr; gap: 1px .4rem; align-items: center; font-size: clamp(.5rem, 1.6vh, .8rem); opacity: .9; }
   .kt-bar5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
   .kt-bar5 u { height: clamp(4px, 1vh, 9px); border-radius: 2px; background: rgba(255,255,255,.18); }
@@ -811,7 +811,7 @@ function setupHtml(s, players, { buttons, solo, who, wifi, me }) {
     const cards = KARTS.map((K, i) => {
       const who = humans.filter((p) => (s.kartOf?.[p.id] ?? 0) === i).map((p) => dot(colorOf(s, p.id))).join('');
       const locked = me && !isUnlocked(myRec, i);
-      if (locked) return `<button class="kt-kc locked" disabled><div class="kt-kimg"><img src="${artUrl(KART_ART_V[colorOf(s, me)] || 'kart-red')}" alt=""><span class="kt-lock">🔒</span></div>
+      if (locked) return `<button class="kt-kc locked" disabled><div class="kt-kimg"><img src="${kartArtUrl(i, me ? colorOf(s, me) : COLORS[0])}" alt=""><span class="kt-lock">🔒</span></div>
         <b>${esc(K.name)}</b><div class="kt-locktext">${myRec ? esc(UNLOCKS[i].text) : 'Checking your record…'}</div></button>`;
       return `<button class="kt-kc${i === mine ? ' on' : ''}" data-kart="${i}"${me ? '' : ' disabled'}>
         <div class="kt-kimg"><img src="${kartArtUrl(i, me ? colorOf(s, me) : COLORS[0])}" alt="" onerror="this.onerror=null;this.src='${artUrl(KART_ART_V[me ? colorOf(s, me) : COLORS[0]] || 'kart-red')}'"></div>
