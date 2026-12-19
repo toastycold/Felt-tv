@@ -43,7 +43,8 @@ export const LOADOUTS = {
 export const LOADOUT_ORDER = ['classic', 'rocket', 'scout', 'ricochet', 'heavy', 'sapper', 'twin', 'sniper'];
 const specOf = (key) => ({ ...KINDS.player, ...(LOADOUTS[key] || {}) });
 
-const CHAIN_DELAY = 0.14;   // seconds between mines in a chain reaction
+const CHAIN_DELAY = 0.14;
+const CRATER_R = 0.42;   // matches the dark middle of the crater drawing (size 2.4 x 0.36 / 2)   // seconds between mines in a chain reaction
 const LETTER = { b: 'brown', a: 'ash', t: 'teal', y: 'yellow', p: 'pink', g: 'green', v: 'violet', w: 'white', k: 'black', X: 'boss', o: 'copper', r: 'rust', Z: 'baroness' };
 // How strong robot players are in a battle.
 const BOT_LEVEL = {
@@ -70,6 +71,7 @@ export class Battle {
     this.tanks = [];
     this.shells = [];
     this.mines = [];
+    this.craters = [];   // round holes left by mines: tanks can't drive through them
     this.fx = [];        // explosions, puffs, sparks (drawing only)
     this.decals = [];    // new scorch / tread / X marks for the floor layer to bake in
     this.over = null;
@@ -86,9 +88,17 @@ export class Battle {
     }));
     // Players: missing spawn points go on open floor next to the ones the map has.
     // Keep tanks at least ~2 cells apart so they don't start on top of each other.
-    const used = opts.players.map((_, i) => spawns[String(i + 1)]).filter(Boolean);
+    // In battles, everyone gets a random starting spot each round (from the corners first, then the rest),
+    // so you don't start next to the same people every time.
+    let slots = opts.players.map((_, i) => String(i + 1));
+    if (this.mode !== 'campaign') {
+      const pool = Object.keys(spawns).sort().slice(0, opts.players.length <= 4 ? 4 : 8);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      if (pool.length >= opts.players.length) slots = pool.slice(0, opts.players.length);
+    }
+    const used = slots.map((k) => spawns[k]).filter(Boolean);
     opts.players.forEach((p, i) => {
-      let s = spawns[String(i + 1)];
+      let s = spawns[slots[i]];
       if (!s) { s = this.freeNear(spawns['1'] || { x: 2.5, y: 7.5 }, used); used.push(s); }
       const bot = opts.botIds?.[p.id];
       const spec = specOf(p.loadout);   // Classic unless they picked another tank style
@@ -203,6 +213,12 @@ export class Battle {
       if (d > 1e-6) { t.x = cx + dx / d * r; t.y = cy + dy / d * r; }
       else if (axis === 'x') t.x = t.x < x + 0.5 ? x - r : x + 1 + r;
       else t.y = t.y < y + 0.5 ? y - r : y + 1 + r;
+    }
+    // Mine craters: round holes.
+    for (const c of this.craters) {
+      const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy), min = c.r + r * 0.85;
+      if (d >= min) continue;
+      if (d > 1e-6) { t.x = c.x + dx / d * min; t.y = c.y + dy / d * min; } else t.x = c.x + min;
     }
   }
 
@@ -365,12 +381,8 @@ export class Battle {
       this.gridChanged = true;
     }
     for (const t of this.tanks) if (t.alive && Math.hypot(t.x - m.x, t.y - m.y) < RAD + t.r * 0.5) this.damage(t, m.owner);
-    // The blast leaves a crater no tank can drive through (shells fly over it).
-    const cx = Math.floor(m.x), cy = Math.floor(m.y);
-    if (this.cell(cx, cy) === 0 && !this.tanks.some((t) => t.alive && Math.abs(t.x - (cx + 0.5)) < 0.5 + t.r && Math.abs(t.y - (cy + 0.5)) < 0.5 + t.r)) {
-      this.grid[cy * COLS + cx] = 3;
-      this.gridChanged = true;
-    }
+    // The dug-out middle of the crater (exactly where it's drawn) can't be driven through; shells fly over it.
+    if (!this.solidAt(m.x, m.y)) this.craters.push({ x: m.x, y: m.y, r: CRATER_R });
     this.shells = this.shells.filter((s) => Math.hypot(s.x - m.x, s.y - m.y) > RAD);
     // Nearby mines go off one after another, a beat apart, so a chain reaction ripples down the line.
     for (const o of this.mines) if (!o.gone && o.chain === undefined && Math.hypot(o.x - m.x, o.y - m.y) < RAD) o.chain = CHAIN_DELAY;
@@ -566,6 +578,7 @@ export class Battle {
       const gx = x + 0.5, gy = y + 0.5;
       if (!this.clearLine(t.x, t.y, gx, gy)) continue;
       if (this.mines.some((m) => Math.hypot(m.x - gx, m.y - gy) < 2)) continue;
+      if (this.craters.some((c) => Math.hypot(c.x - gx, c.y - gy) < 1.2)) continue;
       const close = foes.some((f) => Math.hypot(f.x - gx, f.y - gy) < 2.5);
       if (close && Math.random() < 0.8) continue;
       return { x: gx, y: gy };
