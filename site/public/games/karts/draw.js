@@ -27,10 +27,13 @@ const THEMES = {
   pool: [['p-8ball', 70], ['p-9ball', 70], ['p-rack', 150], ['p-cue', 260], ['p-chalk', 50], ['p-dartboard', 140], ['p-darts', 80]],
   toy: [['t-block', 90], ['t-jenga', 130], ['t-train', 140], ['t-duck', 90], ['t-bear', 130], ['t-top', 85], ['t-soldier', 100], ['t-rocket', 120]],
   jungle: [['jg-palm', 150], ['jg-fern', 110], ['jg-hibiscus', 110], ['jg-block', 110], ['jg-tiki', 120], ['jg-torch', 90], ['jg-arch', 140], ['jg-boulder', 110]],
+  beach: [['bh-palm', 90], ['bh-umbrella', 80], ['bh-castle', 80], ['bh-lighthouse', 95], ['bh-hut', 90], ['bh-rowboat', 120], ['bh-sailboat', 130], ['bh-star', 60]],
+  ruins: [['rn-palm', 130], ['rn-column', 100], ['rn-sphinx', 160], ['rn-arch', 130], ['rn-temple', 170], ['rn-urn', 70], ['rn-pyramid', 160], ['rn-die', 110]],
+  neon: [['ne-tower', 170], ['ne-helipad', 160], ['ne-dice', 120], ['ne-suits', 130], ['ne-star', 130], ['ne-lamp', 70], ['ne-tree', 90], ['ne-billboard', 140]],
   city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
 };
 // Tracks whose prop pictures haven't arrived yet: no classic table props on them meanwhile.
-const NO_PROPS = new Set(['ruins', 'neon', 'beach', 'snow', 'lava']);
+const NO_PROPS = new Set(['snow', 'lava']);
 const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
 const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
@@ -103,6 +106,17 @@ function makeScenery(tr) {
       const [img, big] = set[Math.floor(r() * set.length)], size = big * (0.8 + r() * 0.4) / 2;
       const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80);
       if (!clear(x, y, size + 12) || out.some((o) => Math.hypot(o.x - x, o.y - y) < size + o.size + 14)) continue;
+      // Jungle: nothing standing in the river.
+      if (tr.def.river) {
+        const rv = tr.def.river; let rd = 1e9;
+        for (let i = 0; i < rv.length - 1; i++) { const [ax, ay] = rv[i], [bx, by] = rv[i + 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); rd = Math.min(rd, Math.hypot(x - ax - dx * t, y - ay - dy * t)); }
+        if (rd < 95 + size) continue;
+      }
+      // Beach Island: boats and starfish out at sea; everything else on the strip of sand by the road.
+      if (tr.theme === 'beach' && !/boat|star/.test(img)) {
+        const d = Math.min(...tr.path.map(([px, py]) => Math.hypot(px - x, py - y)));
+        if (d > HW + tr.edge + 12) continue;
+      }
       out.push({ kind: 'img', x, y, size, img, a: /fork|spoon|train|car|jack|aces|cue|cane|choc|darts/.test(img) ? r() * Math.PI * 2 : r() * 0.5 - 0.25 });
     }
     return out;
