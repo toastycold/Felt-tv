@@ -149,6 +149,42 @@
           }
         }
       }
+    },
+    "kartsave": {
+      "$who": {
+        ".read": "auth != null",
+        ".write": "auth != null && $who.matches(/^[a-z0-9-]{1,40}$/)",
+        ".validate": "newData.hasChildren(['races', 'at'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "races": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "wins": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "podiums": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "cupsPlayed": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "battleWins": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "cups": {
+          "$c": {
+            ".validate": "$c.matches(/^[0-9]{1,2}-(50|100|150)$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 3"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

@@ -530,7 +530,13 @@ export class Race {
         k.think = (k.think || 0) - dt;
         if (direct) k.wp = target;
         else if (k.think <= 0 || !k.wp) { k.think = 0.35; k.wp = route(this.tr, k, target); }
-        const d = angDiff(k.a, Math.atan2(k.wp.y - k.y, k.wp.x - k.x));
+        let d = angDiff(k.a, Math.atan2(k.wp.y - k.y, k.wp.x - k.x));
+        const th = this.threat(k);
+        if (th && Math.random() < B.item) {
+          d += th.side > 0 ? -0.7 : 0.7;
+          if (k.item === 'shield') this.useItem(k);
+          if (k.item === 'oil' || k.item === 'chips') k.inp.h = 1;
+        }
         k.inp.s = Math.max(-1, Math.min(1, d * 2 + (Math.random() - 0.5) * B.wob));
       }
       // Stuck on a wall: back off by turning hard.
@@ -546,8 +552,20 @@ export class Race {
       return;
     }
     const look = (k.idx + B.look + (k.v > 200 ? 2 : 0)) % N;
-    const [tx, ty] = this.tr.side(look, k.lane);
-    const d = angDiff(k.a, Math.atan2(ty - k.y, tx - k.x));
+    // Racing line: good robots hug the inside of the next bend.
+    const turn = angDiff(tangent(k.idx), tangent((k.idx + 18) % N));
+    let lane = k.lane;
+    if (B.item > 0.4 && Math.abs(turn) > 0.25) lane = Math.sign(turn) * 22;
+    // Steer around oil and chips lying on the road ahead.
+    for (const t of this.traps) {
+      const dx = t.x - k.x, dy = t.y - k.y, ahead = dx * Math.cos(k.a) + dy * Math.sin(k.a), side = -dx * Math.sin(k.a) + dy * Math.cos(k.a);
+      if (ahead > 0 && ahead < 140 && Math.abs(side) < 30 && Math.random() < B.item + 0.3) { lane = side > 0 ? -34 : 34; break; }
+    }
+    const [tx, ty] = this.tr.side(look, lane);
+    let d = angDiff(k.a, Math.atan2(ty - k.y, tx - k.x));
+    // Dodge dice rolling at you (good robots see them coming).
+    const threat = this.threat(k);
+    if (threat && Math.random() < B.item) d += threat.side > 0 ? -0.6 : 0.6;
     k.inp.s = Math.max(-1, Math.min(1, d * 2.2 + (Math.random() - 0.5) * B.wob * 0.4));
     const bend = Math.abs(angDiff(tangent(k.idx), tangent((k.idx + 14) % N)));
     k.inp.d = B.drift && bend > 0.5 ? 1 : 0;
@@ -559,12 +577,31 @@ export class Race {
       const it = k.item;
       // Good robots keep chips or oil held behind them as a shield until someone's right on their tail.
       k.inp.h = (it === 'oil' || it === 'chips') && B.item > 0.4 ? 1 : 0;
+      // A die coming? Put up the shield, or take it on the chips held behind.
+      if (threat && it === 'shield' && Math.random() < B.item) { this.useItem(k); return; }
+      if (threat && (it === 'oil' || it === 'chips')) k.inp.h = 1;
+      // The Ace is saved for when the leader is well clear of you.
+      if (it === 'ace') { const lead = order[0]; if (lead === k || (lead && this.progress(lead) - this.progress(k) < N * 0.08)) return; }
       const backShot = (it === 'die' || it === 'dice3') && behind && near(behind) < 150 && !(ahead && near(ahead) < 260);
       if (backShot && Math.random() < dt * B.item * 2) { this.useItem(k, true); return; }
       const want = (it === 'die' || it === 'dice3') ? (ahead && near(ahead) < 260) : (it === 'oil' || it === 'chips') ? (behind && near(behind) < 140)
         : (it === 'boost' || it === 'gold') ? bend < 0.2 && k.boost <= 0 : it === 'torpedo' ? bend < 0.6 : true;
       if ((want && Math.random() < dt * (1 + B.item * 2)) || (it !== 'boost' && Math.random() < dt * B.item * 0.15)) this.useItem(k);
     }
+  }
+
+  /** A die rolling toward this kart (within reach in about a second), and which side it's on. */
+  threat(k) {
+    for (const d of this.dice) {
+      if (d.owner === k.id || d.ace || Math.abs((d.z || 0) - (k.z || 0)) > 0.5) continue;
+      const dx = k.x - d.x, dy = k.y - d.y, dist = Math.hypot(dx, dy);
+      if (dist > 260) continue;
+      const closing = (Math.cos(d.a) * dx + Math.sin(d.a) * dy) / dist;
+      if (closing < 0.7 && d.seek !== k.id) continue;
+      const side = -(d.x - k.x) * Math.sin(k.a) + (d.y - k.y) * Math.cos(k.a);
+      return { d, side, dist };
+    }
+    return null;
   }
 
   /**

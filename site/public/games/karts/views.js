@@ -2,6 +2,9 @@
 import { Race, KARTS, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
 import { Arena, Chase, artUrl, kartArtUrl, KART_ART as KART_ART_V } from './draw.js';
 import { CUPS, RACES as RACES_GP, VS_RACES as VS_RACES_N } from './engine.js';
+import { saveKey, record, recordCup, isUnlocked, UNLOCKS } from './save.js';
+const recOf = (p) => (p ? record(saveKey(p.person, p.name)) : null);
+const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
 import { pickRobots, spriteHtml } from '../../js/people.js';
@@ -254,6 +257,28 @@ function styles() {
   .kt-c.many .kt-c-cards { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: clamp(.25rem, 1vh, .6rem); }
   .kt-c.many .kt-cc b { font-size: clamp(.6rem, 1.9vh, 1rem); }
   .kt-c.many .kt-cc { padding: .2rem; border-width: 2px; }
+  .kt-kc.locked { opacity: .55; cursor: default; }
+  .kt-kimg { position: relative; } .kt-lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(1.4rem, 6vh, 3rem); }
+  .kt-kc.locked .kt-kimg img { filter: grayscale(1) brightness(.5); }
+  .kt-locktext { font-size: clamp(.55rem, 1.8vh, .85rem); text-align: center; opacity: .9; }
+  .kt-cc { position: relative; } .kt-medal { position: absolute; top: .2rem; right: .3rem; font-size: clamp(1.1rem, 4vh, 2rem); filter: drop-shadow(0 2px 2px #000); }
+  .kt-rec { background: rgba(6,20,40,.82); border: 3px solid #ffd54a; border-radius: 18px; padding: clamp(.5rem, 2vh, 1.2rem); min-width: 14rem; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .kt-rec h3 { margin: 0 0 .4rem; font-size: clamp(.9rem, 3vh, 1.4rem); }
+  .kt-recgrid { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: .1rem .5rem; align-items: baseline; font-size: clamp(.7rem, 2.2vh, 1rem); }
+  .kt-recgrid b { font-size: 1.4em; color: #ffd54a; text-align: right; }
+  .kt-trophies { margin-top: .4rem; font-size: clamp(.9rem, 3vh, 1.4rem); font-weight: 800; }
+  .kt-recnote { opacity: .8; font-size: clamp(.65rem, 2vh, .95rem); margin-top: .2rem; }
+  .kt-unlock { margin-top: .5rem; padding: .4rem .8rem; border-radius: 12px; background: rgba(255,213,74,.2); border: 2px solid #ffd54a; font-weight: 800; }
+  .kt-stage.replay::after { content: '⏪ REPLAY'; position: absolute; top: .6rem; left: 50%; transform: translateX(-50%); background: rgba(229,57,53,.9); color: #fff; font: 900 clamp(.9rem, 3vh, 1.5rem) system-ui; padding: .2rem .9rem; border-radius: 99px; letter-spacing: .1em; pointer-events: none; animation: ktblink 1s steps(2) infinite; }
+  @keyframes ktblink { 50% { opacity: .55; } }
+  .kt-tcols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .kt-tcol { display: flex; flex-direction: column; gap: .4rem; border: 3px solid var(--tc); border-radius: 16px; background: color-mix(in srgb, var(--tc) 18%, rgba(0,0,0,.4)); padding: .5rem .8rem; min-height: 0; }
+  .kt-tcol h3 { margin: 0; font-size: clamp(1rem, 3.4vh, 1.6rem); }
+  .kt-tlist { flex: 1; min-height: 0; overflow: hidden; display: grid; align-content: start; gap: .25rem; font-weight: 800; font-size: clamp(.8rem, 2.6vh, 1.2rem); }
+  .kt-tlist > div { display: flex; align-items: center; gap: .4rem; } .kt-tlist > div.me span { color: #ffd54a; }
+  .kt-tlist i { opacity: .6; }
+  .kt-tjoin { align-self: stretch; padding: .45rem; border-radius: 12px; border: 2px solid #fff; background: var(--tc); color: #fff; font: 900 clamp(.9rem, 2.8vh, 1.3rem) system-ui; cursor: pointer; }
+  .kt-tjoin.on { box-shadow: 0 0 0 3px #ffd54a; }
   .kt-kgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(.3rem, 1.2vh, .8rem); }
   .kt-kc { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: .15rem; padding: .3rem .5rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; text-align: left; }
   .kt-kc.on { border-color: #ffd54a; background: rgba(255,213,74,.18); box-shadow: 0 0 0 3px rgba(255,213,74,.35); }
@@ -401,6 +426,23 @@ class Runner {
 
   update(s, players, live = {}) {
     this.s = s; this.players = players;
+    if (!this.recWired) { this.recWired = true; addEventListener('kt-record', () => { this.overKey = ''; if (this.s) this.overlay(this.s, this.players || []); }); }
+    // End of a cup: the screen running the race adds it to everyone's record (once).
+    if (!this.source && s.phase === 'over' && this.recRid !== s.rid && s.tally) {
+      this.recRid = s.rid; this.unlockHtml = '';
+      const order = Object.keys(s.points || {}).sort((a, b) => (s.points[b] || 0) - (s.points[a] || 0));
+      const cupKey = s.mode === 'gp' && s.how !== 'random' ? `${s.cup}-${s.cc}` : '';
+      const entries = Object.entries(s.tally).map(([id, t]) => {
+        const p = players.find((x) => x.id === id);
+        if (!p || p.bot) return null;
+        return { key: saveKey(p.person, p.name), name: p.name, ...t, cup: cupKey, place: order.indexOf(id) + 1, battleWin: s.mode === 'battle' && order[0] === id };
+      }).filter(Boolean);
+      recordCup(entries).then((news) => {
+        const lines = [];
+        for (const e of entries) for (const i of news[e.key] || []) lines.push(`🔓 ${esc(e.name)} unlocked the <b>${esc(KARTS[i].name)}</b>!`);
+        if (lines.length) { this.unlockHtml = `<div class="kt-unlock">${lines.join('<br>')}</div>`; this.overKey = ''; this.overlay(this.s, this.players || []); }
+      });
+    }
     if (!this.source && ['intro', 'play', 'result'].includes(s.phase) && raceKey(s) !== this.rk) this.newRace(s, players, live);
     if (s.phase === 'play' && !this.playing) { this.playing = true; if (this.sound) sfx('go'); }
     if (s.phase !== 'play') this.playing = false;
@@ -416,22 +458,74 @@ class Runner {
     const racers = ids.map((id) => {
       const p = players.find((x) => x.id === id), team = teamOf(s, id);
       // Test robots on the TV pick their own kart at random.
-      const kart = s.kartOf?.[id] ?? (live[id]?.bot ? (id.charCodeAt(id.length - 1) % KARTS.length) : 0);
+      let kart = s.kartOf?.[id] ?? (live[id]?.bot ? (id.charCodeAt(id.length - 1) % KARTS.length) : 0);
+      const rec = p && !live[id]?.bot ? recOf(p) : null;
+      if (rec && !isUnlocked(rec, kart)) kart = 0;   // not unlocked yet
       return { id, name: p?.name || 'Racer', person: p?.person || '', color: colorOf(s, id), bot: live[id]?.bot || null, team, ring: team !== undefined ? TEAM_COLORS[team] : '', kart };
     });
     // Robot karts fill the grid to 10: the same robots all cup, chosen by the game (not in time trials).
     if (mode !== 'time') {
       let cpus = s.cpus || [];
       if (!cpus.length && racers.length < FIELD) cpus = pickRobots(FIELD - racers.length, racers.map((r) => r.name)).map((rb, i) => ({ id: `cpu${i}`, name: rb.name, person: rb.person, c: i + racers.length }));
-      for (const c of cpus.slice(0, Math.max(0, FIELD - racers.length))) racers.push({ id: c.id, name: c.name, person: c.person, color: COLORS[c.c % COLORS.length], cpu: true, bot: s.cpu || 'medium', kart: c.kart || 0 });
+      for (const c of cpus.slice(0, Math.max(0, FIELD - racers.length))) { const team = teamOf(s, c.id); racers.push({ id: c.id, name: c.name, person: c.person, color: COLORS[c.c % COLORS.length], cpu: true, bot: s.cpu || 'medium', kart: c.kart || 0, team, ring: team !== undefined ? TEAM_COLORS[team] : '' }); }
     }
+    // Starting grid: first race, the people start at the back; after that, in the order you last finished.
+    const last = s.last?.places;
+    if (last && s.round > 1) racers.sort((a, b) => (last[a.id] || 99) - (last[b.id] || 99));
+    else racers.sort((a, b) => (a.cpu ? 0 : 1) - (b.cpu ? 0 : 1));
     this.race = new Race({ track: s.track, racers, mode, cc: s.cc || 100, on: (t, d) => this.event(t, d) });
     this.race.standings().forEach((k, i) => { k.pos = i + 1; });
     this.arena.forget();
     this.sideKey = ''; this.started = false; this.dDown = {}; this.board = null; this.boardKey = '';
+    this.frames = []; this.finishMark = undefined; this.replayClip = null; this.replayed = false; this.replaying = null;
+  }
+
+  /** Replays: keep the last 7 seconds of every race (20 frames a second). */
+  recordFrame(r, now) {
+    if (r.mode === 'battle' || r.mode === 'time') return;
+    if (now - (this.recAt || 0) < 50) return;
+    this.recAt = now;
+    (this.frames ||= []).push(r.karts.map((k) => [k.x, k.y, k.a, k.boost > 0 ? 1 : 0, k.drift, k.dc, k.air > 0 ? 1 : 0, k.spin > 0 ? 1 : 0, k.z || 0, k.done ? 1 : 0]));
+    if (this.frames.length > 140) this.frames.shift();
+    // Keep going 1.5 seconds after the winner crosses the line, then freeze the clip.
+    if (this.finishMark !== undefined && !this.replayClip) {
+      this.finishMark--;
+      if (this.finishMark <= 0) this.replayClip = { frames: this.frames.slice(-130), karts: r.karts.map((k) => ({ id: k.id, name: k.name, person: k.person, color: k.color, ring: k.ring, kart: k.kart })), winner: this.winnerId };
+    }
+  }
+
+  startReplay() {
+    this.replaying = { t0: performance.now(), i: 0 };
+    this.liveArena = this.arena;
+    // The replay always follows the winner up close.
+    if (!(this.arena instanceof Chase)) { this.arena = new Chase(this.root.querySelector('canvas')); this.fit(); }
+    this.stage.classList.add('replay');
+  }
+
+  drawReplay(now, live) {
+    const R = this.replaying, clip = this.replayClip, fr = clip.frames;
+    // Normal speed, then the last couple of seconds in slow motion.
+    const el = Math.max(0, (now - R.t0) / 1000), slowFrom = Math.max(0, fr.length - 45);
+    const f = el * 20 < slowFrom ? el * 20 : slowFrom + (el * 20 - slowFrom) * 0.45;
+    const i = Math.max(0, Math.min(fr.length - 1, Math.floor(f))), j = Math.min(fr.length - 1, i + 1), u = Math.max(0, Math.min(1, f - Math.floor(f)));
+    const A = fr[i], B = fr[j];
+    if (!A) { this.replaying = null; this.arena = this.liveArena || this.arena; this.fit(); this.stage.classList.remove('replay'); return; }
+    const karts = clip.karts.map((k, n) => {
+      const a = A[n], b = B[n] || a;
+      let da = b[2] - a[2]; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      return { ...k, x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, a: a[2] + da * u, boost: a[3], drift: a[4], dc: a[5], air: a[6], spin: a[7], z: a[8], done: a[9], v: 200, balloons: 0 };
+    });
+    const view = { ...(live || this.race), karts, dice: [], slicks: [], traps: [] };
+    this.arena.draw(view, { me: clip.winner, now, rotate: true, zoom: 1.1 });
+    if (f >= fr.length - 1 && now - R.t0 > 1000) {
+      this.replaying = null;
+      this.arena = this.liveArena; this.fit();
+      this.stage.classList.remove('replay');
+    }
   }
 
   event(type, d) {
+    if (type === 'finish' && d.place === 1 && this.finishMark === undefined && !this.source) { this.finishMark = 30; this.winnerId = d.id; }
     const mine = d.id === this.me;
     if (mine) {
       navigator.vibrate?.({ item: 20, hit: 220, boost: 30, finish: [60, 40, 120], pop: [80, 40, 80] }[type] || 0);
@@ -494,7 +588,11 @@ class Runner {
           else r.setInput(k.id, i);
         }
         r.step(dt);
-        if (r.over && r.t - r.over.at > 1.5 && this.sent !== this.rk) {
+        this.recordFrame(r, now);
+        // A race with a replay: show the winner crossing the line first, then the results.
+        if (r.over && this.sent !== this.rk && this.replayClip && !this.replaying && !this.replayed) { this.replayed = true; this.startReplay(); }
+        const clipDue = this.finishMark !== undefined && !this.replayed && r.t - r.over?.at < 3.5;   // the replay is still being caught
+        if (r.over && r.t - r.over.at > 1.5 && this.sent !== this.rk && !this.replaying && !clipDue) {
           this.sent = this.rk;
           const places = {}, bests = {}, pops = {};
           for (const k of r.karts) { places[k.id] = k.place; pops[k.id] = k.hits; if (k.best && !k.cpu) bests[k.id] = k.best; }
@@ -523,7 +621,8 @@ class Runner {
         this.wasSpin = k.spin; this.wasSmall = k.small;
       }
     }
-    this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate(), zoom: zoomVal() });
+    if (this.replaying) this.drawReplay(now, view);
+    else this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate(), zoom: zoomVal() });
     this.countdown();
     this.standings(view);
     if (this.onMe && view && this.me && s.phase === 'play') {
@@ -589,10 +688,10 @@ class Runner {
 
   overlay(s, players) {
     const who = !!(this.askWho && s.phase === 'choose' && !s.picking);
-    const key = `${who}|${this.wifi}|${s.how}|${s.picking}|${s.phase}|${s.round}|${s.rid}|${s.paused}|${s.step}|${s.mode}|${s.cup}|${s.pick}|${s.arena}|${s.cc}|${s.cpu}|${s.view}|${s.teams}|${JSON.stringify(s.kartOf || {})}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name + p.isVip).join()}|${this.buttons}`;
+    const key = `${who}|${this.wifi}|${s.how}|${s.picking}|${s.phase}|${s.round}|${s.rid}|${s.paused}|${s.step}|${s.mode}|${s.cup}|${s.pick}|${s.arena}|${s.cc}|${s.cpu}|${s.view}|${s.teams}|${JSON.stringify(s.kartOf || {})}|${JSON.stringify(s.team || {})}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name + p.isVip).join()}|${this.buttons}`;
     if (key === this.overKey) return;
     this.overKey = key;
-    this.over.innerHTML = overlayHtml(s, players, { me: this.me, compact: this.compact, buttons: this.buttons, solo: this.solo, board: this.board, who, wifi: this.wifi });
+    this.over.innerHTML = overlayHtml(s, players, { me: this.me, compact: this.compact, buttons: this.buttons, solo: this.solo, board: this.board, who, wifi: this.wifi, unlocks: this.unlockHtml });
     wireOverlay(this.over, (t, p) => { unlock(); this.send(t, p); });
     // Buttons that only change this phone's menu (solo or nearby, the Wi‑Fi note), or leave.
     const redo = () => { this.overKey = ''; this.overlay(this.s, this.players || []); };
@@ -669,25 +768,51 @@ function setupHtml(s, players, { buttons, solo, who, wifi, me }) {
   }
 
   if (s.step === 'mode') {
-    const list = Object.entries(MODE_INFO).map(([id, m]) => btn(set({ mode: id, step: 'cc' }), MODE_ICON[id], m.name, m.text, id === s.mode)).join('');
+    const list = Object.entries(MODE_INFO).map(([id, m]) => btn(set({ mode: id, step: s.teams && id !== 'time' ? 'teams' : 'cc' }), MODE_ICON[id], m.name, m.text, id === s.mode)).join('');
     const teamsOk = humans >= 2 && s.mode !== 'time';
     const teams = teamsOk ? `<div class="kt-m-tog">${sicon('teams')}<span>Teams</span>
       <button class="kt-sw${s.teams ? ' on' : ''}"${set({ teams: !s.teams })}><i></i></button><small>${s.teams ? 'On · picked on the next screen' : 'Off'}</small></div>` : '';
-    return left('Choose a mode', list, `${solo ? back(set({}).replace('data-set', 'data-askwho')) : ''}${teams}${howto}`);
+    const viewer = players.find((p) => p.id === me) || players.find((p) => p.isVip);
+    const r = viewer && !viewer.bot ? recOf(viewer) : null;
+    const golds = r ? Object.values(r.cups || {}).filter((v) => v === 1).length : 0, silvers = r ? Object.values(r.cups || {}).filter((v) => v === 2).length : 0, bronzes = r ? Object.values(r.cups || {}).filter((v) => v === 3).length : 0;
+    const panel = r ? `<div class="kt-rec"><h3>${viewer.name === 'You' ? 'Your record' : esc(viewer.name) + "'s record"}</h3>
+      <div class="kt-recgrid"><b>${r.races || 0}</b><span>races</span><b>${r.wins || 0}</b><span>wins</span><b>${r.podiums || 0}</b><span>podiums</span><b>${r.battleWins || 0}</b><span>battle wins</span></div>
+      <div class="kt-trophies">🥇 ${golds} &nbsp; 🥈 ${silvers} &nbsp; 🥉 ${bronzes}</div>
+      <div class="kt-recnote">Karts unlocked: ${KARTS.filter((_, i) => isUnlocked(r, i)).length} of ${KARTS.length}</div></div>` : '';
+    return left('Choose a mode', list, `${solo ? back(set({}).replace('data-set', 'data-askwho')) : ''}${teams}${howto}`, panel);
   }
 
   if (s.step === 'cc') {
     const list = [50, 100, 150].map((cc) => btn(set({ cc, step: 'kart' }), 'set-speed', `${cc}cc`, s.mode === 'time' ? CC_INFO[cc][1].split(',')[0] : CC_INFO[cc][1], cc === s.cc)).join('');
-    return left(`${micon(s.mode)} ${MODE_INFO[s.mode].name}`, list, back(set({ step: 'mode' })));
+    return left(`${micon(s.mode)} ${MODE_INFO[s.mode].name}`, list, back(set({ step: s.teams && s.mode !== 'time' ? 'teams' : 'mode' })));
+  }
+
+  // Teams: everyone taps the side they want on their own phone; the host can shuffle, then goes on.
+  if (s.step === 'teams') {
+    const humans = players.filter((p) => !p.bot && !p.cpu);
+    const col = (t) => {
+      const who = humans.filter((p) => (s.team?.[p.id] ?? -1) === t);
+      const mineHere = me && s.team?.[me] === t;
+      return `<div class="kt-tcol" style="--tc:${TEAM_COLORS[t]}"><h3>${dot(TEAM_COLORS[t])} ${TEAM_NAMES[t]}</h3>
+        <div class="kt-tlist">${who.map((p) => `<div class="${p.id === me ? 'me' : ''}">${spriteHtml(p.person, 'idle', 34) || dot(colorOf(s, p.id))}<span>${esc(p.name)}</span></div>`).join('') || '<i>Nobody yet</i>'}</div>
+        ${me ? `<button class="kt-tjoin${mineHere ? ' on' : ''}" data-team="${t}">${mineHere ? '✓ You' : `Join ${TEAM_NAMES[t].split(' ')[0]}`}</button>` : ''}</div>`;
+    };
+    const extra = buttons ? `<button class="kt-back" data-shuffle>🔀 Shuffle</button><button class="kt-next2" data-set='${JSON.stringify({ step: 'cc' })}'>Next ▶</button>` : `<span class="kt-cc-chip">${vip} moves on when the teams are set</span>`;
+    return `<div class="kt-c kt-teamscr"><div class="kt-c-head">${buttons ? back(set({ step: 'mode' })) : '<span></span>'}<h2>${sicon('teams')} Pick your team</h2>${extra}</div>
+      <div class="kt-tcols">${col(0)}${col(1)}</div><div class="kt-c-sub">Robots fill in so both teams have 5 karts.</div></div>`;
   }
 
   // Kart select: everyone picks on their own phone; the host moves on when ready.
   if (s.step === 'kart' && !s.picking) {
     const mine = me ? s.kartOf?.[me] ?? 0 : -1;
+    const myRec = me ? recOf(players.find((p) => p.id === me)) : null;
     const humans = players.filter((p) => !p.bot && !p.cpu);
     const bar = (n) => `<i class="kt-bar5">${[1, 2, 3, 4, 5].map((j) => `<u class="${j <= n ? 'on' : ''}"></u>`).join('')}</i>`;
     const cards = KARTS.map((K, i) => {
       const who = humans.filter((p) => (s.kartOf?.[p.id] ?? 0) === i).map((p) => dot(colorOf(s, p.id))).join('');
+      const locked = me && !isUnlocked(myRec, i);
+      if (locked) return `<button class="kt-kc locked" disabled><div class="kt-kimg"><img src="${artUrl(KART_ART_V[colorOf(s, me)] || 'kart-red')}" alt=""><span class="kt-lock">🔒</span></div>
+        <b>${esc(K.name)}</b><div class="kt-locktext">${myRec ? esc(UNLOCKS[i].text) : 'Checking your record…'}</div></button>`;
       return `<button class="kt-kc${i === mine ? ' on' : ''}" data-kart="${i}"${me ? '' : ' disabled'}>
         <div class="kt-kimg"><img src="${kartArtUrl(i, me ? colorOf(s, me) : COLORS[0])}" alt="" onerror="this.onerror=null;this.src='${artUrl(KART_ART_V[me ? colorOf(s, me) : COLORS[0]] || 'kart-red')}'"></div>
         <b>${esc(K.name)}</b>
@@ -702,7 +827,10 @@ function setupHtml(s, players, { buttons, solo, who, wifi, me }) {
   // The course screen: pictures of every cup, track or arena.
   const go = (o) => ` data-go='${JSON.stringify(o)}'${dis}`;
   const tcard = (i) => `<button class="kt-cc"${go({ track: i })}>${cardImg(`card-t${i}`)}<b>${esc(TRACKS[i].name)}</b></button>`;
-  const ccard = (c, i) => `<button class="kt-cc"${go({ cup: i })}><div class="kt-cupimgs n${Math.min(c.tracks.length, 5)}">${c.tracks.map((t) => cardImg(`card-t${t}`, '')).join('')}</div><b>${c.icon} ${esc(c.name)}</b><small>${c.tracks.length} races</small></button>`;
+  const viewer = players.find((p) => p.id === me) || players.find((p) => p.isVip);
+  const vRec = viewer && !viewer.bot ? recOf(viewer) : null;
+  const medal = (i) => { const m = vRec?.cups?.[`${i}-${s.cc}`]; return m ? `<span class="kt-medal">${MEDAL[m]}</span>` : ''; };
+  const ccard = (c, i) => `<button class="kt-cc"${go({ cup: i })}>${medal(i)}<div class="kt-cupimgs n${Math.min(c.tracks.length, 5)}">${c.tracks.map((t) => cardImg(`card-t${t}`, '')).join('')}</div><b>${c.icon} ${esc(c.name)}</b><small>${c.tracks.length} races</small></button>`;
   const rnd = (sub) => `<button class="kt-cc kt-rand"${go({ random: true })}><div class="kt-dice">🎲</div><b>Random</b><small>${sub}</small></button>`;
   let title, tabs = '', cards;
   if (s.picking) {
@@ -743,7 +871,7 @@ function podiumHtml(s, players, ids) {
   return `<div class="kt-podium"><img src="${artUrl('podium')}" alt="">${spot(top[1], 'p2')}${spot(top[0], 'p1')}${spot(top[2], 'p3')}</div>`;
 }
 
-function overlayHtml(s, players, { me, compact, buttons, solo, board, who, wifi }) {
+function overlayHtml(s, players, { me, compact, buttons, solo, board, who, wifi, unlocks = '' }) {
   players = withCpus(s, players);
   const pts = (id) => s.points?.[id] || 0;
   const name = (id) => esc(id === me && compact ? 'You' : nameOf(players, id));
@@ -783,7 +911,7 @@ function overlayHtml(s, players, { me, compact, buttons, solo, board, who, wifi 
       ? `🏆 ${TEAM_NAMES[s.champTeam]} wins!`
       : `🏆 ${s.champ === me ? 'You win' : `${esc(champ?.name || 'Someone')} wins`} ${battle ? 'the Battle' : time ? 'the Time Trial' : s.mode === 'gp' ? (s.how === 'random' ? 'the Random Cup' : `the ${esc((CUPS[s.cup] || CUPS[0]).name)}`) : 'VS Race'}!`;
     const fam = time && board?.length ? `<div class="kt-fam"><b>🏆 Family best laps: ${esc(trackName(s))}</b>${board.map((x, i) => `<div>${i + 1}. ${esc(x.name)} <b>${fmtTime(x.lines / 1000)}</b></div>`).join('')}</div>` : '';
-    return `<div class="kt-banner kt-final">${compact ? '' : podiumHtml(s, players, ids)}<h2>${title}</h2>${table(ids, false)}${teamLine()}${fam}
+    return `<div class="kt-banner kt-final">${compact ? '' : podiumHtml(s, players, ids)}<h2>${title}</h2>${table(ids, false)}${teamLine()}${fam}${unlocks}
       ${buttons ? '<div class="kt-pick"><button class="btn btn-primary btn-big" data-again>Play again</button><button class="btn btn-big" data-menu>Main menu</button></div>' : ''}</div>`;
   }
   return '';
@@ -795,6 +923,8 @@ function wireOverlay(box, send) {
   box.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { let p = {}; try { p = JSON.parse(b.dataset.go || '{}'); } catch { /* none */ } send('game:go', p); }));
   box.querySelector('[data-resume]')?.addEventListener('click', () => send('game:resume'));
   box.querySelector('[data-restart]')?.addEventListener('click', () => send('game:restart'));
+  box.querySelectorAll('[data-team]').forEach((b) => b.addEventListener('click', () => send('game:team', { team: Number(b.dataset.team) })));
+  box.querySelector('[data-shuffle]')?.addEventListener('click', () => send('game:shuffle'));
   box.querySelectorAll('[data-kart]').forEach((b) => b.addEventListener('click', () => send('game:kart', { kart: Number(b.dataset.kart) })));
   box.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => {
     let p = {}; try { p = JSON.parse(b.dataset.set || '{}'); } catch { /* none */ }
@@ -994,7 +1124,9 @@ function roomCode() {
 }
 
 let phone = null;
+let recHook = null;
 export function renderPlayer(el, ctx) {
+  if (!recHook) { recHook = () => { if (phone?.ctx && phone.lastEl) { const m = phone.root.querySelector('.kt-msg'); if (m) m.dataset.k = ''; renderPlayer(phone.lastEl, phone.ctx); } }; addEventListener('kt-record', recHook); }
   if (SOLO_PAGE) return renderSolo(el, ctx);
   if (ctx.peek) return renderNearby(el, ctx);   // no TV: the race is on every phone
   if (ctx.state.view === 'phones' && !['lobby', 'choose'].includes(ctx.state.phase)) return renderChasePhone(el, ctx);
@@ -1010,7 +1142,7 @@ export function renderPlayer(el, ctx) {
       phone.off = f.onValue(f.ref(f.db, `rooms/${code}/media/khud`), (snap) => { phone.hud = snap.val(); renderPlayer(el, phone.ctx); });
     });
   }
-  phone.ctx = ctx;
+  phone.ctx = ctx; phone.lastEl = el;
   phone.root.querySelector('.kt-pad').hidden = s.phase === 'choose' || s.phase === 'lobby' || !!s.paused;
   const c = colorOf(s, me);
   phone.root.style.setProperty('--me', c);
@@ -1028,9 +1160,9 @@ export function renderPlayer(el, ctx) {
     phone.root.querySelector('.kt-me [data-pause]')?.addEventListener('click', () => { unlock(); sendAction('game:pause'); });
   }
   const vip = players.find((p) => p.isVip);
-  const pick = s.phase === 'choose' && (meP?.isVip || s.step === 'kart') ? setupHtml(s, players, { buttons: !!meP?.isVip, solo: false, me })
+  const pick = s.phase === 'choose' && (meP?.isVip || s.step === 'kart' || s.step === 'teams') ? setupHtml(s, players, { buttons: !!meP?.isVip, solo: false, me })
     : s.phase === 'play' && s.paused ? pauseHtml(s, { buttons: !!meP?.isVip, compact: true }) : '';
-  const msg = s.phase === 'choose' ? (meP?.isVip || s.step === 'kart' ? '' : `Waiting for ${esc(vip?.name || 'the host')} to pick a mode…`)
+  const msg = s.phase === 'choose' ? (meP?.isVip || s.step === 'kart' || s.step === 'teams' ? '' : `Waiting for ${esc(vip?.name || 'the host')} to pick a mode…`)
     : s.phase === 'intro' ? `Race ${s.round} of ${s.races}: ${esc(trackName(s))}. Watch the TV!`
     : s.phase === 'play' ? (s.paused ? '' : done ? 'You finished! 🏁' : '')
     : s.phase === 'result' ? `You came ${ord(s.last?.places?.[me])} (+${POINTS[(s.last?.places?.[me] || 99) - 1] || 0} pts)${s.last?.bests?.[me] ? ` · best lap ${fmtTime(s.last.bests[me])}` : ''}`

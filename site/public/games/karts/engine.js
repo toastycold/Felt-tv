@@ -23,7 +23,7 @@ export const CUPS = [
 ];
 export const RACES = 3;
 export const VS_RACES = 4;
-export const STEPS = ['mode', 'cc', 'kart', 'course'];
+export const STEPS = ['mode', 'teams', 'cc', 'kart', 'course'];
 const CC_CPU = { 50: 'easy', 100: 'medium', 150: 'hard' };   // the speed class also sets how good the robots are
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const INTRO_MS = 4200, RESULT_MS = 6000;
@@ -67,11 +67,28 @@ export default class KartsEngine extends BaseGameEngine {
   }
 
   /** Teams: alternate down the player list so they come out even. */
+  /** Teams: people keep the side they picked on the teams screen; anyone without one is put on the smaller side. */
   pickTeams() {
     const s = this.state;
-    s.team = {};
+    if (!s.teams) { s.team = {}; return; }
+    const team = {};
+    for (const p of this.players) if (s.team?.[p.id] === 0 || s.team?.[p.id] === 1) team[p.id] = s.team[p.id];
+    for (const p of this.players) {
+      if (team[p.id] !== undefined) continue;
+      const reds = Object.values(team).filter((t) => t === 0).length, blues = Object.values(team).length - reds;
+      team[p.id] = reds > blues ? 1 : 0;
+    }
+    s.team = team;
+  }
+
+  /** Robots fill out the teams so both sides end up the same size. */
+  teamCpus() {
+    const s = this.state;
     if (!s.teams) return;
-    this.players.forEach((p, i) => { s.team[p.id] = i % 2; });
+    for (const c of s.cpus || []) {
+      const reds = Object.values(s.team).filter((t) => t === 0).length, blues = Object.values(s.team).length - reds;
+      s.team[c.id] = reds > blues ? 1 : 0;
+    }
   }
 
   /** Start a cup from the course screen. p: { cup } | { track } | { arena } | { random: true } */
@@ -106,6 +123,8 @@ export default class KartsEngine extends BaseGameEngine {
     const used = new Set(humans.map((p) => s.colors[p.id]));
     const free = [...COLORS.keys()].filter((i) => !used.has(i));
     s.cpus = pickRobots(n, humans.map((p) => p.name)).map((rb, i) => ({ id: `cpu${i}`, name: rb.name, person: rb.person, c: free.length ? free[i % free.length] : i % COLORS.length, kart: Math.floor(Math.random() * KARTS.length) }));
+    this.teamCpus();
+    s.tally = {};   // this cup: races, wins and podiums per person (saved to their record at the end)
     s.rid += 1; // a fresh race id so screens never keep showing the last cup's track
     Object.assign(s, { round: 0, races: races || order.length, order, points: {}, last: null, champ: '', champTeam: -1, paused: false, pausedBy: '', picking: false });
     this.next();
@@ -159,6 +178,10 @@ export default class KartsEngine extends BaseGameEngine {
       clean[id] = n;
       popped[id] = Math.max(0, Math.min(40, Number(pops?.[id]) || 0));
       s.points[id] = (s.points[id] || 0) + (s.mode === 'battle' ? popped[id] : POINTS[n - 1] || 0);
+      if (!id.startsWith('cpu')) {
+        const t = (s.tally ||= {})[id] ||= { races: 0, wins: 0, podiums: 0 };
+        t.races++; if (n === 1) t.wins++; if (n <= 3) t.podiums++;
+      }
       const b = Number(bests?.[id]);
       if (b > 0 && b < 600) best[id] = Math.round(b * 1000) / 1000;
     }
@@ -205,11 +228,24 @@ export default class KartsEngine extends BaseGameEngine {
         if (s.picking) return;   // between VS races only the next track can be chosen
         if (p.mode && MODES[p.mode]) s.mode = p.mode;
         if (STEPS.includes(p.step)) s.step = p.step;
+        if (s.step === 'teams') this.pickTeams();
         if (p.how && ['each', 'cup', 'random'].includes(p.how)) s.how = p.how;
         if (p.cc !== undefined && CCS.includes(Number(p.cc))) { s.cc = Number(p.cc); s.cpu = CC_CPU[s.cc]; }
         if (p.cpu && LEVELS.includes(p.cpu)) s.cpu = p.cpu;
         if (p.teams !== undefined) s.teams = !!p.teams && this.players.length >= 2;
         if (s.mode === 'time') s.teams = false;
+        break;
+      }
+      case 'game:team': {
+        // Each person picks their own side on the teams screen; the host can shuffle everyone.
+        if (s.phase !== 'choose' || !s.teams || !meta.playerId) return;
+        if (p.team === 0 || p.team === 1) s.team = { ...s.team, [meta.playerId]: p.team };
+        break;
+      }
+      case 'game:shuffle': {
+        if (s.phase !== 'choose' || !s.teams || !boss) return;
+        const ids = this.players.map((x) => x.id).sort(() => Math.random() - 0.5);
+        s.team = {}; ids.forEach((id, i) => { s.team[id] = i % 2; });
         break;
       }
       case 'game:kart': {
