@@ -99,7 +99,7 @@ export class Pond {
     if (this.spec.holes) {
       const k = Math.max(6, n + 4);
       for (let i = 0; i < k * 30 && this.holes.length < k; i++) {
-        const h = { x: rnd(3, W - 3), y: rnd(3, H - 3), r: rnd(1.25, 1.6) };
+        const h = { x: rnd(3, W - 3), y: rnd(3.6, H - 3.9), r: rnd(1.25, 1.6) };
         if (this.holes.every((o) => Math.hypot(o.x - h.x, o.y - h.y) > o.r + h.r + 1.6)) this.holes.push(h);
       }
     }
