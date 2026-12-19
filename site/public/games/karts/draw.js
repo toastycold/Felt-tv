@@ -26,10 +26,11 @@ const THEMES = {
   candy: [['cd-gumdrop', 90], ['cd-lolly', 120], ['cd-mint', 80], ['cd-cane', 130], ['cd-choc', 120], ['cd-cupcake', 100], ['cd-ginger', 150], ['cd-cotton', 130]],
   pool: [['p-8ball', 70], ['p-9ball', 70], ['p-rack', 150], ['p-cue', 260], ['p-chalk', 50], ['p-dartboard', 140], ['p-darts', 80]],
   toy: [['t-block', 90], ['t-jenga', 130], ['t-train', 140], ['t-duck', 90], ['t-bear', 130], ['t-top', 85], ['t-soldier', 100], ['t-rocket', 120]],
+  jungle: [['jg-palm', 150], ['jg-fern', 110], ['jg-hibiscus', 110], ['jg-block', 110], ['jg-tiki', 120], ['jg-torch', 90], ['jg-arch', 140], ['jg-boulder', 110]],
   city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
 };
 // Tracks whose prop pictures haven't arrived yet: no classic table props on them meanwhile.
-const NO_PROPS = new Set(['jungle', 'ruins', 'neon', 'beach', 'snow', 'lava']);
+const NO_PROPS = new Set(['ruins', 'neon', 'beach', 'snow', 'lava']);
 const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
 const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
