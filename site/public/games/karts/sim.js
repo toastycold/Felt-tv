@@ -54,6 +54,26 @@ export const TRACKS = [
   { name: 'Toy Box Tumble', theme: 'toy', void: true,
     pts: [[300, 1250], [250, 900], [300, 500], [550, 250], [950, 250], [1250, 450], [1550, 250], [1950, 250], [2200, 500], [2150, 850], [1850, 1000], [1550, 900], [1350, 1050], [1450, 1250], [1250, 1370], [950, 1360], [650, 1310]],
     gaps: [[0.215, 0.245, 'gorge'], [0.395, 0.45, 'star'], [0.54, 0.565, 'gorge']], boxes: [0.08, 0.3, 0.5, 0.7, 0.9], pads: [[0.15, 0], [0.36, 0], [0.66, 0]], ramps: [], spinners: [], shortcut: null },
+  // Adventure Cup and Extreme Cup.
+  { name: 'Jungle Temple Run', theme: 'jungle',
+    pts: [[300, 1300], [150, 1000], [200, 650], [150, 350], [350, 170], [700, 200], [900, 400], [1150, 300], [1350, 150], [1700, 180], [1850, 400], [1650, 600], [1700, 800], [2050, 750], [2250, 950], [2150, 1250], [1800, 1350], [1450, 1200], [1150, 1350], [750, 1350]],
+    river: [[0, 760], [400, 820], [700, 700], [1000, 860], [1300, 720], [1600, 920], [2000, 1060], [2400, 1000]],
+    boxes: [0.1, 0.3, 0.5, 0.7, 0.88], pads: [[0.2, 0], [0.47, 0], [0.8, 0]], ramps: [0.62], spinners: [], shortcut: null },
+  { name: 'Desert Ruins', theme: 'ruins',
+    pts: [[250, 1300], [250, 900], [450, 700], [250, 500], [300, 200], [700, 180], [900, 450], [1200, 450], [1300, 200], [1700, 180], [2200, 250], [2200, 600], [1900, 700], [2100, 900], [2200, 1250], [1800, 1350], [1300, 1150], [900, 1350], [550, 1250]],
+    boxes: [0.1, 0.28, 0.48, 0.68, 0.88], pads: [[0.04, 0], [0.33, 0], [0.62, 0]], ramps: [0.22, 0.55, 0.8], spinners: [[0.4, 1]], shortcut: null },
+  { name: 'Neon City', theme: 'neon',
+    pts: [[300, 1250], [200, 850], [400, 500], [800, 350], [1200, 450], [1500, 750], [1850, 1050], [2150, 1000], [2250, 650], [2050, 300], [1650, 200], [1350, 350], [1250, 700], [1100, 1000], [800, 1200], [550, 1300]],
+    over: [[0.735, 0.795]], boxes: [0.1, 0.3, 0.5, 0.68, 0.9], pads: [[0.2, 0], [0.42, 0], [0.62, 0], [0.84, 0]], ramps: [], spinners: [[0.55, 1]], shortcut: null },
+  { name: 'Beach Island', theme: 'beach', void: true, edge: 70,
+    pts: [[300, 1200], [200, 850], [350, 550], [300, 250], [650, 180], [900, 350], [1250, 250], [1600, 200], [1950, 300], [2200, 550], [2050, 850], [2200, 1150], [1900, 1330], [1400, 1250], [1100, 1350], [700, 1300]],
+    boxes: [0.1, 0.3, 0.5, 0.7, 0.9], pads: [[0.18, 0], [0.45, 0], [0.75, 0]], ramps: [0.25, 0.6], spinners: [], shortcut: null },
+  { name: 'Snow Peak', theme: 'snow', ice: true,
+    pts: [[250, 1250], [180, 900], [350, 700], [200, 450], [400, 180], [800, 250], [1000, 500], [1300, 400], [1500, 180], [1900, 200], [2200, 400], [2000, 650], [2250, 900], [2050, 1250], [1600, 1300], [1300, 1050], [950, 1300], [600, 1200]],
+    boxes: [0.1, 0.3, 0.5, 0.7, 0.9], pads: [[0.15, 0], [0.4, 0], [0.65, 0]], ramps: [0.3, 0.8], spinners: [], shortcut: null },
+  { name: 'Lava Volcano', theme: 'lava', void: true, edge: 10,
+    pts: [[300, 1250], [200, 950], [400, 750], [250, 450], [400, 200], [800, 200], [1100, 350], [1450, 250], [1850, 200], [2200, 400], [2150, 750], [1850, 850], [1750, 1060], [2080, 1140], [2050, 1330], [1500, 1350], [1100, 1150], [750, 1350]],
+    gaps: [[0.21, 0.24, 'gorge'], [0.424, 0.452, 'star'], [0.74, 0.765, 'gorge']], boxes: [0.1, 0.3, 0.52, 0.66, 0.9], pads: [[0.15, 0], [0.4, 0], [0.72, 0]], ramps: [], spinners: [], shortcut: null },
 ];
 
 // Balloon battle arenas: the floor is the whole table; walls are rows of giant dice [x, y, w, h].
@@ -130,6 +150,8 @@ export function buildTrack(def) {
   tr.spinner = tr.spinners[0] || null;
   if (def.shortcut) { const [i, j] = def.shortcut; tr.shortcut = { i, j, a: path[i], b: path[j] }; }
   tr.void = !!def.void;
+  tr.edge = def.edge ?? 6;     // how far off the road you can go before you fall (Beach Island has sand first)
+  tr.ice = !!def.ice;          // Snow Peak: slippery, you slide wide
   tr.gaps = (def.gaps || []).map(([f0, f1, kind]) => { const i0 = Math.floor(N * f0), i1 = Math.floor(N * f1); return { i0, i1, kind, len: (i1 - i0) * STEP, x: path[i0][0], y: path[i0][1], a: tangent(i0) }; });
   tr.gapAt = (i) => tr.gaps.find((g) => i >= g.i0 && i <= g.i1) || null;
   tr.over = (def.over || []).map(([f0, f1]) => [Math.floor(N * f0), Math.floor(N * f1)]);
@@ -555,7 +577,7 @@ export class Race {
       }
       k.boost -= dt;
       // You travel the way you're moving; drifting, your kart points further into the corner than that.
-      k.ma += angDiff(k.ma, k.a) * Math.min(1, dt * (k.drift ? 5 : 16));
+      k.ma += angDiff(k.ma, k.a) * Math.min(1, dt * (tr.ice && k.air <= 0 ? (k.drift ? 2.6 : 4.5) : k.drift ? 5 : 16));
       k.x = Math.max(12, Math.min(W - 12, k.x + Math.cos(k.ma) * k.v * dt));
       k.y = Math.max(12, Math.min(H - 12, k.y + Math.sin(k.ma) * k.v * dt));
 
@@ -601,7 +623,7 @@ export class Race {
             const [tx, ty] = tr.side(ni + 12, 0);
             k.a += angDiff(k.a, Math.atan2(ty - k.y, tx - k.x)) * Math.min(1, dt * 4); k.ma = k.a;
             k.air = Math.max(k.air, 0.1); k.v = Math.max(k.v, 160);   // once you're launched, you make it across
-          } else if (k.air <= 0 && k.torp <= 0 && (dist > HW + 6 || gp)) {
+          } else if (k.air <= 0 && k.torp <= 0 && (dist > HW + tr.edge || gp)) {
             k.fall = 1.1; k.drift = 0; k.dc = 0; this.on('fall', { id: k.id });
           } else if (k.air <= 0 && dist < HW - 6) k.safe = ni;
           if (k.torp > 0) k.safe = ni;

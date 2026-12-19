@@ -25,6 +25,8 @@ const THEMES = {
   toy: [['t-block', 90], ['t-jenga', 130], ['t-train', 140], ['t-duck', 90], ['t-bear', 130], ['t-top', 85], ['t-soldier', 100], ['t-rocket', 120]],
   city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
 };
+// Tracks whose prop pictures haven't arrived yet: no classic table props on them meanwhile.
+const NO_PROPS = new Set(['jungle', 'ruins', 'neon', 'beach', 'snow', 'lava']);
 const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
 const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
@@ -90,6 +92,7 @@ function makeScenery(tr) {
     && (!tr.shortcut || segD(x, y, tr.shortcut.a, tr.shortcut.b) > 20 + pad)
     && tr.spinners.every((sp) => Math.hypot(sp.x - x, sp.y - y) > 40 + pad);
   const set = THEMES[tr.theme];
+  if (!set && NO_PROPS.has(tr.theme)) return out;
   if (set) {
     // Big themed props first, then a sprinkle of the old table pieces between them.
     for (let n = 0; n < 1500 && out.length < 34; n++) {
@@ -132,7 +135,25 @@ const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI;
 
 /** The felt, scenery and road, in world units. Drawn once per track and size, then reused. */
 const RAINBOW = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'];
+/** The road's outline, built once per track and reused every frame. */
+function roadPaths(tr) {
+  if (!tr.p2d) {
+    // The road, with gaps left out (Rainbow Felt's jumps), plus any stretch that passes over another.
+    const gapped = tr.gaps?.length, p2 = new Path2D();
+    let pen = false;
+    tr.path.forEach((p, i) => {
+      if (gapped && tr.gapAt(i)) { pen = false; return; }
+      if (pen) p2.lineTo(p[0], p[1]); else { p2.moveTo(p[0], p[1]); pen = true; }
+    });
+    if (!gapped) p2.closePath(); else if (!tr.gapAt(0)) p2.lineTo(tr.path[0][0], tr.path[0][1]);
+    tr.p2d = p2;
+    tr.p2over = (tr.over || []).map(([a, b]) => { const q = new Path2D(); for (let i = a; i <= b; i++) (i === a ? q.moveTo : q.lineTo).call(q, tr.path[i][0], tr.path[i][1]); return q; });
+  }
+  return tr.p2d;
+}
+
 function paintTrack(g, tr, cull = null) {
+  if (!tr.battle) roadPaths(tr);
   const seen = (x, y, pad = 60) => !cull || Math.hypot(x - cull.x, y - cull.y) < cull.r + pad;
   const felt = art('felt');
   if (tr.theme === 'rainbow') {
@@ -149,6 +170,78 @@ function paintTrack(g, tr, cull = null) {
       for (let k = 0; k < 7; k++) { const yy = y + 12 + rr() * 126; if (!seen(W / 2, yy, W)) continue; g.beginPath(); g.moveTo(0, yy); for (let x = 0; x <= W; x += 120) g.lineTo(x, yy + Math.sin(x / 300 + k) * 6); g.stroke(); }
       g.fillStyle = 'rgba(60,30,10,.5)'; g.fillRect(0, y, W, 4);
       for (let x = (i % 2) * 400 + 300; x < W; x += 800) g.fillRect(x, y, 4, 150);
+    }
+  } else if (tr.theme === 'jungle') {
+    // Jungle: deep green, leafy, with a river winding through (bridges where the road crosses).
+    g.fillStyle = '#2e7d32'; g.fillRect(0, 0, W, H);
+    const rr = rng(21);
+    for (let i = 0; i < 700; i++) { const x = rr() * W, y = rr() * H, r = 14 + rr() * 30; if (!seen(x, y, r)) continue; g.fillStyle = ['#1b5e20', '#388e3c', '#43a047', '#2e7d32', '#66bb6a'][Math.floor(rr() * 5)]; g.beginPath(); g.ellipse(x, y, r, r * 0.7, rr() * 3, 0, Math.PI * 2); g.fill(); }
+    if (tr.def.river) {
+      const rv = new Path2D(); tr.def.river.forEach(([x, y], i) => (i ? rv.lineTo(x, y) : rv.moveTo(x, y)));
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      g.strokeStyle = '#5d4037'; g.lineWidth = 190; g.stroke(rv);
+      g.strokeStyle = '#0f6f8f'; g.lineWidth = 160; g.stroke(rv);
+      g.strokeStyle = '#26a7c9'; g.lineWidth = 118; g.stroke(rv);
+      g.setLineDash([30, 60]); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 6; g.stroke(rv); g.setLineDash([]);
+    }
+  } else if (tr.theme === 'ruins') {
+    // Desert ruins: sand with red-rock mesas.
+    const sand = art('sand');
+    if (sand) { g.save(); g.scale(0.9, 0.9); g.fillStyle = g.createPattern(sand, 'repeat'); g.fillRect(0, 0, W / 0.9, H / 0.9); g.restore(); } else { g.fillStyle = '#e2b866'; g.fillRect(0, 0, W, H); }
+    // Mesas, kept clear of the road (worked out once per track).
+    if (!tr.mesas) {
+      const rr = rng(33); tr.mesas = [];
+      for (let i = 0; i < 70 && tr.mesas.length < 36; i++) {
+        const x = rr() * W, y = rr() * H, r = 60 + rr() * 90;
+        if (tr.path.some(([px, py]) => Math.hypot(px - x, py - y) < r + HW + 24)) continue;
+        tr.mesas.push([x, y, r]);
+      }
+    }
+    for (const [x, y, r] of tr.mesas) {
+      if (!seen(x, y, r)) continue;
+      g.fillStyle = '#8d4a2b'; g.beginPath(); g.ellipse(x + 10, y + 14, r, r * 0.75, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c56a3c'; g.beginPath(); g.ellipse(x, y, r, r * 0.75, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d98a55'; g.beginPath(); g.ellipse(x - r * 0.15, y - r * 0.12, r * 0.6, r * 0.42, 0, 0, Math.PI * 2); g.fill();
+    }
+  } else if (tr.theme === 'neon') {
+    // Neon City at night: dark blocks of buildings with lit windows.
+    g.fillStyle = '#120d2b'; g.fillRect(0, 0, W, H);
+    const rr = rng(44);
+    for (let x = 0; x < W; x += 200) for (let y = 0; y < H; y += 200) {
+      if (!seen(x + 100, y + 100, 150)) { rr(); rr(); continue; }
+      const c = ['#2a2155', '#1f2b5a', '#33204f'][Math.floor(rr() * 3)];
+      g.fillStyle = c; g.fillRect(x + 24, y + 24, 152, 152);
+      g.strokeStyle = rr() < 0.5 ? '#ff4fd8' : '#40e0ff'; g.lineWidth = 3; g.strokeRect(x + 24, y + 24, 152, 152);
+      for (let wx = x + 38; wx < x + 168; wx += 22) for (let wy = y + 38; wy < y + 168; wy += 22) { if (rr() < 0.45) continue; g.fillStyle = ['#ffe066', '#7df9ff', '#ff8ae2'][Math.floor(rr() * 3)]; g.fillRect(wx, wy, 9, 9); }
+    }
+  } else if (tr.theme === 'beach') {
+    // Beach Island: open sea all around; a strip of sand along the road (go past it and you're in the water).
+    g.fillStyle = '#1d9bc4'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 5;
+    for (let y = 40; y < H; y += 70) { if (!seen(W / 2, y, W)) continue; g.beginPath(); for (let x = 0; x <= W; x += 30) g.lineTo(x, y + Math.sin(x / 90 + y) * 8); g.stroke(); }
+    if (tr.p2d) {
+      const band = (HW + tr.edge) * 2 + 10;
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = band + 28; g.stroke(tr.p2d);
+      g.strokeStyle = '#7fd3e6'; g.lineWidth = band + 16; g.stroke(tr.p2d);
+      g.strokeStyle = '#f2d79b'; g.lineWidth = band; g.stroke(tr.p2d);
+      g.strokeStyle = '#7cb342'; g.lineWidth = HW * 2 + 40; g.stroke(tr.p2d);
+    }
+  } else if (tr.theme === 'snow') {
+    // Snow Peak: snowfields with blue drifts.
+    g.fillStyle = '#f2f7fc'; g.fillRect(0, 0, W, H);
+    const rr = rng(55);
+    for (let i = 0; i < 160; i++) { const x = rr() * W, y = rr() * H, r = 40 + rr() * 90; if (!seen(x, y, r)) continue; g.fillStyle = 'rgba(160,190,225,.35)'; g.beginPath(); g.ellipse(x, y, r, r * 0.45, rr() * 0.6, 0, Math.PI * 2); g.fill(); }
+  } else if (tr.theme === 'lava') {
+    // Lava Volcano: a sea of lava; the road runs along the top of dark rock (go off it and you fall in).
+    g.fillStyle = '#c62800'; g.fillRect(0, 0, W, H);
+    const rr = rng(66);
+    for (let i = 0; i < 260; i++) { const x = rr() * W, y = rr() * H, r = 20 + rr() * 70; if (!seen(x, y, r)) continue; g.fillStyle = rr() < 0.5 ? '#ff8f00' : '#ffca28'; g.globalAlpha = 0.55; g.beginPath(); g.ellipse(x, y, r, r * 0.6, rr() * 3, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    if (tr.p2d) {
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      g.strokeStyle = '#1d1414'; g.lineWidth = (HW + tr.edge) * 2 + 34; g.stroke(tr.p2d);
+      g.strokeStyle = '#3e2c2c'; g.lineWidth = (HW + tr.edge) * 2 + 16; g.stroke(tr.p2d);
     }
   } else if (tr.theme === 'chess') {
     // A giant chessboard inside a wooden frame.
@@ -218,19 +311,6 @@ function paintTrack(g, tr, cull = null) {
   g.strokeStyle = '#5d3a1a'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
   for (const o of scenery(tr)) if (seen(o.x, o.y)) drawProp(g, o);
   if (tr.battle) { paintArena(g, tr); return; }
-  // The road's outline is built once per track and reused every frame.
-  if (!tr.p2d) {
-    // The road, with gaps left out (Rainbow Felt's jumps), plus any stretch that passes over another.
-    const gapped = tr.gaps?.length, p2 = new Path2D();
-    let pen = false;
-    tr.path.forEach((p, i) => {
-      if (gapped && tr.gapAt(i)) { pen = false; return; }
-      if (pen) p2.lineTo(p[0], p[1]); else { p2.moveTo(p[0], p[1]); pen = true; }
-    });
-    if (!gapped) p2.closePath(); else if (!tr.gapAt(0)) p2.lineTo(tr.path[0][0], tr.path[0][1]);
-    tr.p2d = p2;
-    tr.p2over = (tr.over || []).map(([a, b]) => { const q = new Path2D(); for (let i = a; i <= b; i++) (i === a ? q.moveTo : q.lineTo).call(q, tr.path[i][0], tr.path[i][1]); return q; });
-  }
   const road = tr.p2d;
   const line = () => { g.beginPath(); };
   g.lineJoin = 'round'; g.lineCap = 'round';
@@ -247,6 +327,7 @@ function paintTrack(g, tr, cull = null) {
   }
   line(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = HW * 2 + 22; g.stroke(road);
   roadStyle(g, tr, road);
+  if (tr.theme === 'jungle') paintBridges(g, tr, seen);
   paintOver(g, tr);
   // Gaps: a ramp at the edge, and a dotted trail of sparkles showing where you'll fly.
   if (tr.gaps?.length) {
@@ -725,13 +806,31 @@ function roadStyle(g, tr, path) {
     g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = HW * 1.2; g.stroke(path);
     return;
   }
-  const surface = { candy: '#6d3f26', chess: '#3f3f46' }[tr.theme] || '#4a4a52';
-  const curbB = { candy: '#e91e63', pool: '#ffffff', chess: '#111111' }[tr.theme] || '#d32f2f';
-  const curbA = { chess: '#f5f0e1' }[tr.theme] || '#f5f5f5';
+  const surface = { candy: '#6d3f26', chess: '#3f3f46', jungle: '#c49a62', snow: '#a9d3ee', neon: '#2b2840', lava: '#3a3a40' }[tr.theme] || '#4a4a52';
+  const curbB = { candy: '#e91e63', pool: '#ffffff', chess: '#111111', neon: '#ff4fd8' }[tr.theme] || '#d32f2f';
+  const curbA = { chess: '#f5f0e1', neon: '#40e0ff' }[tr.theme] || '#f5f5f5';
+  if (tr.theme === 'neon') { g.strokeStyle = 'rgba(64,224,255,.25)'; g.lineWidth = HW * 2 + 34; g.stroke(path); }
   g.strokeStyle = curbA; g.lineWidth = HW * 2 + 10; g.stroke(path);
   g.setLineDash([14, 14]); g.strokeStyle = curbB; g.stroke(path); g.setLineDash([]);
   g.strokeStyle = surface; g.lineWidth = HW * 2; g.stroke(path);
-  g.setLineDash([10, 18]); g.strokeStyle = tr.theme === 'candy' ? 'rgba(255,205,225,.55)' : 'rgba(255,255,255,.28)'; g.lineWidth = 2; g.stroke(path); g.setLineDash([]);
+  if (tr.theme === 'snow') { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = HW * 1.1; g.setLineDash([60, 40]); g.stroke(path); g.setLineDash([]); }
+  g.setLineDash([10, 18]); g.strokeStyle = tr.theme === 'candy' ? 'rgba(255,205,225,.55)' : tr.theme === 'neon' ? 'rgba(255,230,102,.6)' : 'rgba(255,255,255,.28)'; g.lineWidth = 2; g.stroke(path); g.setLineDash([]);
+}
+
+/** Jungle Temple Run: wooden planks where the road crosses the river. */
+function paintBridges(g, tr, seen) {
+  const rv = tr.def.river;
+  if (!rv) return;
+  const near = (x, y) => { let best = 1e9; for (let i = 0; i < rv.length - 1; i++) { const [ax, ay] = rv[i], [bx, by] = rv[i + 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); best = Math.min(best, Math.hypot(x - ax - dx * t, y - ay - dy * t)); } return best; };
+  tr.bridgeIdx ||= tr.path.map(([x, y], i) => (near(x, y) < 100 ? i : -1)).filter((i) => i >= 0);
+  for (const i of tr.bridgeIdx) {
+    const [x, y] = tr.path[i];
+    if (!seen(x, y)) continue;
+    g.save(); g.translate(x, y); g.rotate(tr.tangent(i));
+    g.fillStyle = i % 2 ? '#8d5a2b' : '#a26a36'; g.fillRect(-5, -HW - 8, 10, HW * 2 + 16);
+    g.fillStyle = '#4e2f17'; g.fillRect(-5, -HW - 12, 10, 5); g.fillRect(-5, HW + 7, 10, 5);
+    g.restore();
+  }
 }
 
 /** Rainbow Felt's road: stripes of color with a dashed center line. */
@@ -786,4 +885,13 @@ function drawProp(g, o) {
     g.font = `${h}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.suit, 0, 2);
   }
   g.restore();
+}
+
+/** A picture of a whole track (used to make course cards). */
+export function trackPicture(tr, w = 960) {
+  const c = document.createElement('canvas'), s = w / W;
+  c.width = w; c.height = Math.round(H * s);
+  const g = c.getContext('2d'); g.scale(s, s);
+  paintTrack(g, tr);
+  return c;
 }

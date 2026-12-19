@@ -26,7 +26,7 @@ const MODE_INFO = {
 const MODE_ICON = { gp: 'mode-gp', vs: 'mode-vs', battle: 'mode-battle', time: 'mode-time' };
 const micon = (id) => `<img class="kt-micon" src="${artUrl(MODE_ICON[id])}" alt="">`;
 const sicon = (n) => `<img class="kt-sicon" src="${artUrl('set-' + n)}" alt="">`;
-const CARD_ART = 9;   // tracks with a ChatGPT course card so far; the rest show their map
+const CARD_ART = 15;   // tracks with a ChatGPT course card so far; the rest show their map
 const cardImg = (n, cls = 'kt-thumb') => {
   const t = /^card-t(\d+)$/.exec(n);
   if (t && Number(t[1]) >= CARD_ART) return `<div class="${cls || 'kt-mini'} kt-svgthumb">${thumbSvg('track', Number(t[1]))}</div>`;
@@ -251,6 +251,9 @@ function styles() {
   .kt-tab { background: rgba(255,255,255,.12); color: #fff; border: 2px solid rgba(255,255,255,.35); border-radius: 99px; padding: .25rem .9rem; font: 800 clamp(.8rem, 2.4vh, 1.15rem) system-ui; cursor: pointer; }
   .kt-tab.on { background: #ffd54a; color: #3a2a00; border-color: #fff3b0; }
   .kt-c-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 17cqw, 300px), 1fr)); gap: clamp(.4rem, 1.4vh, .9rem); align-content: start; }
+  .kt-c.many .kt-c-cards { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: clamp(.25rem, 1vh, .6rem); }
+  .kt-c.many .kt-cc b { font-size: clamp(.6rem, 1.9vh, 1rem); }
+  .kt-c.many .kt-cc { padding: .2rem; border-width: 2px; }
   .kt-cc { min-width: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; justify-items: center; padding: .35rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.28); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; transition: transform .12s, border-color .12s; }
   .kt-cc b { font-weight: 900; font-size: clamp(.75rem, 2.3vh, 1.15rem); line-height: 1.1; text-align: center; }
   .kt-cc small { opacity: .75; font-size: clamp(.6rem, 1.8vh, .9rem); }
@@ -689,7 +692,10 @@ function setupHtml(s, players, { buttons, solo, who, wifi }) {
     cards = TRACKS.map((_, i) => tcard(i)).join('') + rnd('Any track');
   }
   const sub = s.mode === 'vs' && s.how === 'each' && !s.picking ? `<div class="kt-c-sub">${VS_RACES_N} races. You pick the next track before each one.</div>` : '';
-  return `<div class="kt-c"><div class="kt-c-head">${s.picking ? '<span></span>' : back(set({ step: 'cc' }))}<h2>${micon(s.mode)} ${title}</h2><span class="kt-cc-chip">${s.cc}cc</span></div>
+  // Lots of cards: two rows of smaller ones, so the whole screen still fits.
+  const nCards = (cards.match(/class="kt-cc/g) || []).length;
+  const cols = nCards > 10 ? Math.ceil(nCards / 2) : 0;
+  return `<div class="kt-c${cols ? ' many' : ''}"${cols ? ` style="--cols:${cols}"` : ''}><div class="kt-c-head">${s.picking ? '<span></span>' : back(set({ step: 'cc' }))}<h2>${micon(s.mode)} ${title}</h2><span class="kt-cc-chip">${s.cc}cc</span></div>
     ${wait}${tabs}${sub}<div class="kt-c-cards">${cards}</div></div>`;
 }
 

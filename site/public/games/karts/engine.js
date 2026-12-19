@@ -17,6 +17,8 @@ export const CUPS = [
   { name: 'Star Cup', icon: '⭐', tracks: [3, 2, 4] },
   { name: 'Game Night Cup', icon: '♟️', tracks: [5, 6, 1] },
   { name: 'Sweet Tooth Cup', icon: '🍭', tracks: [7, 8, 0] },
+  { name: 'Adventure Cup', icon: '🌴', tracks: [9, 10, 12] },
+  { name: 'Extreme Cup', icon: '🌋', tracks: [11, 13, 14] },
   { name: 'Grand Cup', icon: '🏆', tracks: [0, 1, 2, 3, 5, 6, 7, 8, 4] },
 ];
 export const RACES = 3;
