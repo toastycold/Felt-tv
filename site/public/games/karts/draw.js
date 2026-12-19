@@ -119,7 +119,18 @@ function paintTrack(g, tr, cull = null) {
   for (const o of scenery(tr)) if (seen(o.x, o.y)) drawProp(g, o);
   if (tr.battle) { paintArena(g, tr); return; }
   // The road's outline is built once per track and reused every frame.
-  if (!tr.p2d) { tr.p2d = new Path2D(); tr.path.forEach((p, i) => (i ? tr.p2d.lineTo(p[0], p[1]) : tr.p2d.moveTo(p[0], p[1]))); tr.p2d.closePath(); }
+  if (!tr.p2d) {
+    // The road, with gaps left out (Rainbow Felt's jumps), plus any stretch that passes over another.
+    const gapped = tr.gaps?.length, p2 = new Path2D();
+    let pen = false;
+    tr.path.forEach((p, i) => {
+      if (gapped && tr.gapAt(i)) { pen = false; return; }
+      if (pen) p2.lineTo(p[0], p[1]); else { p2.moveTo(p[0], p[1]); pen = true; }
+    });
+    if (!gapped) p2.closePath(); else if (!tr.gapAt(0)) p2.lineTo(tr.path[0][0], tr.path[0][1]);
+    tr.p2d = p2;
+    tr.p2over = (tr.over || []).map(([a, b]) => { const q = new Path2D(); for (let i = a; i <= b; i++) (i === a ? q.moveTo : q.lineTo).call(q, tr.path[i][0], tr.path[i][1]); return q; });
+  }
   const road = tr.p2d;
   const line = () => { g.beginPath(); };
   g.lineJoin = 'round'; g.lineCap = 'round';
@@ -132,10 +143,28 @@ function paintTrack(g, tr, cull = null) {
   }
   line(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = HW * 2 + 22; g.stroke(road);
   if (tr.theme === 'rainbow') {
-    // Rainbow stripes running along the road, edge to edge.
-    RAINBOW.forEach((c, i) => { line(); g.strokeStyle = c; g.lineWidth = HW * 2 + 8 - i * (HW * 2 + 8) / RAINBOW.length; g.stroke(road); });
-    line(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = HW * 2; g.stroke(road);
-    line(); g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.stroke(road); g.setLineDash([]);
+    // Rainbow stripes running along the road, edge to edge. Overpasses are drawn again on top, with a shadow.
+    const rainbow = (path) => {
+      RAINBOW.forEach((c, i) => { g.strokeStyle = c; g.lineWidth = HW * 2 + 8 - i * (HW * 2 + 8) / RAINBOW.length; g.stroke(path); });
+      g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = HW * 2; g.stroke(path);
+      g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.stroke(path); g.setLineDash([]);
+    };
+    rainbow(road);
+    for (const q of tr.p2over || []) { g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = HW * 2 + 34; g.stroke(q); rainbow(q); g.lineCap = 'round'; }
+    // Gaps: a ramp at the edge, and a dotted trail of sparkles showing where you'll fly.
+    for (const gp of tr.gaps) {
+      const a = tr.path[gp.i0], b = tr.path[gp.i1];
+      g.save(); g.setLineDash([4, 22]); g.lineWidth = 6; g.strokeStyle = gp.kind === 'star' ? 'rgba(255,235,59,.75)' : 'rgba(255,255,255,.4)';
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.restore();
+      g.save(); g.translate(a[0], a[1]); g.rotate(gp.a);
+      if (gp.kind === 'star') {
+        g.fillStyle = '#fdd835'; g.strokeStyle = '#fff59d'; g.lineWidth = 4; g.shadowColor = '#fff176'; g.shadowBlur = 30;
+        g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 46, t = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(-24 + Math.cos(t) * r, Math.sin(t) * r); } g.closePath(); g.fill(); g.stroke();
+      } else {
+        const ri = art('ramp'); if (ri) g.drawImage(ri, -34, -HW, 32, HW * 2); else { g.fillStyle = '#a1887f'; g.fillRect(-30, -HW, 28, HW * 2); }
+      }
+      g.restore();
+    }
   } else {
     line(); g.strokeStyle = '#f5f5f5'; g.lineWidth = HW * 2 + 10; g.stroke(road);
     line(); g.setLineDash([14, 14]); g.strokeStyle = '#d32f2f'; g.stroke(road); g.setLineDash([]);
@@ -160,10 +189,25 @@ function paintArena(g, tr) {
   const c = tr.circle;
   if (c) {
     // Dirt Bowl: a big round dirt floor ringed with stacks of poker chips.
-    const dirt = art('dirt');
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(c.x + 10, c.y + 14, c.r + 30, 0, Math.PI * 2); g.fill();
-    if (dirt) g.drawImage(dirt, c.x - c.r - 34, c.y - c.r - 34, (c.r + 34) * 2, (c.r + 34) * 2);
-    else { g.fillStyle = '#b07a45'; g.beginPath(); g.arc(c.x, c.y, c.r, 0, Math.PI * 2); g.fill(); }
+    // Packed dirt: warm browns, darker toward the rim, speckles and pebbles, and tire tracks going round.
+    const dg = g.createRadialGradient(c.x, c.y, 40, c.x, c.y, c.r + 20);
+    dg.addColorStop(0, '#c99560'); dg.addColorStop(0.7, '#b07a45'); dg.addColorStop(1, '#8a5a2e');
+    g.fillStyle = dg; g.beginPath(); g.arc(c.x, c.y, c.r + 20, 0, Math.PI * 2); g.fill();
+    const rr = rng(7);
+    for (let i = 0; i < 900; i++) {
+      const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * c.r, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
+      g.fillStyle = rr() < 0.5 ? 'rgba(90,55,25,.25)' : 'rgba(235,200,150,.25)'; g.fillRect(x, y, 3 + rr() * 5, 3 + rr() * 5);
+    }
+    for (let i = 0; i < 40; i++) {
+      const a = rr() * Math.PI * 2, d = Math.sqrt(rr()) * (c.r - 40), x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d, r = 5 + rr() * 9;
+      g.fillStyle = '#7d6a58'; g.beginPath(); g.ellipse(x + 2, y + 3, r, r * 0.7, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#b9a690'; g.beginPath(); g.ellipse(x, y, r, r * 0.7, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.save(); g.setLineDash([8, 8]); g.strokeStyle = 'rgba(70,40,15,.28)'; g.lineWidth = 10;
+    for (const f of [0.3, 0.55, 0.78]) { g.beginPath(); g.ellipse(c.x, c.y, c.r * f, c.r * f * 0.9, f, 0, Math.PI * 2); g.stroke(); }
+    g.restore();
+    g.strokeStyle = '#5a3818'; g.lineWidth = 8; g.beginPath(); g.arc(c.x, c.y, c.r + 4, 0, Math.PI * 2); g.stroke();
     const st = art('chip-stack'), n = Math.round((2 * Math.PI * (c.r + 22)) / 52);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2, x = c.x + Math.cos(a) * (c.r + 22), y = c.y + Math.sin(a) * (c.r + 22);
@@ -182,6 +226,11 @@ function paintArena(g, tr) {
       for (let y = w.y + 30; y < w.y + w.h; y += 30) { g.beginPath(); g.moveTo(w.x, y); g.lineTo(w.x + w.w, y); g.stroke(); }
       g.strokeStyle = '#2e1a0b'; g.lineWidth = 6; g.strokeRect(w.x + 3, w.y + 3, w.w - 6, w.h - 6);
       continue;
+    }
+    // Square posts in the Dirt Bowl: tall stacks of chips.
+    if (tr.def.wall === 'wall-chips' && Math.abs(w.w - w.h) < 10) {
+      const cs = art('chip-stack');
+      if (cs) { const sz = w.w * 1.25; g.drawImage(cs, w.x + w.w / 2 - sz / 2, w.y + w.h / 2 - sz / 2, sz, sz * cs.naturalHeight / cs.naturalWidth); continue; }
     }
     // Long thin walls: a row of dominoes, or a wooden plank (the arena picks).
     const strip = art(tr.def.wall || 'wall-domino');
@@ -248,6 +297,7 @@ class Painter {
     // Thrown dice, tumbling.
     for (const d of view.dice || []) {
       const di = art(`roll${Math.floor(d.rot || 0) % 10}`);
+      if (d.seek) { g.fillStyle = 'rgba(255,40,40,.35)'; g.beginPath(); g.arc(d.x, d.y, 22 * kz, 0, Math.PI * 2); g.fill(); }
       g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(d.x + 3, d.y + 5, 12, 9, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
       if (di) g.drawImage(di, d.x - 14 * kz, d.y - 14 * kz, 28 * kz, 28 * kz); else { g.fillStyle = '#fff'; g.fillRect(d.x - 10, d.y - 10, 20, 20); }
     }
@@ -268,8 +318,11 @@ class Painter {
     for (const k of [...ks].sort((a, b) => (a.id === opt.me) - (b.id === opt.me) || (a.air > 0) - (b.air > 0))) {
       g.save(); g.translate(k.x, k.y);
       if (k.out) g.globalAlpha = 0.35;
-      // In the air: a bit bigger, shadow left behind on the ground. Zapped: shrunk.
-      const z = (k.air > 0 ? 1.28 : 1) * (k.small > 0 ? 0.62 : 1) * kz;
+      // Falling off the edge: spin away and shrink into the void.
+      const fall = k.fall > 0 ? Math.max(0.05, Math.min(1, k.fall / 1.1)) : 1;
+      if (fall < 1) { g.globalAlpha = fall; g.rotate((1 - fall) * 8); }
+      // In the air: a bit bigger, shadow left behind on the ground. Zapped: shrunk. A drift starts with a little hop.
+      const z = (k.air > 0 ? 1.28 : 1) * (k.small > 0 ? 0.62 : 1) * (1 + Math.max(0, k.hop || 0) * 0.8) * fall * kz;
       if (k.air > 0) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(6, 12, 16, 11, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.translate(-3, -6); }
       if (k.shield > 0) {
         const pulse = 0.55 + Math.sin(now / 120) * 0.15;
@@ -279,15 +332,31 @@ class Painter {
       g.rotate(k.a); g.scale(z, z);
       const sp = this.flame(k, now);
       if (sp) { const h = 44 * sp.scale, w = sp.img.naturalWidth * h / sp.img.naturalHeight; g.drawImage(sp.img, -13 - w, -h / 2, w, h); }
+      // Drift sparks off the back wheels: blue, then orange, then purple as the mini-turbo charges.
+      if (k.drift && k.dc > 0.6) {
+        const col = k.dc > 2.4 ? ['#b388ff', '#e1bee7'] : k.dc > 1.4 ? ['#ff9100', '#ffe082'] : ['#29b6f6', '#e1f5fe'];
+        for (let i = 0; i < 6; i++) {
+          const sy = (i % 2 ? 1 : -1) * 11, t = (now / 40 + i * 1.7) % 6;
+          g.fillStyle = col[i % 2]; g.beginPath(); g.arc(-15 - t * 2.4, sy + Math.sin(now / 30 + i) * 3, 3.2 - t * 0.35, 0, Math.PI * 2); g.fill();
+        }
+      }
       const ki = art(KART_ART[k.color]);
-      if (ki) {
+      if (k.torp > 0) {
+        // Torpedo (until its art arrives): a dark bullet with red fins.
+        const ti = art('torpedo');
+        if (ti) g.drawImage(ti, -26, -16, 52, 32);
+        else {
+          g.fillStyle = '#d32f2f'; g.beginPath(); g.moveTo(-22, -16); g.lineTo(-10, -8); g.lineTo(-10, 8); g.lineTo(-22, 16); g.closePath(); g.fill();
+          g.fillStyle = '#263238'; g.beginPath(); g.ellipse(2, 0, 24, 12, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#90a4ae'; g.beginPath(); g.ellipse(6, -4, 12, 4, 0, 0, Math.PI * 2); g.fill();
+        }
+      } else if (ki) {
         g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(2, 3, 17, 12, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
         g.drawImage(ki, -17, -13, 34, 26);
       } else {
         g.fillStyle = '#222'; g.fillRect(-11, -10, 7, 4); g.fillRect(-11, 6, 7, 4); g.fillRect(5, -10, 6, 4); g.fillRect(5, 6, 6, 4);
         g.fillStyle = k.color; g.beginPath(); g.roundRect(-12, -7, 26, 14, 5); g.fill();
       }
-      if (k.dc > 0.7) { g.strokeStyle = k.dc > 1.5 ? '#ff7043' : '#64b5f6'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 21, 0, Math.PI * 2); g.stroke(); }
       g.restore();
     }
   }
@@ -300,7 +369,7 @@ class Painter {
     for (const k of view.karts) {
       const p = m.transformPoint(new DOMPoint(k.x, k.y));
       const sx = p.x / d; let sy = p.y / d;
-      if (sx < -40 || sy < -40 || sx > this.cw + 40 || sy > this.ch + 40) continue;
+      if (sx < -40 || sy < -40 || sx > this.cw + 40 || sy > this.ch + 40 || k.fall > 0) continue;
       // Faces and name tags are drawn once into little pictures and reused (much faster with lots of karts).
       const fs = faceSprite(k.person, k.ouch > 0 ? 'ouch' : k.win ? 'win' : 'idle', fr, k.ring || k.color, Math.max(1.5, (k.ring ? 3 : 2) * worldScale), d);
       g.drawImage(fs, sx - fs.w / 2, sy - fs.w / 2, fs.w, fs.w);
@@ -333,7 +402,6 @@ class Painter {
     let f = -1, scale = 1;
     if (fx.mode === 'boost') f = t < 60 ? 1 : t < 120 ? 2 : 3 + (Math.floor(t / 60) % 4);
     else if (fx.mode === 'end' && t < 180) f = 7 + Math.floor(t / 60);
-    else if (charged) { f = Math.floor(now / 70) % 3; scale = k.dc > 1.5 ? 1 : 0.8; }
     if (f < 0) return null;
     const img = art(SPARKS[f]);
     return img ? { img, scale } : null;
@@ -490,7 +558,9 @@ export class Chase extends Painter {
     this.drawFaces(g, view, { ...opt, chase: true }, z);
     // Little map of the whole track: where everyone is.
     const mm = this.minimap(view.tr);
-    const mx = this.cw - this.miniW - 8, my = 8;
+    // On a full-screen sideways phone the top bar sits over the race, so the map goes below it.
+    const my = this.canvas.closest?.('.kt-solo') && matchMedia('(orientation: landscape) and (max-height: 600px)').matches ? 50 : 8;
+    const mx = this.cw - this.miniW - 8;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.drawImage(mm, mx, my, this.miniW, this.miniH);
     const sx = this.miniW / W, sy = this.miniH / H;

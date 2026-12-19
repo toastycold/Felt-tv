@@ -14,6 +14,9 @@ const dot = (c) => `<span class="kt-dot" style="--c:${c}"></span>`;
 const ord = (n) => (n ? `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th'}` : '–');
 const ITEM_ART = { boost: 'rocket', oil: 'oil', die: 'item-die', shield: 'item-shield', chips: 'item-chips', zap: 'item-zap' };
 const ITEM_ICON = Object.fromEntries(Object.entries(ITEM_ART).map(([k, v]) => [k, `<img src="${artUrl(v)}" alt="${k}">`]));
+// Items still waiting for their ChatGPT art use an emoji for now.
+Object.assign(ITEM_ICON, { seek: '<span class="em">🎯</span>', dice3: ITEM_ICON.die, gold: '<span class="em">🌟</span>', joker: '<span class="em">🃏</span>', torpedo: '<span class="em">🛸</span>' });
+const ROULETTE = ['boost', 'oil', 'die', 'shield', 'chips', 'zap', 'seek', 'joker'];
 const MODE_INFO = {
   gp: { icon: '🏆', name: 'Grand Prix', text: 'Race a cup of tracks, points for every place' },
   vs: { icon: '🏁', name: 'VS Race', text: 'Pick any track for one race' },
@@ -99,6 +102,9 @@ function styles() {
   .kt-pod { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; font-weight: 800; font-size: .85rem; }
   .kt-pod.p1 { left: 50%; top: 14%; } .kt-pod.p2 { left: 19%; top: 38%; } .kt-pod.p3 { left: 82%; top: 47%; }
   .kt-ctl button .ic { position: relative; display: block; }
+  .kt-ctl button .ic .em { font-size: 1.6em; line-height: 1; }
+  .kt-ctl [data-k=i].rolling { animation: ktroll .18s linear infinite; border-color: #fff; }
+  @keyframes ktroll { 50% { transform: scale(1.06); } }
   .kt-ctl button .ic .x { position: absolute; right: -.2em; bottom: -.2em; font-style: normal; font-size: .55em; background: #111; border-radius: 99px; padding: 0 .3em; }
   .kt-stage.chase { display: block; }
   .kt-stage.chase canvas { border-radius: 0; box-shadow: none; }
@@ -144,6 +150,38 @@ function styles() {
   .kt-solo .kt-bar button { background: rgba(0,0,0,.35); border: 0; color: #fff; border-radius: 8px; padding: .25rem .55rem; font-size: 1rem; min-width: 2.2rem; }
   .kt-solo .kt-bar [data-zoom] { font-size: 1.3rem; font-weight: 800; line-height: 1; padding: .2rem .5rem; }
   .kt-solo .kt-ctl { --b: min(21vw, 92px, 12dvh); }
+  .kt-rot { display: none; }
+  @media (orientation: portrait) {
+    .kt-solo:not(.upright-ok) .kt-rot { display: grid; position: absolute; inset: 0; z-index: 5; place-content: center; justify-items: center; gap: .5rem; text-align: center;
+      background: rgba(8,28,16,.94); border-radius: 16px; padding: 1rem; }
+    .kt-rot div { font-size: 3.5rem; animation: ktrot 1.6s ease-in-out infinite; }
+    .kt-rot b { font-size: 1.3rem; } .kt-rot span { opacity: .8; }
+  }
+  @keyframes ktrot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  /* Sideways phones: a compact menu that fits a short, wide screen. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .kt-menu { padding: .45rem .8rem .6rem; gap: .35rem; max-height: 98%; }
+    .kt-logo { font-size: 1.5rem; }
+    .kt-modes { grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+    .kt-mode { padding: .35rem .3rem; } .kt-mode i { font-size: 1.5rem; } .kt-mode b { font-size: .95rem; } .kt-mode small { display: none; }
+    .kt-set { grid-template-columns: 1fr 1fr; gap: .25rem .8rem; } .kt-set span { min-width: 0; }
+    .kt-tog { padding: .25rem .6rem; font-size: .85rem; }
+    .kt-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; } .kt-card { padding: .3rem; } .kt-card small { display: none; } .kt-card b { font-size: .8rem; }
+    .kt-cupicon { font-size: 1.8rem; line-height: 1.1; }
+    .kt-pickhead h2 { font-size: 1.2rem; }
+    .kt-next, .kt-menu .btn-big { padding: .4rem 1.2rem; font-size: 1rem; min-width: 0; }
+    .kt-phone .kt-ctl { --b: min(22vw, 34vh, 120px); }
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    /* Sideways phone: the race fills the whole screen, bar on top, buttons in the corners. */
+    .kt-solo { position: fixed; inset: 0; z-index: 30; background: #0b1a12; gap: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .kt-solo .kt-bar { position: absolute; top: .3rem; left: calc(.5rem + env(safe-area-inset-left)); right: calc(.5rem + env(safe-area-inset-right)); z-index: 3; pointer-events: none; text-shadow: 0 1px 3px #000; }
+    .kt-solo .kt-bar button { pointer-events: auto; }
+    .kt-solo .kt-arena { flex: 1; min-height: 0; }
+    .kt-solo .kt-arena canvas { border-radius: 0; }
+  }
+  .kt-solo.menu .kt-ctl, .kt-solo.menu .kt-tilt { display: none; }
   @media (orientation: landscape) {
     .kt-solo .kt-ctl { position: absolute; left: .3rem; right: .3rem; bottom: .3rem; pointer-events: none; --b: min(15vw, 17dvh, 100px); }
     .kt-solo .kt-ctl button { pointer-events: auto; background: rgba(0,0,0,.28); }
@@ -180,11 +218,12 @@ class Mirror {
       fl = fl || 0;
       Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, sv: sv || 0, boost, dc, laps, pos, item, done: !!done, spin: !!spin,
         shield: fl & 1 ? 1 : 0, small: fl & 2 ? 1 : 0, air: fl & 4 ? 1 : 0, out: !!(fl & 8), ouch: fl & 16 ? 1 : 0, win: !!(fl & 32),
+        drift: fl & 64 ? -1 : fl & 128 ? 1 : 0, fall: fl & 256 ? 0.5 : 0, torp: fl & 512 ? 1 : 0, roll: fl & 1024 ? 1 : 0,
         balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0 });
       return k;
     });
     v.slicks = (snap.sl || []).map(([x, y, kind]) => ({ x, y, kind: kind === 1 ? 'chips' : 'oil' }));
-    v.dice = (snap.dc || []).map(([x, y, rot]) => ({ x, y, rot }));
+    v.dice = (snap.dc || []).map(([x, y, rot, seek]) => ({ x, y, rot, seek }));
     [...(snap.bx || '')].forEach((c, i) => { if (v.boxes[i]) v.boxes[i].t = c === '1' ? 0 : 1; });
   }
   view(dt) {
@@ -217,10 +256,11 @@ class Mirror {
 }
 
 function snapshot(r, s) {
-  const flags = (k) => (k.shield > 0 ? 1 : 0) | (k.small > 0 ? 2 : 0) | (k.air > 0 ? 4 : 0) | (k.out ? 8 : 0) | (k.ouch > 0 ? 16 : 0) | (k.win ? 32 : 0);
+  const flags = (k) => (k.shield > 0 ? 1 : 0) | (k.small > 0 ? 2 : 0) | (k.air > 0 ? 4 : 0) | (k.out ? 8 : 0) | (k.ouch > 0 ? 16 : 0) | (k.win ? 32 : 0)
+    | (k.drift < 0 ? 64 : 0) | (k.drift > 0 ? 128 : 0) | (k.fall > 0 ? 256 : 0) | (k.torp > 0 ? 512 : 0) | (k.roll > 0 ? 1024 : 0);
   return {
     r: s.round, rid: s.rid || 0, tr: s.track, m: r.mode, t: r2(r.t), at: Date.now(),
-    dc: r.dice.map((d) => [r2(d.x), r2(d.y), r2(d.rot)]),
+    dc: r.dice.map((d) => [r2(d.x), r2(d.y), r2(d.rot), d.seek ? 1 : 0]),
     k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses]),
     sl: r.slicks.map((x) => [r2(x.x), r2(x.y), x.kind === 'chips' ? 1 : 0]),
     bx: r.boxes.map((b) => (b.t > 0 ? 0 : 1)).join(''),
@@ -238,6 +278,7 @@ class Runner {
     this.side = root.querySelector('.kt-side');
     this.over = root.querySelector('.kt-over');
     this.arena = chase ? new Chase(root.querySelector('canvas')) : new Arena(root.querySelector('canvas'));
+    this.chaseMode = chase;
     this.race = null; this.round = -1; this.sent = -1; this.last = performance.now(); this.lastSnap = 0; this.lastHud = 0;
     this.ro = new ResizeObserver(() => this.fit());
     this.ro.observe(this.stage);
@@ -246,6 +287,16 @@ class Runner {
   }
 
   destroy() { cancelAnimationFrame(this.raf); this.ro.disconnect(); }
+
+  /** Follow cam screens: flip to the whole track and back (🗺️). */
+  setWhole(on) {
+    if (!this.chaseMode) return;
+    const c = this.root.querySelector('canvas');
+    this.arena = on ? new Arena(c) : new Chase(c);
+    this.stage.classList.toggle('chase', !on);
+    this.compact = true;
+    this.fit();
+  }
 
   fit() {
     const r = this.stage.getBoundingClientRect();
@@ -257,6 +308,8 @@ class Runner {
     if (!this.source && ['intro', 'play', 'result'].includes(s.phase) && raceKey(s) !== this.rk) this.newRace(s, players, live);
     if (s.phase === 'play' && !this.playing) { this.playing = true; if (this.sound) sfx('go'); }
     if (s.phase !== 'play') this.playing = false;
+    // Menus hide the driving buttons so nothing sits on top of them.
+    this.root.closest('.kt-solo')?.classList.toggle('menu', ['choose', 'over'].includes(s.phase) || !!s.paused);
     this.overlay(s, players);
   }
 
@@ -336,11 +389,11 @@ class Runner {
         r.step(dt);
         if (r.over && r.t - r.over.at > 1.5 && this.sent !== this.rk) {
           this.sent = this.rk;
-          const places = {}, bests = {};
-          for (const k of r.karts) if (!k.cpu) { places[k.id] = k.place; if (k.best) bests[k.id] = k.best; }
+          const places = {}, bests = {}, pops = {};
+          for (const k of r.karts) if (!k.cpu) { places[k.id] = k.place; pops[k.id] = k.hits; if (k.best) bests[k.id] = k.best; }
           const winner = r.karts.find((k) => k.place === 1);
           if (winner) winner.win = true;
-          this.send('game:result', { round: this.round, rid: this.rid, places, bests });
+          this.send('game:result', { round: this.round, rid: this.rid, places, bests, pops });
           if (r.mode === 'time') this.saveTimes(r, s);
         }
       } else if (s.phase !== 'intro' && s.phase !== 'play') r.stepIdle(dt);
@@ -349,7 +402,7 @@ class Runner {
       if (this.hud && now - this.lastHud > 250) {
         this.lastHud = now;
         const k = {};
-        for (const x of r.karts) if (!x.cpu) k[x.id] = [x.pos, Math.min(LAPS, x.laps + 1), x.item || '', x.done || x.out ? 1 : 0, x.balloons, x.uses, r2(x.best)];
+        for (const x of r.karts) if (!x.cpu) k[x.id] = [x.pos, Math.min(LAPS, x.laps + 1), x.item || '', x.done || x.out ? 1 : 0, x.balloons, x.uses, r2(x.best), x.roll > 0 ? 1 : 0];
         this.hud({ r: this.round, m: r.mode, k });
       }
     }
@@ -369,10 +422,10 @@ class Runner {
     if (this.onMe && view && this.me && s.phase === 'play') {
       const k = view.karts.find((x) => x.id === this.me);
       if (k) {
-        const key = `${s.round}|${k.pos}|${k.laps}|${k.item}|${k.uses}|${k.done}|${k.balloons}|${k.out}|${view.karts.length}`;
+        const key = `${s.round}|${k.pos}|${k.laps}|${k.item}|${k.uses}|${k.roll > 0}|${k.done}|${k.balloons}|${k.out}|${view.karts.length}`;
         if (key !== this.meKey) {
           this.meKey = key;
-          this.onMe({ pos: k.pos, lap: Math.min(LAPS, k.laps + 1), item: k.item || '', uses: k.uses || 0, done: !!k.done, n: view.karts.length, battle: !!view.battle, balloons: k.balloons, out: !!k.out, time: (view.mode || this.s?.mode) === 'time' || s.mode === 'time' });
+          this.onMe({ pos: k.pos, lap: Math.min(LAPS, k.laps + 1), item: k.item || '', uses: k.uses || 0, rolling: k.roll > 0, done: !!k.done, n: view.karts.length, battle: !!view.battle, balloons: k.balloons, out: !!k.out, time: (view.mode || this.s?.mode) === 'time' || s.mode === 'time' });
         }
       }
     }
@@ -520,8 +573,8 @@ function overlayHtml(s, players, { me, compact, buttons, solo, board }) {
   const mark = (id) => dot(teamOf(s, id) !== undefined ? TEAM_COLORS[teamOf(s, id)] : colorOf(s, id));
   const time = s.mode === 'time', battle = s.mode === 'battle';
   const table = (ids, gain) => `<div class="kt-table">${ids.map((id, i) => `
-      <span>${gain ? ord(s.last?.places?.[id]) : ord(i + 1)}</span>${mark(id)}<span class="${id === me ? 'me' : ''}">${name(id)}</span>
-      <span class="gain">${gain ? (time ? fmtTime(s.last?.bests?.[id]) : `+${POINTS[(s.last?.places?.[id] || 99) - 1] || 0}`) : ''}</span><span class="pts">${pts(id)}</span>`).join('')}</div>`;
+      <span>${gain && !battle ? ord(s.last?.places?.[id]) : ord(i + 1)}</span>${mark(id)}<span class="${id === me ? 'me' : ''}">${name(id)}</span>
+      <span class="gain">${gain ? (time ? fmtTime(s.last?.bests?.[id]) : battle ? `🎈 ${s.last?.pops?.[id] || 0}` : `+${POINTS[(s.last?.places?.[id] || 99) - 1] || 0}`) : ''}</span><span class="pts">${pts(id)}</span>`).join('')}</div>`;
   const teamLine = () => {
     if (!s.teams) return '';
     const tot = [0, 0];
@@ -542,7 +595,7 @@ function overlayHtml(s, players, { me, compact, buttons, solo, board }) {
       ${me ? `<div>You're the ${dot(colorOf(s, me))} <b>${esc(colorName(s, me))}</b> kart${youTeam}</div>` : ''}<div class="kt-count"></div>${tip}${grid}</div>`;
   }
   if (s.phase === 'result') {
-    const ids = Object.keys(s.last?.places || {}).sort((a, b) => s.last.places[a] - s.last.places[b]);
+    const ids = Object.keys(s.last?.places || {}).sort((a, b) => battle ? (s.last.pops?.[b] || 0) - (s.last.pops?.[a] || 0) : s.last.places[a] - s.last.places[b]);
     const fam = time && board?.length ? `<div class="kt-fam"><b>🏆 Family best laps: ${esc(trackName(s))}</b>${board.map((x, i) => `<div>${i + 1}. ${esc(x.name)} <b>${fmtTime(x.lines / 1000)}</b></div>`).join('')}</div>` : '';
     return `<div class="kt-banner"><h2>${what} ${s.round} results</h2>${table(ids, true)}${teamLine()}${fam}<div class="sub" style="margin-top:.4rem">Next: ${what.toLowerCase()} ${s.round + 1} of ${s.races}</div></div>`;
   }
@@ -708,8 +761,18 @@ function controls(box, push) {
   const itemBtn = ctl.querySelector('[data-k=i]');
   return {
     inp,
-    setItem(item, uses = 0) {
+    setItem(item, uses = 0, rolling = false) {
       const ic = itemBtn.querySelector('.ic');
+      // The roulette: icons flick past like a slot machine until the item lands.
+      clearInterval(this.spin); this.spin = 0;
+      if (rolling) {
+        let n = 0;
+        const tick = () => { ic.innerHTML = ITEM_ICON[ROULETTE[n++ % ROULETTE.length]]; ic.dataset.h = ''; navigator.vibrate?.(6); };
+        tick(); this.spin = setInterval(tick, 90);
+        itemBtn.classList.add('has', 'rolling');
+        return;
+      }
+      itemBtn.classList.remove('rolling');
       const h = (ITEM_ICON[item] || '–') + (item && uses > 1 ? `<i class="x">×${uses}</i>` : '');
       if (ic.dataset.h !== h) { ic.dataset.h = h; ic.innerHTML = h; }
       itemBtn.classList.toggle('has', !!item);
@@ -759,8 +822,8 @@ export function renderPlayer(el, ctx) {
   phone.root.style.setProperty('--me', c);
   if (s.round !== phone.round && s.phase === 'intro') { phone.round = s.round; phone.pad.reset(); }
   const h = phone.hud?.r === s.round ? phone.hud.k?.[me] : null;
-  const [pos, lap, item, done, balloons, uses, best] = h || [0, 1, '', 0, BALLOONS, 0, 0];
-  phone.pad.setItem(s.phase === 'play' ? item : '', uses);
+  const [pos, lap, item, done, balloons, uses, best, rolling] = h || [0, 1, '', 0, BALLOONS, 0, 0, 0];
+  phone.pad.setItem(s.phase === 'play' ? item : '', uses, !!rolling && s.phase === 'play');
   const meP = players.find((p) => p.id === me);
   const racing = s.phase === 'play' && h;
   const top = `<span class="who">${dot(c)}<span>${esc(meP?.name || '')} · ${s.points?.[me] || 0} pts</span></span>
@@ -790,9 +853,10 @@ export function renderPlayer(el, ctx) {
 // Solo on one phone, and play nearby: the race on top, buttons underneath.
 // ===================================================================================
 function phoneScreen(el, { runnerOpts, pad }) {
-  const cam = runnerOpts.chase ? '<button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="1" aria-label="Zoom in">+</button><button data-cam aria-label="Camera">🧭</button>' : '';
+  const cam = runnerOpts.chase ? '<button data-whole aria-label="Whole track">🗺️</button><button data-zoom="-1" aria-label="Zoom out">−</button><button data-zoom="1" aria-label="Zoom in">+</button><button data-cam aria-label="Camera">🧭</button>' : '';
   el.innerHTML = `<div class="kt-solo"><div class="kt-bar"><span class="kt-stat grow"></span>${cam}<button data-mute></button><button data-pause aria-label="Pause">⏸</button></div>
-    <div class="kt-arena"></div><div class="kt-pad"></div></div>`;
+    <div class="kt-arena"></div><div class="kt-pad"></div>
+    <div class="kt-rot"><div>📱↻</div><b>Turn your phone sideways</b><span>Felt Karts plays best that way.</span><button class="btn" data-rotok>Play upright anyway</button></div></div>`;
   const root = el.querySelector('.kt-solo');
   const stat = root.querySelector('.kt-stat');
   let padApi = null;
@@ -801,7 +865,7 @@ function phoneScreen(el, { runnerOpts, pad }) {
     onMe: (k) => {
       const what = k.battle ? (k.out ? 'out!' : '🎈'.repeat(Math.max(0, k.balloons))) : k.done ? 'finished!' : `lap ${k.lap}/${LAPS}`;
       stat.innerHTML = `<span class="kt-place">${ord(k.pos)}<small>of ${k.n} · ${what}</small></span>`;
-      padApi?.setItem(k.item, k.uses);
+      padApi?.setItem(k.item, k.uses, k.rolling);
     },
   });
   padApi = controls(root.querySelector('.kt-pad'), pad);
@@ -810,6 +874,18 @@ function phoneScreen(el, { runnerOpts, pad }) {
   mute.onclick = () => { setMuted(!isMuted()); unlock(); showMute(); };
   showMute();
   root.querySelector('[data-pause]').onclick = () => { unlock(); runnerOpts.send('game:pause'); };
+  // 🗺️ flips between the follow cam and the whole track (remembered per phone).
+  const wholeBtn = root.querySelector('[data-whole]');
+  const whole = () => { try { return localStorage.getItem('kt-whole') === '1'; } catch { return false; } };
+  if (wholeBtn) {
+    const show = () => { wholeBtn.style.opacity = whole() ? '1' : '.55'; root.querySelectorAll('[data-zoom],[data-cam]').forEach((b) => { b.hidden = whole(); }); };
+    wholeBtn.onclick = () => { try { localStorage.setItem('kt-whole', whole() ? '0' : '1'); } catch { /* fine */ } runner.setWhole(whole()); show(); };
+    if (whole()) runner.setWhole(true);
+    show();
+  }
+  // Sideways: ask once, and on Android go full screen and lock to landscape on the first tap.
+  root.querySelector('[data-rotok]').onclick = () => { root.classList.add('upright-ok'); };
+  root.addEventListener('pointerdown', landscape, { once: true });
   root.querySelectorAll('[data-zoom]').forEach((b) => { b.onclick = () => { setZoom(Number(b.dataset.zoom)); showZoom(); }; });
   const showZoom = () => root.querySelectorAll('[data-zoom]').forEach((b) => { const v = zoomStep(); b.disabled = b.dataset.zoom === '1' ? v >= ZOOMS.length - 1 : v <= 0; b.style.opacity = b.disabled ? '.4' : '1'; });
   showZoom();
@@ -825,6 +901,15 @@ function phoneScreen(el, { runnerOpts, pad }) {
   };
   size(); addEventListener('resize', size); setTimeout(size, 100);
   return { root, runner, pad: padApi, stat, round: -1 };
+}
+
+function landscape() {
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen && matchMedia('(pointer: coarse)').matches) {
+      el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    } else screen.orientation?.lock?.('landscape')?.catch?.(() => {});
+  } catch { /* not supported */ }
 }
 
 let solo = null;

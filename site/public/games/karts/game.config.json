@@ -25,16 +25,16 @@
   },
   "hideSuggestWhilePlaying": true,
   "howTo": {
-    "goal": "Score the most points over the 3 races of the Felt Cup.",
+    "goal": "Win the cup: score the most points over its races.",
     "steps": [
-      "Pick a mode: Felt Cup (3 races), Balloon Battle (pop everyone's balloons), or Time Trial (beat the family's best lap). Race on the TV, or on phones with a camera that follows your kart. Teams are optional.",
+      "Pick a mode: Grand Prix (a cup of races), VS Race (one track), Balloon Battle or Time Trial. Each phone follows its own kart; tap 🗺️ to see the whole track instead.",
       "Your kart drives itself forward. Steer with ◀ ▶, or turn on Tilt and tip your phone like a wheel.",
-      "Hold Drift through a corner until the sparks turn blue, then orange, and let go for a boost. Press Drift right as GO! hits for a rocket start.",
-      "Drive through ? boxes and tap Item: 🚀 rocket, 🛢️ oil (spins people out), chip pile (slows them down), 🎲 a die you throw ahead, 🃏 a card shield that blocks one hit, ⚡ lightning that shrinks everyone ahead (last place only).",
-      "Yellow arrow pads give a boost, ramps launch you over trouble, and watch out for the spinner arm sweeping across the road. The dirt shortcut is slow unless you hit it with a rocket.",
-      "Points for each place: 10, 8, 6, 5, 4, 3, 2, 1. In Balloon Battle, every hit pops a balloon; lose all 3 and you're out."
+      "To drift, hold Drift while turning. Steer into the turn to charge faster: sparks go blue, then orange, then purple. Let go for a bigger boost each time. Press Drift right as GO! hits for a rocket start.",
+      "Drive through a ? box and the item slot spins like a slot machine. Tap Item to stop it early. Items: 🚀 rocket, 🌟 golden rocket (boost again and again), oil, chip pile, 🎲 die (rolls straight), 🎯 seeking die (chases the kart ahead), three dice, 🃏 joker (steals someone's item), card shield, and for last place only ⚡ lightning and the torpedo that drives you up the pack.",
+      "On Rainbow Felt there are no walls. Drive off the edge and you fall and lose a few seconds. Hit gorge jumps fast, and ride the star pads through the sky.",
+      "Points for each place: 10, 8, 6, 5, 4, 3, 2, 1. In Balloon Battle you score a point for every balloon you pop. Ram someone while boosting to steal one of theirs."
     ],
-    "phone": "Hold your phone sideways. Left thumb steers, right thumb drifts and uses items. Your place, lap and item show at the top.",
+    "phone": "Turn your phone sideways. Left thumb steers, right thumb drifts and uses items. Your place, lap and item show at the top.",
     "tips": [
       "Karts at the back get rockets and lightning more often, so you're never out of it.",
       "Drop oil or chips right after a corner, where people can't see it coming.",

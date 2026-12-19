@@ -36,8 +36,11 @@ export const TRACKS = [
     boxes: [0.12, 0.3, 0.45, 0.7, 0.88], pads: [[0.06, 0], [0.38, 0], [0.8, -14]], ramps: [0.22, 0.95], spinners: [[0.6, 1]], shortcut: [506, 590] },
   { name: 'Boardwalk Boulevard', square: true, start: 0.04, pts: [[150, 1350], [150, 150], [700, 150], [700, 600], [1000, 600], [1000, 150], [1700, 150], [1700, 500], [1400, 500], [1400, 800], [2250, 800], [2250, 1350], [1700, 1350], [1700, 1100], [1100, 1100], [1100, 1350]],
     boxes: [0.08, 0.3, 0.58, 0.72, 0.9], pads: [[0.15, 0], [0.62, 0], [0.82, 0]], ramps: [0.37, 0.98], spinners: [[0.12, 1], [0.68, -1]], shortcut: [418, 494] },
-  { name: 'Rainbow Felt', square: true, theme: 'rainbow', start: 0.1, pts: [[150, 150], [2250, 150], [2250, 1350], [1650, 1350], [1650, 550], [1350, 550], [1350, 1350], [800, 1350], [800, 550], [500, 550], [500, 1350], [150, 1350]],
-    boxes: [0.05, 0.25, 0.52, 0.68, 0.88], pads: [[0.12, 0], [0.35, 0], [0.6, 0], [0.95, 0]], ramps: [0.2, 0.78], spinners: [[0.31, 1], [0.92, -1]], shortcut: [426, 506] },
+  { name: 'Rainbow Felt', theme: 'rainbow', void: true,
+    pts: [[250, 1300], [700, 1330], [950, 1380], [1250, 1310], [1340, 1130], [1170, 980], [1000, 1090], [1060, 1290], [1350, 1400], [1600, 1395], [1900, 1390], [2200, 1300], [2280, 1080], [2180, 900], [1900, 740], [1600, 570], [1350, 420], [1050, 260], [750, 280], [560, 500], [700, 780], [620, 1020], [380, 1080], [200, 1200]],
+    // gaps: no road here. A gorge you jump with speed; a star ramp that launches you across the sky.
+    gaps: [[0.355, 0.405, 'gorge'], [0.565, 0.675, 'star']], over: [[0.27, 0.34]],
+    boxes: [0.06, 0.2, 0.47, 0.73, 0.9], pads: [[0.1, 0], [0.32, 0], [0.52, 0]], ramps: [0.82], spinners: [], shortcut: null },
 ];
 
 // Balloon battle arenas: the floor is the whole table; walls are rows of giant dice [x, y, w, h].
@@ -113,6 +116,10 @@ export function buildTrack(def) {
   tr.spinners = (def.spinners || []).map(([f, sd]) => { const i = Math.floor(N * f); const [x, y] = side(i, sd * (HW + 8)); return { x, y, len: HW * 2 - 6, ph: f * 7 }; });
   tr.spinner = tr.spinners[0] || null;
   if (def.shortcut) { const [i, j] = def.shortcut; tr.shortcut = { i, j, a: path[i], b: path[j] }; }
+  tr.void = !!def.void;
+  tr.gaps = (def.gaps || []).map(([f0, f1, kind]) => { const i0 = Math.floor(N * f0), i1 = Math.floor(N * f1); return { i0, i1, kind, len: (i1 - i0) * STEP, x: path[i0][0], y: path[i0][1], a: tangent(i0) }; });
+  tr.gapAt = (i) => tr.gaps.find((g) => i >= g.i0 && i <= g.i1) || null;
+  tr.over = (def.over || []).map(([f0, f1]) => [Math.floor(N * f0), Math.floor(N * f1)]);
   return tr;
 }
 
@@ -136,7 +143,7 @@ export function buildArena(i = 0) {
     const A = nav[a], B = nav[b], d = Math.hypot(A.x - B.x, A.y - B.y);
     if (d < 230 && sees(walls, A.x, A.y, B.x, B.y, 30)) { A.to.push([b, d]); B.to.push([a, d]); }
   }
-  return (arenaCache[i] = { battle: true, def, index: i, path: [], N: 0, pads: [], ramps: [], spinners: [], spinner: null, shortcut: null, walls, nav, circle });
+  return (arenaCache[i] = { battle: true, def, index: i, path: [], N: 0, pads: [], ramps: [], spinners: [], spinner: null, shortcut: null, gaps: [], over: [], gapAt: () => null, walls, nav, circle });
 }
 export const sight = (tr, ax, ay, bx, by) => sees(tr.walls, ax, ay, bx, by);
 
@@ -216,6 +223,7 @@ export class Race {
         inp: { s: 0, d: 0 }, lane: (Math.random() - 0.5) * 40, done: false, place: 0, finishT: 0,
         shield: 0, small: 0, air: 0, hitCD: 0, padCD: 0, ouch: 0, balloons: BALLOONS, out: false, hits: 0,
         lapT0: 0, best: 0, total: 0,
+        drift: 0, hop: 0, roll: 0, pending: null, gold: 0, torp: 0, fall: 0, safe: 0, ma: 0,
       };
       if (this.battle) {
         const sp = this.tr.def.spawns[n % this.tr.def.spawns.length];
@@ -230,6 +238,7 @@ export class Race {
       }
       // Time trial: three rockets to use whenever you like.
       if (mode === 'time') { k.item = 'boost'; k.uses = 3; }
+      k.ma = k.a; k.safe = k.idx;
       return k;
     });
     this.boxes = mode === 'time' ? [] : boxSpots(this.tr).map(([x, y]) => ({ x, y, t: 0 }));
@@ -248,7 +257,7 @@ export class Race {
     k.inp.d = inp.d ? 1 : 0;
     const i = Number(inp.i) || 0;
     if (k.lastI === undefined) k.lastI = i;
-    else if (i > k.lastI) { k.lastI = i; this.useItem(k); }
+    else if (i > k.lastI) { k.lastI = i; if (k.roll > 0) k.roll = Math.min(k.roll, 0.25); else this.useItem(k); }
   }
 
   /** At "GO!": drift held for under 0.7s is a perfect start; held much longer, the wheels just spin. */
@@ -271,31 +280,69 @@ export class Race {
 
   /** What comes out of a ? box depends on how you're doing. */
   rollItem(k, order) {
-    if (this.battle) return pickWeighted([['die', 4], ['oil', 2], ['chips', 2], ['shield', 2], ['boost', 2]]);
+    if (this.battle) return pickWeighted([['die', 3], ['seek', 2], ['dice3', 1.5], ['oil', 2], ['chips', 2], ['shield', 2], ['boost', 2], ['joker', 0.8]]);
     const n = order.length, i = order.indexOf(k), f = i / Math.max(1, n - 1);
-    if (f < 0.34) return pickWeighted([['oil', 3], ['chips', 3], ['shield', 3], ['die', 2], ['boost', 0.5]]);
-    if (f < 0.67) return pickWeighted([['die', 3], ['boost', 2], ['shield', 2], ['chips', 2], ['oil', 1.5]]);
+    if (f < 0.34) return pickWeighted([['oil', 3], ['chips', 3], ['shield', 3], ['die', 2.5], ['dice3', 1], ['boost', 0.5]]);
+    if (f < 0.67) return pickWeighted([['die', 2], ['seek', 2.5], ['dice3', 1.5], ['boost', 2], ['shield', 1.5], ['chips', 1.5], ['oil', 1], ['joker', 1]]);
     const last = i === n - 1 && n >= 3;
-    return pickWeighted([['boost', 4], ['die', 3], ['shield', 1], ...(last ? [['zap', 1.4]] : [])]);
+    return pickWeighted([['boost', 3], ['gold', 2], ['seek', 2.5], ['joker', 1], ['shield', 0.5], ...(last ? [['torpedo', 2.5], ['zap', 1.2]] : [['zap', 0.3]])]);
+  }
+
+  /** Open a ? box: the item spins like a slot machine for a moment first. */
+  giveItem(k, order) {
+    k.pending = this.rollItem(k, order);
+    k.roll = 1.6; k.item = null; k.uses = 0;
+    this.on('roll', { id: k.id });
+  }
+
+  /** The kart (or foe) a seeking die goes after: the one just ahead in a race, the nearest in battle. */
+  seekTarget(k) {
+    const foes = this.karts.filter((o) => o !== k && !o.out && !o.done && (k.team === undefined || o.team !== k.team));
+    if (!foes.length) return null;
+    if (this.battle) return foes.reduce((b, o) => (Math.hypot(o.x - k.x, o.y - k.y) < Math.hypot(b.x - k.x, b.y - k.y) ? o : b));
+    const me = this.progress(k);
+    const ahead = foes.filter((o) => this.progress(o) > me).sort((a, b) => this.progress(a) - this.progress(b));
+    return ahead[0] || null;
+  }
+
+  throwDie(k, seek) {
+    this.dice.push({ x: k.x + Math.cos(k.a) * 26, y: k.y + Math.sin(k.a) * 26, a: k.a, v: (seek ? 380 : DIE_V) + k.v * 0.4, life: seek ? 6 : 2.4, arm: 0.3, owner: k.id, team: k.team, idx: k.idx, rot: 0, seek: seek ? this.seekTarget(k)?.id || null : null });
+    this.on('throw', { id: k.id, seek });
   }
 
   useItem(k) {
-    if (!k.item || k.done || k.out || k.air > 0) return;
+    if (!k.item || k.done || k.out || k.air > 0 || k.roll > 0 || k.fall > 0) return;
     const it = k.item;
     if (it === 'boost') { k.boost = 1.3; this.on('boost', { id: k.id }); }
-    else if (it === 'oil' || it === 'chips') {
+    else if (it === 'gold') {
+      // Golden rocket: boost as often as you like until it runs out.
+      if (k.gold <= 0) k.gold = 7;
+      k.boost = 1.0; this.on('boost', { id: k.id, gold: true });
+      return;
+    } else if (it === 'oil' || it === 'chips') {
       this.traps.push({ kind: it, x: k.x - Math.cos(k.a) * 28, y: k.y - Math.sin(k.a) * 28, arm: 0.4, life: 20, owner: k.id, team: k.team });
       this.on('drop', { id: k.id, kind: it });
-    } else if (it === 'die') {
-      this.dice.push({ x: k.x + Math.cos(k.a) * 24, y: k.y + Math.sin(k.a) * 24, a: k.a, v: DIE_V + k.v * 0.4, life: 2.6, arm: 0.3, owner: k.id, team: k.team, idx: k.idx, lane: 0, rot: 0 });
-      this.on('throw', { id: k.id });
-    } else if (it === 'shield') { k.shield = 10; this.on('shield', { id: k.id }); }
-    else if (it === 'zap') {
+    } else if (it === 'die' || it === 'dice3') this.throwDie(k, false);
+    else if (it === 'seek') this.throwDie(k, true);
+    else if (it === 'shield') { k.shield = 10; this.on('shield', { id: k.id }); }
+    else if (it === 'joker') {
+      // Joker: swipe the item from someone ahead of you (or nearby in battle). Nobody has one? You get a rocket.
+      const me = this.progress(k);
+      const marks = this.karts.filter((o) => o !== k && o.item && !o.out && (this.battle || this.progress(o) > me));
+      const o = marks[Math.floor(Math.random() * marks.length)];
+      if (o) { k.item = o.item; k.uses = o.uses || 1; o.item = null; o.uses = 0; this.on('steal', { id: k.id, from: o.id }); return; }
+      k.item = 'boost'; k.uses = 1;
+      return;
+    } else if (it === 'torpedo') {
+      // Torpedo: you become one for a few seconds, flying down the road and knocking karts aside.
+      k.torp = 5; k.boost = 0; this.on('torpedo', { id: k.id });
+    } else if (it === 'zap') {
       // Lightning: everyone ahead of you shrinks for a few seconds (a shield soaks it up).
       const me = this.progress(k);
       for (const o of this.karts) {
         if (o === k || o.done || this.progress(o) <= me || (k.team !== undefined && o.team === k.team)) continue;
         if (o.shield > 0) { o.shield = 0; this.on('block', { id: o.id }); continue; }
+        if (o.torp > 0) continue;
         o.small = 4; o.v *= 0.6; o.item = null;
       }
       this.on('zap', { id: k.id });
@@ -305,10 +352,10 @@ export class Race {
 
   /** Something got you. Returns true if it landed. */
   hit(k, kind, by) {
-    if (k.air > 0 || k.hitCD > 0 || k.out || k.done) return false;
+    if (k.air > 0 || k.hitCD > 0 || k.out || k.done || k.torp > 0 || k.fall > 0) return false;
     if (k.shield > 0) { k.shield = 0; this.on('block', { id: k.id }); return false; }
     if (kind === 'chips') { k.v *= 0.3; k.spin = 0.35; } else k.spin = 0.9;
-    k.hitCD = 1.4; k.ouch = 1.2; k.dc = 0;
+    k.hitCD = 1.4; k.ouch = 1.2; k.dc = 0; k.drift = 0;
     const att = by && this.kart(by);
     if (att && att !== k) att.hits++;
     this.on('hit', { id: k.id, by, kind });
@@ -361,7 +408,7 @@ export class Race {
       k.inp.d = 0;
       if (k.item && foe) {
         const facing = Math.abs(angDiff(k.a, Math.atan2(foe.y - k.y, foe.x - k.x)));
-        const want = (k.item === 'die' && facing < 0.3 && fd < 420 && sees(this.tr.walls, k.x, k.y, foe.x, foe.y)) || ((k.item === 'oil' || k.item === 'chips') && facing > 2.4 && fd < 160)
+        const want = ((k.item === 'die' || k.item === 'dice3') && facing < 0.3 && fd < 420 && sees(this.tr.walls, k.x, k.y, foe.x, foe.y)) || k.item === 'seek' || k.item === 'joker' || k.item === 'gold' || ((k.item === 'oil' || k.item === 'chips') && facing > 2.4 && fd < 160)
           || k.item === 'shield' || k.item === 'boost';
         if (want && Math.random() < dt * (1 + B.item * 3)) this.useItem(k);
       }
@@ -379,10 +426,33 @@ export class Race {
       const ahead = order[i - 1], behind = order[i + 1];
       const near = (o) => o && Math.hypot(o.x - k.x, o.y - k.y);
       const it = k.item;
-      const want = it === 'die' ? (ahead && near(ahead) < 260) : (it === 'oil' || it === 'chips') ? (behind && near(behind) < 140)
-        : it === 'boost' ? bend < 0.2 && k.boost <= 0 : true;
+      const want = (it === 'die' || it === 'dice3') ? (ahead && near(ahead) < 260) : (it === 'oil' || it === 'chips') ? (behind && near(behind) < 140)
+        : (it === 'boost' || it === 'gold') ? bend < 0.2 && k.boost <= 0 : it === 'torpedo' ? bend < 0.6 : true;
       if ((want && Math.random() < dt * (1 + B.item * 2)) || (it !== 'boost' && Math.random() < dt * B.item * 0.15)) this.useItem(k);
     }
+  }
+
+  /**
+   * Steering and drifting, Mario Kart style: hold Drift while turning to hop into a drift that
+   * locks your direction. Steer into the turn to tighten it (and charge faster), away to widen it.
+   * Sparks go blue, then orange, then purple; let go of Drift for a mini-turbo.
+   */
+  steer(k, dt) {
+    const held = k.inp.d && !k.done && !k.off;
+    if (k.air > 0) return;
+    if (held && !k.drift && Math.abs(k.inp.s) > 0.3 && k.v > 120) { k.drift = Math.sign(k.inp.s); k.dc = 0; k.hop = 0.18; }
+    if (k.drift && (!held || k.v < 90)) {
+      const tier = k.dc > 2.4 ? 3 : k.dc > 1.4 ? 2 : k.dc > 0.6 ? 1 : 0;
+      if (tier) { k.boost = Math.max(k.boost, [0, 0.55, 0.95, 1.4][tier]); this.on('boost', { id: k.id, drift: true, tier }); }
+      k.drift = 0; k.dc = 0;
+    }
+    const grip = Math.min(1, k.v / 110);
+    if (k.drift) {
+      const into = k.inp.s * k.drift;                     // -1 steering out of the turn .. 1 into it
+      const tight = 0.5 + 0.55 * (into + 1) / 2 * 1.5;    // about 0.5 (wide) to 1.3 (tight)
+      k.a += k.drift * tight * 2.35 * grip * dt;
+      k.dc += dt * (0.75 + 0.75 * Math.max(0, into));
+    } else k.a += k.inp.s * 2.5 * grip * dt;
   }
 
   step(dt) {
@@ -397,8 +467,23 @@ export class Race {
     const leadHuman = !this.battle && humans.length ? Math.max(...humans.map((k) => this.progress(k))) : null;
 
     for (const k of this.karts) {
-      for (const f of ['shield', 'small', 'hitCD', 'padCD', 'ouch']) if (k[f] > 0) k[f] -= dt;
+      for (const f of ['shield', 'small', 'hitCD', 'padCD', 'ouch', 'hop']) if (k[f] > 0) k[f] -= dt;
       if (k.out) continue;
+      // Item roulette finishing.
+      if (k.roll > 0) { k.roll -= dt; if (k.roll <= 0) { k.item = k.pending; k.uses = k.item === 'dice3' ? 3 : 1; k.pending = null; this.on('item', { id: k.id, item: k.item }); } }
+      if (k.gold > 0) { k.gold -= dt; if (k.gold <= 0 && k.item === 'gold') { k.item = null; k.uses = 0; } }
+      // Fell off Rainbow Felt: a moment later you're put back on the road (it costs a few seconds).
+      if (k.fall > 0) {
+        k.fall -= dt; k.v *= Math.pow(0.05, dt);
+        if (k.fall <= 0) {
+          // Back on the road; before a gap, far enough back to get up to jumping speed.
+          const g = tr.gaps.find((x) => k.safe >= x.i0 - 40 && k.safe <= x.i1);
+          const i = (((g ? g.i0 - 34 : k.safe - 3)) % N + N) % N, p = tr.path[i];
+          Object.assign(k, { x: p[0], y: p[1], a: tr.tangent(i), ma: tr.tangent(i), idx: i, safe: i, v: 0, hitCD: 1.6, drift: 0, dc: 0, air: 0, boost: g ? 0.9 : 0 });
+          this.on('respawn', { id: k.id });
+        }
+        continue;
+      }
       if ((k.bot || k.cpu) && !k.done) this.botThink(k, dt, order);
       // Robots ease off when far ahead of the people and push when far behind, so races stay close.
       let rubber = 1;
@@ -411,18 +496,24 @@ export class Race {
       const ground = k.air > 0 ? 1 : k.dirt ? DIRT : k.off ? FELT : 1;
 
       if (k.air > 0) k.air -= dt;
-      if (k.spin > 0) { k.spin -= dt; k.a += 11 * dt; k.v *= Math.pow(0.15, dt); }
+      if (k.torp > 0 && !this.battle) {
+        // Torpedo: the road drives you, fast.
+        k.torp -= dt;
+        const [tx, ty] = tr.side(k.idx + 14, 0);
+        k.a += angDiff(k.a, Math.atan2(ty - k.y, tx - k.x)) * Math.min(1, dt * 8); k.ma = k.a;
+        k.v += (BASE_V * this.speed * 1.9 - k.v) * Math.min(1, dt * 3);
+        k.drift = 0; k.dc = 0; k.spin = 0;
+      } else if (k.spin > 0) { k.spin -= dt; k.a += 11 * dt; k.ma = k.a; k.v *= Math.pow(0.15, dt); k.drift = 0; }
       else {
         const maxV = top * (k.boost > 0 ? 1.55 : 1) * ground * (k.done ? 0.55 : 1);
         k.v += (maxV - k.v) * Math.min(1, dt * (k.v < maxV ? 1.4 : 3.5));
-        const drift = k.inp.d && !k.done;
-        if (k.air <= 0) k.a += k.inp.s * 2.5 * (drift ? 1.45 : 1) * Math.min(1, k.v / 110) * dt;
-        if (drift && Math.abs(k.inp.s) > 0.25 && k.v > 140 && !k.off && k.air <= 0) k.dc += dt;
-        else if (k.air <= 0) { if (k.dc > 0.7) { k.boost = Math.max(k.boost, k.dc > 1.5 ? 1.0 : 0.6); this.on('boost', { id: k.id, drift: true }); } k.dc = 0; }
+        this.steer(k, dt);
       }
       k.boost -= dt;
-      k.x = Math.max(12, Math.min(W - 12, k.x + Math.cos(k.a) * k.v * dt));
-      k.y = Math.max(12, Math.min(H - 12, k.y + Math.sin(k.a) * k.v * dt));
+      // You travel the way you're moving; drifting, your kart points further into the corner than that.
+      k.ma += angDiff(k.ma, k.a) * Math.min(1, dt * (k.drift ? 5 : 16));
+      k.x = Math.max(12, Math.min(W - 12, k.x + Math.cos(k.ma) * k.v * dt));
+      k.y = Math.max(12, Math.min(H - 12, k.y + Math.sin(k.ma) * k.v * dt));
 
       if (this.battle) {
         // Walls stop you and you slide along them (no bouncing). Driving straight in slows you most.
@@ -454,6 +545,23 @@ export class Race {
           if (sd < 18 && st > 0.03 && st < 0.97) { k.dirt = true; ni = Math.round(i + (j - i) * st); dist = 0; }
         }
         k.idx = ni; k.off = dist > HW && !k.dirt;
+        if (tr.void) {
+          // Rainbow Felt: no rails. Jump the gaps, and don't drive off the edge.
+          const gp = tr.gapAt(ni), entering = tr.gaps.find((g) => prev < g.i0 && ni >= g.i0 && ni - prev < 40);
+          if (entering && k.air <= 0) {
+            if (entering.kind === 'star') { k.boost = Math.max(k.boost, 1.3); k.air = entering.len / (top * 1.45) + 0.3; this.on('star', { id: k.id }); }
+            else if (k.v > 170 || k.torp > 0) { k.air = entering.len / Math.max(k.v, 200) + 0.2; this.on('jump', { id: k.id }); }
+          }
+          if (k.air > 0 && gp) {
+            // In the air over a gap you drift toward the road on the other side.
+            const [tx, ty] = tr.side(ni + 12, 0);
+            k.a += angDiff(k.a, Math.atan2(ty - k.y, tx - k.x)) * Math.min(1, dt * 4); k.ma = k.a;
+            k.air = Math.max(k.air, 0.1); k.v = Math.max(k.v, 160);   // once you're launched, you make it across
+          } else if (k.air <= 0 && k.torp <= 0 && (dist > HW + 6 || gp)) {
+            k.fall = 1.1; k.drift = 0; k.dc = 0; this.on('fall', { id: k.id });
+          } else if (k.air <= 0 && dist < HW - 6) k.safe = ni;
+          if (k.torp > 0) k.safe = ni;
+        }
         if (!k.started && ni < N / 2) k.started = true;
         if (ni > N * 0.4 && ni < N * 0.6) k.half = true;
         if (k.started && prev > N * 0.8 && ni < N * 0.2 && k.half) this.lap(k);
@@ -474,11 +582,10 @@ export class Race {
         }
       }
       // Item boxes: further back in the pack, better odds of a boost.
-      if (!k.item && !k.done && k.air <= 0) for (const b of this.boxes) {
+      if (!k.item && k.roll <= 0 && !k.done && k.air <= 0 && k.fall <= 0 && k.torp <= 0) for (const b of this.boxes) {
         if (b.t <= 0 && Math.hypot(b.x - k.x, b.y - k.y) < 18) {
           b.t = this.battle ? 4 : 3;
-          k.item = this.rollItem(k, order); k.uses = 1;
-          this.on('item', { id: k.id, item: k.item });
+          this.giveItem(k, order);
           break;
         }
       }
@@ -493,14 +600,30 @@ export class Race {
     this.stepDice(dt);
     // Bumping (not in time trials: nobody gets in your way).
     if (this.mode !== 'time') {
-      const ks = this.karts.filter((k) => !k.out && k.air <= 0);
+      const ks = this.karts.filter((k) => !k.out && k.air <= 0 && k.fall <= 0);
       for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
         const a = ks[i], b = ks[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
         const r = (a.small > 0 || b.small > 0) ? 18 : 24;
-        if (d < r && d > 0) { const p = (r - d) / 2, nx = dx / d, ny = dy / d; a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p; }
+        if (d < r && d > 0) {
+          // A torpedo knocks you aside; in battle, ramming someone while boosting steals a balloon.
+          if (a.torp > 0 && b.torp <= 0) { this.hit(b, 'spin', a.id); continue; }
+          if (b.torp > 0 && a.torp <= 0) { this.hit(a, 'spin', b.id); continue; }
+          if (this.battle) { if (a.boost > 0 && b.boost <= 0) this.steal(a, b); else if (b.boost > 0 && a.boost <= 0) this.steal(b, a); }
+          const p = (r - d) / 2, nx = dx / d, ny = dy / d; a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
+        }
       }
     }
     this.checkOver();
+  }
+
+  /** Battle: boost into someone to take one of their balloons. */
+  steal(a, b) {
+    if (b.hitCD > 0 || b.shield > 0 || b.out || (a.team !== undefined && a.team === b.team)) return;
+    b.balloons--; a.balloons = Math.min(5, a.balloons + 1); a.hits++;
+    b.spin = 0.5; b.hitCD = 1.4; b.ouch = 1.2;
+    this.on('steal', { id: a.id, from: b.id, balloon: true });
+    this.on('pop', { id: b.id, left: b.balloons });
+    if (b.balloons <= 0) { b.out = true; b.v = 0; b.item = null; b.place = this.karts.filter((o) => !o.out).length + 1; this.on('out', { id: b.id }); }
   }
 
   lap(k) {
@@ -517,34 +640,46 @@ export class Race {
 
   stepDice(dt) {
     const tr = this.tr;
+    const bounce = (d) => {
+      if (d.x < 10 || d.x > W - 10) { d.a = Math.PI - d.a; d.x = Math.max(10, Math.min(W - 10, d.x)); }
+      if (d.y < 10 || d.y > H - 10) { d.a = -d.a; d.y = Math.max(10, Math.min(H - 10, d.y)); }
+      for (const w of tr.walls || []) {
+        const r = 8;
+        if (d.x > w.x - r && d.x < w.x + w.w + r && d.y > w.y - r && d.y < w.y + w.h + r) {
+          const pl = d.x - (w.x - r), pr = w.x + w.w + r - d.x, pt = d.y - (w.y - r), pb = w.y + w.h + r - d.y, m = Math.min(pl, pr, pt, pb);
+          if (m === pl) { d.x = w.x - r; d.a = Math.PI - d.a; } else if (m === pr) { d.x = w.x + w.w + r; d.a = Math.PI - d.a; }
+          else if (m === pt) { d.y = w.y - r; d.a = -d.a; } else { d.y = w.y + w.h + r; d.a = -d.a; }
+        }
+      }
+      const c = tr.circle;
+      if (c) {
+        const dx = d.x - c.x, dy = d.y - c.y, dd = Math.hypot(dx, dy), lim = c.r - 10;
+        if (dd > lim) { const nx = dx / dd, ny = dy / dd; d.x = c.x + nx * lim; d.y = c.y + ny * lim; const vx = Math.cos(d.a), vy = Math.sin(d.a), dot = vx * nx + vy * ny; d.a = Math.atan2(vy - 2 * dot * ny, vx - 2 * dot * nx); }
+      }
+    };
     for (const d of this.dice) {
       d.life -= dt; d.arm -= dt; d.rot += dt * 12;
-      if (this.battle) {
-        d.x += Math.cos(d.a) * d.v * dt; d.y += Math.sin(d.a) * d.v * dt;
-        if (d.x < 10 || d.x > W - 10) { d.a = Math.PI - d.a; d.x = Math.max(10, Math.min(W - 10, d.x)); }
-        if (d.y < 10 || d.y > H - 10) { d.a = -d.a; d.y = Math.max(10, Math.min(H - 10, d.y)); }
-        for (const w of tr.walls) {
-          const r = 8;
-          if (d.x > w.x - r && d.x < w.x + w.w + r && d.y > w.y - r && d.y < w.y + w.h + r) {
-            const pl = d.x - (w.x - r), pr = w.x + w.w + r - d.x, pt = d.y - (w.y - r), pb = w.y + w.h + r - d.y, m = Math.min(pl, pr, pt, pb);
-            if (m === pl) { d.x = w.x - r; d.a = Math.PI - d.a; } else if (m === pr) { d.x = w.x + w.w + r; d.a = Math.PI - d.a; }
-            else if (m === pt) { d.y = w.y - r; d.a = -d.a; } else { d.y = w.y + w.h + r; d.a = -d.a; }
-          }
-        }
-        const c = tr.circle;
-        if (c) {
-          const dx = d.x - c.x, dy = d.y - c.y, dd = Math.hypot(dx, dy), lim = c.r - 10;
-          if (dd > lim) { const nx = dx / dd, ny = dy / dd; d.x = c.x + nx * lim; d.y = c.y + ny * lim; const vx = Math.cos(d.a), vy = Math.sin(d.a), dot = vx * nx + vy * ny; d.a = Math.atan2(vy - 2 * dot * ny, vx - 2 * dot * nx); }
-        }
-      } else {
-        // On a track the die tumbles down the road.
+      const tgt = d.seek && this.kart(d.seek);
+      if (tgt && !tgt.out && !tgt.done) {
+        // Seeking die: follows the road toward its target, then homes in when close.
+        let tx = tgt.x, ty = tgt.y;
+        if (!this.battle && Math.hypot(tgt.x - d.x, tgt.y - d.y) > 220) {
+          const { N, path } = tr;
+          let bi = d.idx, bd = 1e12;
+          for (let o = -6; o <= 24; o++) { const j = (d.idx + o + N) % N, dd = (path[j][0] - d.x) ** 2 + (path[j][1] - d.y) ** 2; if (dd < bd) { bd = dd; bi = j; } }
+          d.idx = bi; [tx, ty] = tr.side(bi + 8, 0);
+        } else if (this.battle && !sight(tr, d.x, d.y, tgt.x, tgt.y)) { const wp = route(tr, d, tgt); tx = wp.x; ty = wp.y; }
+        d.a += angDiff(d.a, Math.atan2(ty - d.y, tx - d.x)) * Math.min(1, dt * 6);
+      }
+      d.x += Math.cos(d.a) * d.v * dt; d.y += Math.sin(d.a) * d.v * dt;
+      if (this.battle) bounce(d);
+      else if (!tgt) {
+        // A plain die on a track rolls straight and is gone once it leaves the road.
         const { N, path } = tr;
         let bi = d.idx, bd = 1e12;
-        for (let o = -6; o <= 20; o++) { const j = (d.idx + o + N) % N, dd = (path[j][0] - d.x) ** 2 + (path[j][1] - d.y) ** 2; if (dd < bd) { bd = dd; bi = j; } }
+        for (let o = -8; o <= 24; o++) { const j = (d.idx + o + N) % N, dd = (path[j][0] - d.x) ** 2 + (path[j][1] - d.y) ** 2; if (dd < bd) { bd = dd; bi = j; } }
         d.idx = bi;
-        const [tx, ty] = tr.side(bi + 7, d.lane);
-        d.a += angDiff(d.a, Math.atan2(ty - d.y, tx - d.x)) * Math.min(1, dt * 7);
-        d.x += Math.cos(d.a) * d.v * dt; d.y += Math.sin(d.a) * d.v * dt;
+        if (Math.sqrt(bd) > HW + 30) d.life = 0;
       }
       for (const k of this.karts) {
         if (k.out || (d.arm > 0 && k.id === d.owner) || (d.team !== undefined && d.team === k.team && k.id !== d.owner)) continue;

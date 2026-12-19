@@ -26,7 +26,7 @@ export default class KartsEngine extends BaseGameEngine {
       phase: 'lobby',    // lobby | choose (the menu) | intro | play | result | over
       step: 'mode',      // menu screen: mode | pick (cup, track or arena)
       mode: 'gp', cup: 0, pick: 0, arena: 0, cc: 100, cpu: 'medium',
-      view: 'tv', teams: false, team: {},
+      view: 'phones', teams: false, team: {},
       round: 0, rid: 0, races: RACES, track: 0, order: [], startAt: 0,
       paused: false, pausedBy: '',
       points: {}, last: null, champ: '', champTeam: -1, colors: {}, racers: [],
@@ -69,6 +69,7 @@ export default class KartsEngine extends BaseGameEngine {
     else if (s.mode === 'battle') order = s.arena >= ARENAS.length ? [-1, -2, -3] : [-(s.arena + 1), -(s.arena + 1), -(s.arena + 1)];
     else order = [Math.max(0, Math.min(TRACKS.length - 1, s.pick))];
     this.pickTeams();
+    s.rid += 1; // a fresh race id so screens never keep showing the last cup's track
     Object.assign(s, { round: 0, races: order.length, order, points: {}, last: null, champ: '', champTeam: -1, paused: false, pausedBy: '' });
     this.next();
   }
@@ -102,18 +103,20 @@ export default class KartsEngine extends BaseGameEngine {
   /**
    * places: { playerId: place in the whole field (robot fillers count, but score nothing) }
    * bests: { playerId: best lap in seconds } (time trials)
+   * pops: { playerId: balloons popped or stolen } (battle: that's the points)
    */
-  result(places, bests) {
+  result(places, bests, pops) {
     const s = this.state;
-    const clean = {}, best = {};
+    const clean = {}, best = {}, popped = {};
     for (const id of s.racers) {
       const n = Math.max(1, Math.min(16, Number(places?.[id]) || 16));
       clean[id] = n;
-      s.points[id] = (s.points[id] || 0) + (POINTS[n - 1] || 0);
+      popped[id] = Math.max(0, Math.min(40, Number(pops?.[id]) || 0));
+      s.points[id] = (s.points[id] || 0) + (s.mode === 'battle' ? popped[id] : POINTS[n - 1] || 0);
       const b = Number(bests?.[id]);
       if (b > 0 && b < 600) best[id] = Math.round(b * 1000) / 1000;
     }
-    s.last = { places: clean, bests: best };
+    s.last = { places: clean, bests: best, pops: popped };
     clearTimeout(this.timer);
     if (s.round >= s.races) {
       // Most points wins; a tie goes to whoever did better in the last race.
@@ -141,7 +144,7 @@ export default class KartsEngine extends BaseGameEngine {
     switch (type) {
       case 'game:result':
         if (!arena || s.phase !== 'play' || p.round !== s.round || (p.rid ?? 0) !== s.rid) return;
-        this.result(p.places, p.bests);
+        this.result(p.places, p.bests, p.pops);
         break;
       case 'game:set': {
         // The menu: mode, which cup/track/arena, speed, robots, teams, where to watch, which screen.
