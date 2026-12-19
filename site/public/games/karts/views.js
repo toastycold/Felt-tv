@@ -26,7 +26,12 @@ const MODE_INFO = {
 const MODE_ICON = { gp: 'mode-gp', vs: 'mode-vs', battle: 'mode-battle', time: 'mode-time' };
 const micon = (id) => `<img class="kt-micon" src="${artUrl(MODE_ICON[id])}" alt="">`;
 const sicon = (n) => `<img class="kt-sicon" src="${artUrl('set-' + n)}" alt="">`;
-const cardImg = (n, cls = 'kt-thumb') => `<img class="${cls}" src="${artUrl(n)}" alt="" loading="lazy">`;
+const CARD_ART = 5;   // tracks with a ChatGPT course card so far; the rest show their map
+const cardImg = (n, cls = 'kt-thumb') => {
+  const t = /^card-t(\d+)$/.exec(n);
+  if (t && Number(t[1]) >= CARD_ART) return `<div class="${cls || 'kt-mini'} kt-svgthumb">${thumbSvg('track', Number(t[1]))}</div>`;
+  return `<img class="${cls}" src="${artUrl(n)}" alt="" loading="lazy">`;
+};
 const SIM_MODE = { gp: 'race', vs: 'race', battle: 'battle', time: 'time' };
 const raceKey = (s) => `${s.round}:${s.rid || 0}`;
 const fmtTime = (t) => (t > 0 ? `${Math.floor(t / 60) ? `${Math.floor(t / 60)}:` : ''}${(t % 60).toFixed(2).padStart(Math.floor(t / 60) ? 5 : 4, '0')}` : '–');
@@ -254,6 +259,8 @@ function styles() {
   .kt-cc[disabled] { cursor: default; }
   .kt-cupimgs { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 2px; overflow: hidden; }
   .kt-cupimgs img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; aspect-ratio: auto; }
+  .kt-svgthumb { display: block; overflow: hidden; } .kt-svgthumb svg { width: 100%; height: 100%; display: block; }
+  .kt-cupimgs .kt-svgthumb { width: 100%; height: 100%; }
   .kt-dice { place-items: center; font-size: clamp(2rem, 9vh, 4.5rem); background: linear-gradient(135deg, #7b1fa2, #e91e63 50%, #ff9800); }
   @media (orientation: portrait) { .kt-m { grid-template-columns: 1fr; } .kt-m-left { background: linear-gradient(180deg, rgba(4,18,10,.8), rgba(4,18,10,.55)); } .kt-m-right:empty { display: none; } }
   @media (orientation: landscape) {
@@ -595,7 +602,8 @@ function thumbSvg(kind, i) {
     const tr = buildTrack(TRACKS[i]);
     const d = tr.path.filter((_, j) => j % 6 === 0).map((p, j) => `${j ? 'L' : 'M'}${p[0] | 0} ${p[1] | 0}`).join('') + 'Z';
     const rainbow = tr.theme === 'rainbow';
-    body = `<rect width="2400" height="1500" rx="90" fill="${rainbow ? '#0d1440' : '#2f7d4f'}"/>
+    const bgc = { rainbow: '#0d1440', chess: '#cdb48a', pool: '#1f7a4a', candy: '#f8bbd0', toy: '#c99a63' }[tr.theme] || '#2f7d4f';
+    body = `<rect width="2400" height="1500" rx="90" fill="${bgc}"/>
       ${rainbow ? '<defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#e53935"/><stop offset=".25" stop-color="#fdd835"/><stop offset=".5" stop-color="#43a047"/><stop offset=".75" stop-color="#1e88e5"/><stop offset="1" stop-color="#8e24aa"/></linearGradient></defs>' : ''}
       <path d="${d}" fill="none" stroke="${rainbow ? 'url(#rb)' : '#f5f5f5'}" stroke-width="130" stroke-linejoin="round"/>
       ${rainbow ? '' : `<path d="${d}" fill="none" stroke="#4a4a52" stroke-width="100" stroke-linejoin="round"/>`}

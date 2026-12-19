@@ -15,7 +15,9 @@ export const MODES = { gp: { sim: 'race' }, vs: { sim: 'race' }, battle: { sim: 
 export const CUPS = [
   { name: 'Felt Cup', icon: '🃏', tracks: [0, 1, 2] },
   { name: 'Star Cup', icon: '⭐', tracks: [3, 2, 4] },
-  { name: 'Grand Cup', icon: '🏆', tracks: [0, 1, 2, 3, 4] },
+  { name: 'Game Night Cup', icon: '♟️', tracks: [5, 6, 1] },
+  { name: 'Sweet Tooth Cup', icon: '🍭', tracks: [7, 8, 0] },
+  { name: 'Grand Cup', icon: '🏆', tracks: [0, 1, 2, 3, 5, 6, 7, 8, 4] },
 ];
 export const RACES = 3;
 export const VS_RACES = 4;

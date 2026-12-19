@@ -21,6 +21,13 @@ const THEMES = {
   desert: [['d-die', 130], ['d-cactus', 100], ['d-weed', 70], ['d-dune', 150], ['d-rocks', 120], ['d-skull', 105], ['d-bush', 95]],
   city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
 };
+// New tracks whose prop pictures haven't come from ChatGPT yet: they use the classic table props meanwhile.
+const PENDING_THEMES = {
+  chess: [['ch-king', 120], ['ch-queen', 115], ['ch-knight', 100], ['ch-rook', 105], ['ch-pawn', 75], ['ch-bishop', 105], ['ch-pile', 110], ['ch-clock', 110]],
+  candy: [['cd-gumdrop', 90], ['cd-lolly', 120], ['cd-mint', 80], ['cd-cane', 130], ['cd-choc', 120], ['cd-cupcake', 100], ['cd-ginger', 150], ['cd-cotton', 130]],
+  pool: [['p-8ball', 70], ['p-9ball', 70], ['p-rack', 150], ['p-cue', 260], ['p-chalk', 50], ['p-dartboard', 140], ['p-darts', 80]],
+  toy: [['t-block', 90], ['t-jenga', 130], ['t-train', 140], ['t-duck', 90], ['t-bear', 130], ['t-top', 85], ['t-soldier', 100], ['t-rocket', 120]],
+};
 const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
 const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
@@ -146,6 +153,43 @@ function paintTrack(g, tr, cull = null) {
       g.fillStyle = 'rgba(60,30,10,.5)'; g.fillRect(0, y, W, 4);
       for (let x = (i % 2) * 400 + 300; x < W; x += 800) g.fillRect(x, y, 4, 150);
     }
+  } else if (tr.theme === 'chess') {
+    // A giant chessboard inside a wooden frame.
+    const S = 150;
+    for (let y = 0, r = 0; y < H; y += S, r++) for (let x = 0, c = 0; x < W; x += S, c++) {
+      if (!seen(x + S / 2, y + S / 2, S)) continue;
+      g.fillStyle = (r + c) % 2 ? '#7a5233' : '#efe1c0'; g.fillRect(x, y, S, S);
+    }
+    g.strokeStyle = '#4e2f17'; g.lineWidth = 60; g.strokeRect(30, 30, W - 60, H - 60);
+    g.strokeStyle = '#d4a537'; g.lineWidth = 6; g.strokeRect(63, 63, W - 126, H - 126);
+  } else if (tr.theme === 'pool') {
+    // A pool table: green cloth, wooden rails with diamonds, and six pockets.
+    g.fillStyle = '#1b7a45'; g.fillRect(0, 0, W, H);
+    if (felt) { g.save(); g.globalAlpha = 0.35; g.scale(0.6, 0.6); g.fillStyle = g.createPattern(felt, 'repeat'); g.fillRect(0, 0, W / 0.6, H / 0.6); g.restore(); }
+    g.strokeStyle = '#5b3417'; g.lineWidth = 80; g.strokeRect(40, 40, W - 80, H - 80);
+    g.strokeStyle = '#0f5a33'; g.lineWidth = 14; g.strokeRect(87, 87, W - 174, H - 174);
+    g.fillStyle = '#f5e6c8';
+    for (let i = 1; i < 8; i++) { const x = (W * i) / 8; for (const y of [40, H - 40]) { g.beginPath(); g.ellipse(x, y, 9, 6, 0, 0, Math.PI * 2); g.fill(); } }
+    for (let i = 1; i < 4; i++) { const y = (H * i) / 4; for (const x of [40, W - 40]) { g.beginPath(); g.ellipse(x, y, 6, 9, 0, 0, Math.PI * 2); g.fill(); } }
+    for (const [x, y] of [[70, 70], [W / 2, 55], [W - 70, 70], [70, H - 70], [W / 2, H - 55], [W - 70, H - 70]]) {
+      g.fillStyle = '#3e2410'; g.beginPath(); g.arc(x, y, 62, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#0b0b0b'; g.beginPath(); g.arc(x, y, 48, 0, Math.PI * 2); g.fill();
+    }
+  } else if (tr.theme === 'candy') {
+    // Candy land: pink frosting, wavy icing and sprinkles.
+    g.fillStyle = '#fbd3e3'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 26;
+    for (let y = 120; y < H; y += 260) { if (!seen(W / 2, y, W)) continue; g.beginPath(); for (let x = 0; x <= W; x += 40) g.lineTo(x, y + Math.sin(x / 140) * 30); g.stroke(); }
+    const rr = rng(11), cols = ['#ff4081', '#7c4dff', '#00e5ff', '#76ff03', '#ffea00', '#ff9100'];
+    for (let i = 0; i < 900; i++) {
+      const x = rr() * W, y = rr() * H, a = rr() * Math.PI, c = cols[Math.floor(rr() * cols.length)];
+      if (!seen(x, y, 20)) continue;
+      g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.roundRect(-7, -2.5, 14, 5, 2.5); g.fill(); g.restore();
+    }
+  } else if (tr.theme === 'toy') {
+    // A playroom floor far below the block towers, with a big round rug.
+    for (let x = 0, i = 0; x < W; x += 120, i++) { g.fillStyle = i % 2 ? '#d4a067' : '#c99560'; g.fillRect(x, 0, 120, H); g.fillStyle = 'rgba(90,50,20,.35)'; g.fillRect(x, 0, 3, H); }
+    for (const [r, c] of [[620, '#3f6fb5'], [540, '#f4f1e8'], [470, '#e25b45'], [400, '#3f6fb5'], [320, '#f2c14e'], [240, '#3f6fb5']]) { g.fillStyle = c; g.beginPath(); g.ellipse(W / 2, H / 2, r * 1.5, r, 0, 0, Math.PI * 2); g.fill(); }
   } else if (tr.theme === 'desert') {
     const sand = art('sand');
     if (sand) { g.save(); g.scale(0.9, 0.9); g.fillStyle = g.createPattern(sand, 'repeat'); g.fillRect(0, 0, W / 0.9, H / 0.9); g.restore(); } else { g.fillStyle = '#e0b45c'; g.fillRect(0, 0, W, H); }
@@ -200,18 +244,21 @@ function paintTrack(g, tr, cull = null) {
     g.strokeStyle = '#9c7446'; g.lineWidth = 34; g.stroke();
     g.setLineDash([3, 9]); g.strokeStyle = 'rgba(70,45,20,.55)'; g.lineWidth = 26; g.stroke(); g.setLineDash([]);
   }
+  if (tr.theme === 'toy') {
+    // Block towers: a deep shadow on the floor far below makes the road stand up high.
+    g.strokeStyle = 'rgba(40,20,5,.35)'; g.lineWidth = HW * 2 + 14; g.save(); g.translate(22, 30); g.stroke(road); g.restore();
+  }
   line(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = HW * 2 + 22; g.stroke(road);
-  if (tr.theme === 'rainbow') {
-    // Rainbow stripes running along the road, edge to edge. Overpasses are drawn again on top, with a shadow.
-    rainbowRoad(g, road);
-    paintOver(g, tr);
-    // Gaps: a ramp at the edge, and a dotted trail of sparkles showing where you'll fly.
+  roadStyle(g, tr, road);
+  paintOver(g, tr);
+  // Gaps: a ramp at the edge, and a dotted trail of sparkles showing where you'll fly.
+  if (tr.gaps?.length) {
     for (const gp of tr.gaps) {
       const a = tr.path[gp.i0], b = tr.path[gp.i1];
       g.save(); g.setLineDash([4, 22]); g.lineWidth = 6; g.strokeStyle = gp.kind === 'star' ? 'rgba(255,235,59,.75)' : 'rgba(255,255,255,.4)';
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.restore();
       g.save(); g.translate(a[0], a[1]); g.rotate(gp.a);
-      const sp = art(gp.kind === 'star' ? 'star-pad' : 'rainbow-ramp');
+      const sp = art(gp.kind === 'star' ? 'star-pad' : tr.theme === 'rainbow' ? 'rainbow-ramp' : 'ramp');
       if (sp) {
         if (gp.kind === 'star') { g.shadowColor = '#fff176'; g.shadowBlur = 30; g.rotate(Math.PI / 2); g.drawImage(sp, -50, -8, 100, 100 * sp.naturalHeight / sp.naturalWidth); }
         else { const w = 70, h = HW * 2 + 12; g.rotate(Math.PI); g.drawImage(sp, -10, -h / 2, w, h); }
@@ -223,11 +270,6 @@ function paintTrack(g, tr, cull = null) {
       }
       g.restore();
     }
-  } else {
-    line(); g.strokeStyle = '#f5f5f5'; g.lineWidth = HW * 2 + 10; g.stroke(road);
-    line(); g.setLineDash([14, 14]); g.strokeStyle = '#d32f2f'; g.stroke(road); g.setLineDash([]);
-    line(); g.strokeStyle = '#4a4a52'; g.lineWidth = HW * 2; g.stroke(road);
-    line(); g.setLineDash([10, 18]); g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 2; g.stroke(road); g.setLineDash([]);
   }
   const a = tr.tangent(0), p = tr.path[0];
   g.save(); g.translate(p[0], p[1]); g.rotate(a);
@@ -672,6 +714,29 @@ export class Chase extends Painter {
   }
 }
 
+/** The road surface for each kind of track. */
+function roadStyle(g, tr, path) {
+  if (tr.theme === 'rainbow') return rainbowRoad(g, path);
+  g.lineJoin = 'round';
+  const cap = g.lineCap;
+  if (tr.theme === 'toy') {
+    // The tops of wooden toy blocks in a row: red, blue, yellow, green, with seams between them.
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = HW * 2 + 10; g.stroke(path);
+    ['#e53935', '#1e88e5', '#fdd835', '#43a047'].forEach((c, i) => { g.lineCap = 'butt'; g.setLineDash([90, 270]); g.lineDashOffset = -i * 90; g.strokeStyle = c; g.lineWidth = HW * 2; g.stroke(path); });
+    g.setLineDash([3, 87]); g.lineDashOffset = 0; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = HW * 2; g.stroke(path);
+    g.setLineDash([]); g.lineCap = cap;
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = HW * 1.2; g.stroke(path);
+    return;
+  }
+  const surface = { candy: '#6d3f26', chess: '#3f3f46' }[tr.theme] || '#4a4a52';
+  const curbB = { candy: '#e91e63', pool: '#ffffff', chess: '#111111' }[tr.theme] || '#d32f2f';
+  const curbA = { chess: '#f5f0e1' }[tr.theme] || '#f5f5f5';
+  g.strokeStyle = curbA; g.lineWidth = HW * 2 + 10; g.stroke(path);
+  g.setLineDash([14, 14]); g.strokeStyle = curbB; g.stroke(path); g.setLineDash([]);
+  g.strokeStyle = surface; g.lineWidth = HW * 2; g.stroke(path);
+  g.setLineDash([10, 18]); g.strokeStyle = tr.theme === 'candy' ? 'rgba(255,205,225,.55)' : 'rgba(255,255,255,.28)'; g.lineWidth = 2; g.stroke(path); g.setLineDash([]);
+}
+
 /** Rainbow Felt's road: stripes of color with a dashed center line. */
 function rainbowRoad(g, path) {
   RAINBOW.forEach((c, i) => { g.strokeStyle = c; g.lineWidth = HW * 2 + 8 - i * (HW * 2 + 8) / RAINBOW.length; g.stroke(path); });
@@ -680,7 +745,7 @@ function rainbowRoad(g, path) {
 }
 /** The bridge where the road crosses over itself (also drawn again over karts passing underneath). */
 function paintOver(g, tr) {
-  for (const q of tr.p2over || []) { g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = HW * 2 + 34; g.stroke(q); rainbowRoad(g, q); g.lineCap = 'round'; }
+  for (const q of tr.p2over || []) { g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = HW * 2 + 34; g.stroke(q); roadStyle(g, tr, q); g.lineCap = 'round'; }
 }
 /** Is this kart on the bridge (true), under it (false), or nowhere near it (null)? */
 function overState(tr, k) {
