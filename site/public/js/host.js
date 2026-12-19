@@ -121,16 +121,26 @@ function runRoom({ code, game, user, resume }) {
     set(ref(db, `${roomPath}/${path}`), value == null ? null : { json, at: Date.now() });
   };
   // Phones' fast-lane updates (see setLive in play.js). One listener, shared by whoever asks.
-  let liveCb = null, liveOn = false;
+  // Phones with a direct WebRTC line (see rtc.js) send here instead; those win over Firebase.
+  let liveCb = null, liveOn = false, fbLive = {};
+  const rtcLive = {};
+  const emitLive = () => {
+    const all = {};
+    for (const [uid, v] of Object.entries(fbLive)) all[aliases[uid] || uid] = v;
+    for (const [uid, v] of Object.entries(rtcLive)) all[aliases[uid] || uid] = v;
+    liveCb?.(all);
+  };
   const onLive = (cb) => {
     liveCb = cb;
     if (!liveOn) {
       liveOn = true;
-      onValue(ref(db, `${roomPath}/live`), (snap) => {
-        const all = {};
-        for (const [uid, v] of Object.entries(snap.val() || {})) all[aliases[uid] || uid] = v;
-        liveCb?.(all);
-      });
+      onValue(ref(db, `${roomPath}/live`), (snap) => { fbLive = snap.val() || {}; emitLive(); });
+      if (!PHONE && !params.has('nortc')) {
+        import('./rtc.js').then((m) => m.tvLink(roomPath, (uid, data) => {
+          if (data === null) delete rtcLive[uid]; else rtcLive[uid] = data;
+          emitLive();
+        })).catch((err) => console.warn('[rtc] off:', err.message));
+      }
     }
   };
   const mediaCache = {};

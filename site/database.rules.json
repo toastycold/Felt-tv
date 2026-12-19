@@ -58,6 +58,20 @@
             ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/players/' + auth.uid).exists()"
           }
         },
+        "rtc": {
+          ".read": "auth != null && root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            "phone": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/players/' + auth.uid).exists()",
+              ".validate": "newData.hasChildren(['sdp', 'at']) && newData.child('sdp').isString() && newData.child('sdp').val().length < 12000 && newData.child('at').isNumber()"
+            },
+            "tv": {
+              ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+              ".validate": "newData.hasChildren(['sdp', 'for']) && newData.child('sdp').isString() && newData.child('sdp').val().length < 12000"
+            }
+          }
+        },
         "aliases": {
           ".read": "auth != null",
           ".write": "auth != null && root.child('rooms/' + $code + '/meta/hostUid').val() === auth.uid"

@@ -1,0 +1,43 @@
+{
+  "id": "karts",
+  "name": "Felt Karts",
+  "version": "1.0.0",
+  "subtitle": "Kart racing across the game table. Drift, grab items, win the cup.",
+  "description": "Everyone races at once on one big track laid across the felt, with dice, chips and cards for scenery. Your phone is the wheel: steer with the arrows or tilt it, hold Drift through corners for a speed boost, and grab ? boxes for a rocket boost or an oil slick to drop behind you. Three races make a Felt Cup; most points wins. Robot karts fill the grid when there aren't many of you, and you can race robots alone on your phone or with someone nearby, no TV needed.",
+  "tags": [
+    "Action",
+    "Real-time",
+    "Racing"
+  ],
+  "players": {
+    "min": 1,
+    "max": 8,
+    "recommended": 4
+  },
+  "averageDurationMinutes": 5,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.svg",
+  "cast": false,
+  "solo": {
+    "max": 8,
+    "table": "none",
+    "soloText": "You against robot karts, on this phone."
+  },
+  "hideSuggestWhilePlaying": true,
+  "howTo": {
+    "goal": "Score the most points over the 3 races of the Felt Cup.",
+    "steps": [
+      "Your kart drives itself forward. You just steer: hold ◀ or ▶ on your phone, or turn on Tilt and steer by tipping your phone like a wheel.",
+      "Stay on the road. The felt slows you way down.",
+      "Hold Drift while you turn through a corner. A blue ring means a small boost is ready; keep drifting until it turns orange for a bigger one. Let go to fire it.",
+      "Drive through a ? box to get an item, then tap Item to use it. 🚀 is a speed boost. 🛢️ drops an oil slick behind you that spins out anyone who hits it.",
+      "3 laps a race, 3 races a cup. Points for each place: 10, 8, 6, 5, 4, 3, 2, 1."
+    ],
+    "phone": "Hold your phone sideways. Left thumb steers, right thumb drifts and uses items. Your place, lap and item show at the top.",
+    "tips": [
+      "Karts at the back get rockets more often, so you're never out of it.",
+      "Drop oil right after a corner, where people can't see it coming."
+    ]
+  },
+  "party": true
+}

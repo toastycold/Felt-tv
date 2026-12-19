@@ -147,7 +147,23 @@ async function join(user, code, name) {
   let state = {};
   let priv = {};
   // A fast lane for games that stream lots of small updates (Tetris boards): straight to the TV, skipping the game logic.
-  const setLive = (data) => set(ref(db, `${roomPath}/live/${user.uid}`), data).catch(() => {});
+  // On a real phone with a TV, it goes down a direct WebRTC line once one is open (see rtc.js), else through Firebase.
+  const fbLive = (data) => set(ref(db, `${roomPath}/live/${user.uid}`), data).catch(() => {});
+  let rtc = null, lastLive = null;
+  const setLive = (data) => {
+    lastLive = data;
+    if (!rtc && !BOT && !SOLO && !roomMeta?.phoneHost && !params.has('nortc')) {
+      rtc = { send: () => false };
+      import('./rtc.js').then((m) => {
+        rtc = m.phoneLink(roomPath, user.uid, (open) => {
+          // Line just opened: catch the TV up. Line dropped: Firebase takes over with the latest.
+          if (lastLive) { if (!(open && rtc.send(lastLive))) fbLive(lastLive); }
+        });
+      }).catch(() => {});
+    }
+    if (rtc?.send(data)) return Promise.resolve();
+    return fbLive(data);
+  };
   const mediaCache = {};
   const media = (id) => {
     if (id in mediaCache) return mediaCache[id];
