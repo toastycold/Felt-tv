@@ -1,5 +1,5 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
-import { Race, TRACKS, buildTrack, boxSpots, COLORS, COLOR_NAMES, FIELD, LAPS, POINTS } from './sim.js';
+import { Race, TRACKS, ARENA, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS } from './sim.js';
 import { Arena, Chase, artUrl } from './draw.js';
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
@@ -11,8 +11,17 @@ const colorName = (s, id) => COLOR_NAMES[(s.colors?.[id] ?? 0) % COLOR_NAMES.len
 const nameOf = (players, id) => players.find((p) => p.id === id)?.name || 'Someone';
 const dot = (c) => `<span class="kt-dot" style="--c:${c}"></span>`;
 const ord = (n) => (n ? `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th'}` : '–');
-const ITEM_ICON = { boost: `<img src="${artUrl('rocket')}" alt="Rocket">`, oil: `<img src="${artUrl('oil')}" alt="Oil">` };
-const trackName = (s) => TRACKS[(s.track ?? 0) % TRACKS.length].name;
+const ITEM_ART = { boost: 'rocket', oil: 'oil', die: 'item-die', shield: 'item-shield', chips: 'item-chips', zap: 'item-zap' };
+const ITEM_ICON = Object.fromEntries(Object.entries(ITEM_ART).map(([k, v]) => [k, `<img src="${artUrl(v)}" alt="${k}">`]));
+const MODE_INFO = {
+  cup: { icon: '🏁', name: 'Felt Cup', text: '3 races, points for each place' },
+  battle: { icon: '🎈', name: 'Balloon Battle', text: '3 balloons each, items pop them, last one standing' },
+  time: { icon: '⏱️', name: 'Time Trial', text: 'Every track, 3 rockets, beat the family\'s best lap' },
+};
+const SIM_MODE = { cup: 'race', battle: 'battle', time: 'time' };
+const fmtTime = (t) => (t > 0 ? `${Math.floor(t / 60) ? `${Math.floor(t / 60)}:` : ''}${(t % 60).toFixed(2).padStart(Math.floor(t / 60) ? 5 : 4, '0')}` : '–');
+const teamOf = (s, id) => (s.teams ? s.team?.[id] : undefined);
+const trackName = (s) => (s.track < 0 || s.mode === 'battle' ? ARENA.name : TRACKS[(s.track ?? 0) % TRACKS.length].name);
 const r2 = (v) => Math.round(v * 100) / 100;
 // Follow cam: turn with your kart (default) or keep the track north-up. Remembered per phone.
 const CAM_KEY = 'kt-cam-north';
@@ -36,6 +45,24 @@ function styles() {
   .kt-side { position: absolute; left: .4rem; top: .4rem; display: grid; gap: .2rem; background: rgba(0,0,0,.5); border-radius: 12px; padding: .45rem .6rem; font-weight: 700; font-size: clamp(.8rem, 1.6vw, 1.15rem); pointer-events: none; }
   .kt-side:empty { display: none; }
   .kt-pick { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; margin-top: .7rem; }
+  .kt-setup { max-width: min(760px, 96%); }
+  .kt-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .5rem; margin: .4rem 0 .6rem; }
+  .kt-opt { display: grid; gap: .15rem; text-align: left; padding: .6rem .8rem; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font: inherit; }
+  .kt-opt small { opacity: .8; font-size: .82em; line-height: 1.25; }
+  .kt-opt.on, .kt-tog.on { border-color: var(--gold, #f5c542); background: rgba(245,197,66,.22); }
+  .kt-row { display: flex; flex-wrap: wrap; gap: .4rem .5rem; align-items: center; justify-content: center; margin-bottom: .7rem; font-weight: 700; }
+  .kt-row span { opacity: .8; margin-left: .4rem; }
+  .kt-tog { padding: .4rem .8rem; border-radius: 99px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font: 700 .95rem inherit; }
+  .kt-teams { display: flex; gap: 1.2rem; justify-content: center; margin-top: .5rem; font-weight: 800; }
+  .kt-teams b, .kt-fam b { color: var(--gold, #f5c542); }
+  .kt-fam { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid rgba(255,255,255,.2); display: grid; gap: .1rem; font-weight: 700; }
+  .kt-final h2 { margin-top: .2rem; }
+  .kt-podium { position: relative; width: min(340px, 70vw); margin: 4.5rem auto 0; }
+  .kt-podium img { width: 100%; display: block; }
+  .kt-pod { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; font-weight: 800; font-size: .85rem; }
+  .kt-pod.p1 { left: 50%; top: 14%; } .kt-pod.p2 { left: 19%; top: 38%; } .kt-pod.p3 { left: 82%; top: 47%; }
+  .kt-ctl button .ic { position: relative; display: block; }
+  .kt-ctl button .ic .x { position: absolute; right: -.2em; bottom: -.2em; font-style: normal; font-size: .55em; background: #111; border-radius: 99px; padding: 0 .3em; }
   .kt-stage.chase { display: block; }
   .kt-stage.chase canvas { border-radius: 0; box-shadow: none; }
   .kt-side .lap { color: var(--gold); font-weight: 800; }
@@ -101,24 +128,30 @@ class Mirror {
     // Snapshots come two ways (direct line and Firebase): skip ones older than what we have.
     if (snap.r === this.round && snap.at && snap.at <= this.lastAt) return;
     this.lastAt = snap.at || 0; this.lag = lag; this.rxAt = performance.now();
-    if (!this.v || snap.tr !== this.trIdx || snap.r !== this.round) {
-      this.trIdx = snap.tr; this.round = snap.r;
-      const tr = buildTrack(TRACKS[snap.tr % TRACKS.length]);
-      this.v = { tr, karts: [], boxes: boxSpots(tr).map(([x, y]) => ({ x, y, t: 0 })), slicks: [] };
+    if (!this.v || snap.tr !== this.trIdx || snap.r !== this.round || snap.m !== this.mode) {
+      this.trIdx = snap.tr; this.round = snap.r; this.mode = snap.m;
+      const tr = snap.m === 'battle' ? buildArena() : buildTrack(TRACKS[snap.tr % TRACKS.length]);
+      this.v = { tr, battle: snap.m === 'battle', karts: [], boxes: snap.m === 'time' ? [] : boxSpots(tr).map(([x, y]) => ({ x, y, t: 0 })), slicks: [], dice: [], t: 0 };
       this.map = {};
     }
     const v = this.v;
-    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv]) => {
+    v.t = snap.t || 0; this.tAt = performance.now();
+    v.karts = (snap.k || []).map(([id, name, person, color, x, y, a, boost, dc, laps, pos, item, done, spin, sv, fl, balloons, ring, best, uses]) => {
       let k = this.map[id];
       if (!k) k = this.map[id] = { id, x, y, a, v: sv || 0 };
-      Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, sv: sv || 0, boost, dc, laps, pos, item, done: !!done, spin: !!spin });
+      fl = fl || 0;
+      Object.assign(k, { name, person, color, tx: x, ty: y, ta: a, sv: sv || 0, boost, dc, laps, pos, item, done: !!done, spin: !!spin,
+        shield: fl & 1 ? 1 : 0, small: fl & 2 ? 1 : 0, air: fl & 4 ? 1 : 0, out: !!(fl & 8), ouch: fl & 16 ? 1 : 0, win: !!(fl & 32),
+        balloons: balloons ?? BALLOONS, ring: ring || '', best: best || 0, uses: uses || 0 });
       return k;
     });
-    v.slicks = (snap.sl || []).map(([x, y]) => ({ x, y }));
+    v.slicks = (snap.sl || []).map(([x, y, kind]) => ({ x, y, kind: kind === 1 ? 'chips' : 'oil' }));
+    v.dice = (snap.dc || []).map(([x, y, rot]) => ({ x, y, rot }));
     [...(snap.bx || '')].forEach((c, i) => { if (v.boxes[i]) v.boxes[i].t = c === '1' ? 0 : 1; });
   }
   view(dt) {
     if (!this.v) return null;
+    this.v.t += dt;
     const f = Math.min(1, dt * 14);
     for (const k of this.v.karts) {
       if (k.id === this.me && !k.spin && this.input) { this.predict(k, dt); continue; }
@@ -146,10 +179,12 @@ class Mirror {
 }
 
 function snapshot(r, s) {
+  const flags = (k) => (k.shield > 0 ? 1 : 0) | (k.small > 0 ? 2 : 0) | (k.air > 0 ? 4 : 0) | (k.out ? 8 : 0) | (k.ouch > 0 ? 16 : 0) | (k.win ? 32 : 0);
   return {
-    r: s.round, tr: s.track, at: Date.now(),
-    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v)]),
-    sl: r.slicks.map((x) => [r2(x.x), r2(x.y)]),
+    r: s.round, tr: s.track, m: r.mode, t: r2(r.t), at: Date.now(),
+    dc: r.dice.map((d) => [r2(d.x), r2(d.y), r2(d.rot)]),
+    k: r.karts.map((k) => [k.id, k.name, k.person || '', k.color, r2(k.x), r2(k.y), r2(k.a), k.boost > 0 ? 1 : 0, r2(k.dc), k.laps, k.pos || 0, k.item || '', k.done ? 1 : 0, k.spin > 0 ? 1 : 0, Math.round(k.v), flags(k), k.balloons, k.ring || '', r2(k.best), k.uses]),
+    sl: r.slicks.map((x) => [r2(x.x), r2(x.y), x.kind === 'chips' ? 1 : 0]),
     bx: r.boxes.map((b) => (b.t > 0 ? 0 : 1)).join(''),
   };
 }
@@ -189,33 +224,43 @@ class Runner {
 
   newRace(s, players, live) {
     this.round = s.round;
+    const mode = SIM_MODE[s.mode] || 'race';
     const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
     const racers = ids.map((id) => {
-      const p = players.find((x) => x.id === id);
-      return { id, name: p?.name || 'Racer', person: p?.person || '', color: colorOf(s, id), bot: live[id]?.bot || null };
+      const p = players.find((x) => x.id === id), team = teamOf(s, id);
+      return { id, name: p?.name || 'Racer', person: p?.person || '', color: colorOf(s, id), bot: live[id]?.bot || null, team, ring: team !== undefined ? TEAM_COLORS[team] : '' };
     });
-    // A small field gets robot karts to race against (they score no cup points).
-    if (racers.length < FIELD) {
+    // A small field gets robot karts to race against (they score no points). Not in time trials.
+    if (racers.length < FIELD && mode !== 'time') {
       const used = new Set(racers.map((r) => r.color));
       const free = COLORS.filter((c) => !used.has(c));
       pickRobots(FIELD - racers.length, racers.map((r) => r.name)).forEach((rb, i) => {
         racers.push({ id: `cpu${i}`, name: rb.name, person: rb.person, color: free[i % free.length], cpu: true });
       });
     }
-    this.race = new Race({ track: s.track, racers, on: (t, d) => this.event(t, d) });
+    this.race = new Race({ track: s.track, racers, mode, on: (t, d) => this.event(t, d) });
     this.race.standings().forEach((k, i) => { k.pos = i + 1; });
     this.arena.forget();
-    this.sideKey = '';
+    this.sideKey = ''; this.started = false; this.dDown = {}; this.board = null; this.boardKey = '';
   }
 
   event(type, d) {
     const mine = d.id === this.me;
-    if (mine) navigator.vibrate?.({ item: 20, spin: 200, boost: 30, finish: [60, 40, 120] }[type] || 0);
+    if (mine) {
+      navigator.vibrate?.({ item: 20, hit: 220, boost: 30, finish: [60, 40, 120], pop: [80, 40, 80] }[type] || 0);
+      if (type === 'hit') this.arena.shake(7, 0.4);
+    }
+    if (type === 'zap') { this.arena.flash(); this.arena.shake(4, 0.3); }
     if (!this.sound) return;
     if (type === 'item' && (mine || !this.me)) sfx('pop');
-    else if (type === 'boost') sfx('rocket');
-    else if (type === 'spin') sfx('hit');
+    else if (type === 'boost' || type === 'pad') sfx('rocket');
+    else if (type === 'hit') sfx('hit');
+    else if (type === 'pop') sfx('pop');
+    else if (type === 'out') sfx('dead');
     else if (type === 'drop') sfx('mine');
+    else if (type === 'throw') sfx('shot');
+    else if (type === 'zap') sfx('boom');
+    else if (type === 'block' || type === 'jump') sfx('bounce');
     else if (type === 'lap' && mine) sfx('bounce');
     else if (type === 'finish') sfx(mine || (!this.me && d.place === 1) ? 'win' : 'tick');
   }
@@ -227,8 +272,22 @@ class Runner {
     const s = this.s || {};
     const r = this.race;
     if (!this.source && r && s.round === this.round) {
+      const inp = this.inputs() || {};
+      if (s.phase === 'intro') {
+        // Start boost: remember when each driver pressed Drift during the countdown.
+        for (const k of r.karts) {
+          const d = inp[k.id]?.d ? 1 : 0;
+          if (d && !this.dDown[k.id]) this.dDown[k.id] = now;
+          if (!d) this.dDown[k.id] = 0;
+        }
+      }
       if (s.phase === 'play') {
-        const inp = this.inputs() || {};
+        if (!this.started) {
+          this.started = true;
+          const held = {};
+          for (const k of r.karts) if (!k.cpu && !k.bot && !inp[k.id]?.bot) held[k.id] = this.dDown[k.id] && inp[k.id]?.d ? (now - this.dDown[k.id]) / 1000 : -1;
+          r.start(held);
+        }
         for (const k of r.karts) {
           if (k.cpu) continue;
           const i = inp[k.id];
@@ -239,41 +298,85 @@ class Runner {
         r.step(dt);
         if (r.over && r.t - r.over.at > 1.5 && this.sent !== this.round) {
           this.sent = this.round;
-          const places = {};
-          for (const k of r.karts) if (!k.cpu) places[k.id] = k.place;
-          this.send('game:result', { round: this.round, places });
+          const places = {}, bests = {};
+          for (const k of r.karts) if (!k.cpu) { places[k.id] = k.place; if (k.best) bests[k.id] = k.best; }
+          const winner = r.karts.find((k) => k.place === 1);
+          if (winner) winner.win = true;
+          this.send('game:result', { round: this.round, places, bests });
+          if (r.mode === 'time') this.saveTimes(r, s);
         }
       } else if (s.phase !== 'intro') r.stepIdle(dt);
-      r.standings().forEach((k, i) => { k.pos = k.done ? k.place : i + 1; });
+      r.standings().forEach((k, i) => { k.pos = k.done || k.out ? k.place || i + 1 : i + 1; });
       if (this.broadcast && now - this.lastSnap > 48) { this.lastSnap = now; this.broadcast(snapshot(r, s), now); }
       if (this.hud && now - this.lastHud > 250) {
         this.lastHud = now;
         const k = {};
-        for (const x of r.karts) if (!x.cpu) k[x.id] = [x.pos, Math.min(LAPS, x.laps + 1), x.item || '', x.done ? 1 : 0];
-        this.hud({ r: this.round, k });
+        for (const x of r.karts) if (!x.cpu) k[x.id] = [x.pos, Math.min(LAPS, x.laps + 1), x.item || '', x.done || x.out ? 1 : 0, x.balloons, x.uses, r2(x.best)];
+        this.hud({ r: this.round, m: r.mode, k });
       }
     }
     const view = this.source ? this.source(dt) : (s.round === this.round ? r : null);
+    // On a phone showing someone else's race (follow cam), notice your own hits and lightning.
+    if (this.source && view && this.me) {
+      const k = view.karts.find((x) => x.id === this.me);
+      if (k) {
+        if (k.spin && !this.wasSpin) { this.arena.shake(7, 0.4); navigator.vibrate?.(220); }
+        if (k.small && !this.wasSmall) this.arena.flash();
+        this.wasSpin = k.spin; this.wasSmall = k.small;
+      }
+    }
     this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate() });
     this.countdown();
     this.standings(view);
     if (this.onMe && view && this.me && s.phase === 'play') {
       const k = view.karts.find((x) => x.id === this.me);
       if (k) {
-        const key = `${s.round}|${k.pos}|${k.laps}|${k.item}|${k.done}|${view.karts.length}`;
-        if (key !== this.meKey) { this.meKey = key; this.onMe({ pos: k.pos, lap: Math.min(LAPS, k.laps + 1), item: k.item || '', done: !!k.done, n: view.karts.length }); }
+        const key = `${s.round}|${k.pos}|${k.laps}|${k.item}|${k.uses}|${k.done}|${k.balloons}|${k.out}|${view.karts.length}`;
+        if (key !== this.meKey) {
+          this.meKey = key;
+          this.onMe({ pos: k.pos, lap: Math.min(LAPS, k.laps + 1), item: k.item || '', uses: k.uses || 0, done: !!k.done, n: view.karts.length, battle: !!view.battle, balloons: k.balloons, out: !!k.out, time: (view.mode || this.s?.mode) === 'time' || s.mode === 'time' });
+        }
       }
     }
+  }
+
+  /** Time trial: everyone's best lap goes on the family board for that track. */
+  saveTimes(r, s) {
+    const track = s.track;
+    const entries = r.karts.filter((k) => !k.cpu && !k.bot && k.best > 0);
+    const players = this.players || [];
+    import('../../js/firebase.js').then(async (m) => {
+      const user = await m.ensureUser();
+      for (const k of entries) {
+        const p = players.find((x) => x.id === k.id);
+        const ms = Math.round(k.best * 1000);
+        await m.set(m.push(m.ref(m.db, `leaderboards/karts-tt-${track}`)), {
+          uid: user.uid, name: (p?.name || k.name || 'Racer').slice(0, 16), person: (p?.person || '').slice(0, 16),
+          score: 1000000 - ms, lines: ms, level: track, at: m.serverTimestamp(),
+        }).catch(() => {});
+      }
+      const snap = await m.get(m.query(m.ref(m.db, `leaderboards/karts-tt-${track}`), m.orderByChild('score'), m.limitToLast(30)));
+      const rows = [];
+      snap.forEach((c) => { rows.push(c.val()); });
+      rows.sort((a, b) => a.lines - b.lines);
+      const seen = new Set();
+      this.board = rows.filter((x) => { const n = x.name.toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true; }).slice(0, 5);
+      this.overKey = '';
+      if (this.s) this.overlay(this.s, this.players || []);
+    }).catch(() => {});
   }
 
   standings(view) {
     if (this.compact || !view || !['play', 'result', 'intro'].includes(this.s?.phase)) { if (this.side.innerHTML) this.side.innerHTML = ''; this.sideKey = ''; return; }
     const ks = [...view.karts].sort((a, b) => (a.pos || 99) - (b.pos || 99));
+    const s = this.s, time = s.mode === 'time';
     const lead = Math.min(LAPS, Math.max(...ks.map((k) => k.laps)) + 1);
-    const key = `${lead}|${ks.map((k) => k.id + (k.done ? '!' : '')).join(',')}`;
+    const extra = (k) => (view.battle ? (k.out ? ' 💥' : ` ${'🎈'.repeat(Math.max(0, k.balloons))}`) : time ? ` · ${fmtTime(k.best)}` : k.done ? ' 🏁' : '');
+    const key = `${lead}|${ks.map((k) => k.id + extra(k)).join(',')}`;
     if (key === this.sideKey) return;
     this.sideKey = key;
-    this.side.innerHTML = `<div class="lap">Lap ${lead}/${LAPS}</div>${ks.map((k, i) => `<div class="row"><i>${ord(k.pos || i + 1)}</i>${dot(k.color)}<span>${esc(k.name)}${k.done ? ' 🏁' : ''}</span></div>`).join('')}`;
+    const head = view.battle ? `Battle · ${Math.max(0, Math.ceil(120 - (view.t || 0)))}s` : time ? `Time trial · lap ${lead}/${LAPS}` : `Lap ${lead}/${LAPS}`;
+    this.side.innerHTML = `<div class="lap">${head}</div>${ks.map((k, i) => `<div class="row"><i>${ord(k.pos || i + 1)}</i>${dot(k.ring || k.color)}<span>${esc(k.name)}${extra(k)}</span></div>`).join('')}`;
   }
 
   countdown() {
@@ -285,40 +388,90 @@ class Runner {
   }
 
   overlay(s, players) {
-    const key = `${s.phase}|${s.round}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name).join()}|${this.buttons}`;
+    const key = `${s.phase}|${s.round}|${s.mode}|${s.view}|${s.teams}|${JSON.stringify(s.points)}|${s.champ}|${players.map((p) => p.id + p.name).join()}|${this.buttons}`;
     if (key === this.overKey) return;
     this.overKey = key;
-    const me = this.me;
-    const pts = (id) => s.points?.[id] || 0;
-    const table = (ids, gain) => `<div class="kt-table">${ids.map((id, i) => `
-      <span>${gain ? ord(s.last?.places?.[id]) : ord(i + 1)}</span>${dot(colorOf(s, id))}<span class="${id === me ? 'me' : ''}">${esc(id === me && this.compact ? 'You' : nameOf(players, id))}</span>
-      <span class="gain">${gain ? `+${POINTS[(s.last?.places?.[id] || 99) - 1] || 0}` : ''}</span><span class="pts">${pts(id)}</span>`).join('')}</div>`;
-    const byPoints = (ids) => [...ids].sort((a, b) => pts(b) - pts(a));
-    let html = '';
-    if (s.phase === 'choose') {
-      const [a, b] = this.solo ? ['🗺️ Whole track', '🎥 Follow cam'] : ['📺 Race on the TV', '📱 Race on phones'];
-      const sub = this.solo ? 'See the whole track, or a close-up that follows your kart.' : 'Everyone watches the TV, or each phone follows its own kart up close.';
-      html = `<div class="kt-banner"><h2>How do you want to race?</h2><div class="sub">${sub}</div>
-        ${this.buttons ? `<div class="kt-pick"><button class="btn btn-primary btn-big" data-view="tv">${a}</button><button class="btn btn-primary btn-big" data-view="phones">${b}</button></div>` : '<div class="sub" style="margin-top:.5rem">Waiting for a pick…</div>'}</div>`;
-    } else if (s.phase === 'intro') {
-      const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
-      const grid = this.compact ? '' : `<div class="kt-grid">${ids.map((id) => { const p = players.find((x) => x.id === id);
-        return `<figure>${spriteHtml(p?.person, 'waving', 64) || dot(colorOf(s, id))}<figcaption>${dot(colorOf(s, id))} ${esc(p?.name || '')}</figcaption></figure>`; }).join('')}</div>`;
-      html = `<div class="kt-banner"><div class="sub">Race ${s.round} of ${s.races} · ${LAPS} laps</div><h2>${esc(trackName(s))}</h2>
-        ${me ? `<div>You're the ${dot(colorOf(s, me))} <b>${esc(colorName(s, me))}</b> kart</div>` : ''}<div class="kt-count"></div>${grid}</div>`;
-    } else if (s.phase === 'result') {
-      const ids = Object.keys(s.last?.places || {}).sort((a, b) => s.last.places[a] - s.last.places[b]);
-      html = `<div class="kt-banner"><h2>Race ${s.round} results</h2>${table(ids, true)}<div class="sub" style="margin-top:.4rem">Next: race ${s.round + 1} of ${s.races}</div></div>`;
-    } else if (s.phase === 'over') {
-      const ids = byPoints(Object.keys(s.points || {}).filter((id) => players.some((p) => p.id === id)));
-      const champ = players.find((p) => p.id === s.champ);
-      html = `<div class="kt-banner">${this.compact ? '' : spriteHtml(champ?.person, 'cheering', 96)}<h2>🏆 ${s.champ === me ? 'You win' : `${esc(champ?.name || 'Someone')} wins`} the Felt Cup!</h2>${table(ids, false)}
-        ${this.buttons ? '<button class="btn btn-primary btn-big" data-again style="margin-top:.6rem">Race again</button>' : ''}</div>`;
-    }
-    this.over.innerHTML = html;
-    this.over.querySelector('[data-again]')?.addEventListener('click', () => { unlock(); this.send('game:again'); });
-    this.over.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { unlock(); this.send('game:view', { view: b.dataset.view }); }));
+    this.over.innerHTML = overlayHtml(s, players, { me: this.me, compact: this.compact, buttons: this.buttons, solo: this.solo, board: this.board });
+    wireOverlay(this.over, (t, p) => { unlock(); this.send(t, p); });
   }
+}
+
+// ===================================================================================
+// The screens between races: setup, intro, results, the podium. Shared by the TV and phones.
+// ===================================================================================
+function setupHtml(s, players, { buttons, solo }) {
+  if (!buttons) return `<div class="kt-banner"><h2>${MODE_INFO[s.mode]?.icon || ''} Getting set up…</h2><div class="sub">Waiting for a pick</div></div>`;
+  const on = (v, cur) => (v === cur ? ' on' : '');
+  const modes = Object.entries(MODE_INFO).map(([id, m]) => `<button class="kt-opt${on(id, s.mode)}" data-set="mode" data-val="${id}"><b>${m.icon} ${m.name}</b><small>${m.text}</small></button>`).join('');
+  const views = solo
+    ? [['tv', '🗺️ Whole track'], ['phones', '🎥 Follow cam']]
+    : [['tv', '📺 On the TV'], ['phones', '📱 On phones']];
+  const teamsOk = players.length >= 2 && s.mode !== 'time';
+  return `<div class="kt-banner kt-setup"><h2>Felt Karts</h2>
+    <div class="kt-opts">${modes}</div>
+    <div class="kt-row"><span>Watch:</span>${views.map(([v, l]) => `<button class="kt-tog${on(v, s.view)}" data-set="view" data-val="${v}">${l}</button>`).join('')}
+      ${teamsOk ? `<span>Teams:</span><button class="kt-tog${s.teams ? '' : ' on'}" data-set="teams" data-val="0">Off</button><button class="kt-tog${s.teams ? ' on' : ''}" data-set="teams" data-val="1">🔴 vs 🔵</button>` : ''}</div>
+    <button class="btn btn-primary btn-big" data-go>Start ${MODE_INFO[s.mode]?.name || ''}</button></div>`;
+}
+
+function podiumHtml(s, players, ids) {
+  const top = ids.slice(0, 3).map((id) => players.find((p) => p.id === id));
+  const spot = (p, cls) => (p ? `<div class="kt-pod ${cls}">${spriteHtml(p.person, cls === 'p1' ? 'cheering' : 'idle', cls === 'p1' ? 86 : 70) || dot(colorOf(s, p.id))}<span>${esc(p.name)}</span></div>` : '');
+  return `<div class="kt-podium"><img src="${artUrl('podium')}" alt="">${spot(top[1], 'p2')}${spot(top[0], 'p1')}${spot(top[2], 'p3')}</div>`;
+}
+
+function overlayHtml(s, players, { me, compact, buttons, solo, board }) {
+  const pts = (id) => s.points?.[id] || 0;
+  const name = (id) => esc(id === me && compact ? 'You' : nameOf(players, id));
+  const mark = (id) => dot(teamOf(s, id) !== undefined ? TEAM_COLORS[teamOf(s, id)] : colorOf(s, id));
+  const time = s.mode === 'time', battle = s.mode === 'battle';
+  const table = (ids, gain) => `<div class="kt-table">${ids.map((id, i) => `
+      <span>${gain ? ord(s.last?.places?.[id]) : ord(i + 1)}</span>${mark(id)}<span class="${id === me ? 'me' : ''}">${name(id)}</span>
+      <span class="gain">${gain ? (time ? fmtTime(s.last?.bests?.[id]) : `+${POINTS[(s.last?.places?.[id] || 99) - 1] || 0}`) : ''}</span><span class="pts">${pts(id)}</span>`).join('')}</div>`;
+  const teamLine = () => {
+    if (!s.teams) return '';
+    const tot = [0, 0];
+    for (const id of Object.keys(s.points || {})) tot[teamOf(s, id) ?? 0] += pts(id);
+    return `<div class="kt-teams">${TEAM_NAMES.map((n, i) => `<span>${dot(TEAM_COLORS[i])} ${n} <b>${tot[i]}</b></span>`).join('')}</div>`;
+  };
+  const what = battle ? 'Battle' : time ? 'Track' : 'Race';
+  if (s.phase === 'choose') return setupHtml(s, players, { buttons, solo });
+  if (s.phase === 'intro') {
+    const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
+    const grid = compact ? '' : `<div class="kt-grid">${ids.map((id) => { const p = players.find((x) => x.id === id);
+      return `<figure>${spriteHtml(p?.person, 'waving', 64) || mark(id)}<figcaption>${mark(id)} ${esc(p?.name || '')}</figcaption></figure>`; }).join('')}</div>`;
+    const sub = battle ? `${MODE_INFO.battle.name} ${s.round} of ${s.races} · ${BALLOONS} balloons each` : `${MODE_INFO[s.mode]?.name || ''} · ${what.toLowerCase()} ${s.round} of ${s.races} · ${LAPS} laps`;
+    const youTeam = me && teamOf(s, me) !== undefined ? ` on the ${dot(TEAM_COLORS[teamOf(s, me)])} <b>${TEAM_NAMES[teamOf(s, me)]}</b>` : '';
+    const tip = time ? '<div class="sub">You have 3 rockets. Hold Drift as GO! hits for a rocket start.</div>' : '<div class="sub">Tip: press Drift right as GO! hits for a rocket start.</div>';
+    return `<div class="kt-banner"><div class="sub">${sub}</div><h2>${esc(trackName(s))}</h2>
+      ${me ? `<div>You're the ${dot(colorOf(s, me))} <b>${esc(colorName(s, me))}</b> kart${youTeam}</div>` : ''}<div class="kt-count"></div>${tip}${grid}</div>`;
+  }
+  if (s.phase === 'result') {
+    const ids = Object.keys(s.last?.places || {}).sort((a, b) => s.last.places[a] - s.last.places[b]);
+    const fam = time && board?.length ? `<div class="kt-fam"><b>🏆 Family best laps: ${esc(trackName(s))}</b>${board.map((x, i) => `<div>${i + 1}. ${esc(x.name)} <b>${fmtTime(x.lines / 1000)}</b></div>`).join('')}</div>` : '';
+    return `<div class="kt-banner"><h2>${what} ${s.round} results</h2>${table(ids, true)}${teamLine()}${fam}<div class="sub" style="margin-top:.4rem">Next: ${what.toLowerCase()} ${s.round + 1} of ${s.races}</div></div>`;
+  }
+  if (s.phase === 'over') {
+    const ids = Object.keys(s.points || {}).filter((id) => players.some((p) => p.id === id)).sort((a, b) => pts(b) - pts(a));
+    const champ = players.find((p) => p.id === s.champ);
+    const title = s.teams && s.champTeam >= 0
+      ? `🏆 ${TEAM_NAMES[s.champTeam]} wins!`
+      : `🏆 ${s.champ === me ? 'You win' : `${esc(champ?.name || 'Someone')} wins`} the ${battle ? 'Battle' : time ? 'Time Trial' : 'Felt Cup'}!`;
+    const fam = time && board?.length ? `<div class="kt-fam"><b>🏆 Family best laps: ${esc(trackName(s))}</b>${board.map((x, i) => `<div>${i + 1}. ${esc(x.name)} <b>${fmtTime(x.lines / 1000)}</b></div>`).join('')}</div>` : '';
+    return `<div class="kt-banner kt-final">${compact ? '' : podiumHtml(s, players, ids)}<h2>${title}</h2>${table(ids, false)}${teamLine()}${fam}
+      ${buttons ? '<div class="kt-pick"><button class="btn btn-primary btn-big" data-again>Play again</button><button class="btn btn-big" data-menu>Change mode</button></div>' : ''}</div>`;
+  }
+  return '';
+}
+
+function wireOverlay(box, send) {
+  box.querySelector('[data-again]')?.addEventListener('click', () => send('game:again'));
+  box.querySelector('[data-menu]')?.addEventListener('click', () => send('game:menu'));
+  box.querySelector('[data-go]')?.addEventListener('click', () => send('game:go'));
+  box.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.set, v = b.dataset.val;
+    send('game:set', { [k]: k === 'teams' ? v === '1' : v });
+  }));
 }
 
 // ===================================================================================
@@ -365,12 +518,13 @@ export function renderBoard(el, { state: s, players, sendAction, onLive, sendLiv
     root.addEventListener('click', (e) => { if (e.target.closest('[data-mute]')) { setMuted(!isMuted()); unlock(); tv.hudKey = ''; renderBoard(el, { state: s, players, sendAction, onLive, sendLive }); } });
   }
   tv.runner.update(s, players, tv.live.all);
-  const hudKey = JSON.stringify([s.phase, s.round, s.points, players.map((p) => p.id + p.name), isMuted()]);
+  const hudKey = JSON.stringify([s.phase, s.round, s.mode, s.teams, s.team, s.points, players.map((p) => p.id + p.name), isMuted()]);
   if (hudKey !== tv.hudKey) {
     tv.hudKey = hudKey;
     const ids = (s.racers || []).filter((id) => players.some((p) => p.id === id));
-    tv.root.querySelector('.kt-hud').innerHTML = `<span class="kt-chip">🏁 Felt Cup · race ${Math.max(1, s.round)} of ${s.races}</span>
-      ${ids.map((id) => `<span class="kt-chip">${dot(colorOf(s, id))}${esc(nameOf(players, id))} <b>${s.points?.[id] || 0}</b></span>`).join('')}
+    const mi = MODE_INFO[s.mode] || MODE_INFO.cup;
+    tv.root.querySelector('.kt-hud').innerHTML = `<span class="kt-chip">${mi.icon} ${mi.name}${s.round ? ` · ${Math.max(1, s.round)} of ${s.races}` : ''}</span>
+      ${ids.map((id) => `<span class="kt-chip">${dot(teamOf(s, id) !== undefined ? TEAM_COLORS[teamOf(s, id)] : colorOf(s, id))}${esc(nameOf(players, id))} <b>${s.points?.[id] || 0}</b></span>`).join('')}
       <button class="kt-chip" data-mute>${isMuted() ? '🔇' : '🔊'}</button>`;
   }
 }
@@ -457,7 +611,12 @@ function controls(box, push) {
   const itemBtn = ctl.querySelector('[data-k=i]');
   return {
     inp,
-    setItem(item) { const ic = itemBtn.querySelector('.ic'); const h = ITEM_ICON[item] || '–'; if (ic.innerHTML !== h) ic.innerHTML = h; itemBtn.classList.toggle('has', !!item); },
+    setItem(item, uses = 0) {
+      const ic = itemBtn.querySelector('.ic');
+      const h = (ITEM_ICON[item] || '–') + (item && uses > 1 ? `<i class="x">×${uses}</i>` : '');
+      if (ic.dataset.h !== h) { ic.dataset.h = h; ic.innerHTML = h; }
+      itemBtn.classList.toggle('has', !!item);
+    },
     reset() { held.l = held.r = 0; inp.d = 0; ctl.querySelectorAll('.on').forEach((b) => b.classList.remove('on')); send(true); },
     stop() { removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('deviceorientation', orient); },
   };
@@ -498,31 +657,30 @@ export function renderPlayer(el, ctx) {
     });
   }
   phone.ctx = ctx;
+  phone.root.querySelector('.kt-pad').hidden = s.phase === 'choose' || s.phase === 'lobby';
   const c = colorOf(s, me);
   phone.root.style.setProperty('--me', c);
   if (s.round !== phone.round && s.phase === 'intro') { phone.round = s.round; phone.pad.reset(); }
   const h = phone.hud?.r === s.round ? phone.hud.k?.[me] : null;
-  const [pos, lap, item, done] = h || [0, 1, '', 0];
-  phone.pad.setItem(s.phase === 'play' ? item : '');
+  const [pos, lap, item, done, balloons, uses, best] = h || [0, 1, '', 0, BALLOONS, 0, 0];
+  phone.pad.setItem(s.phase === 'play' ? item : '', uses);
   const meP = players.find((p) => p.id === me);
   const racing = s.phase === 'play' && h;
   const top = `<span class="who">${dot(c)}<span>${esc(meP?.name || '')} · ${s.points?.[me] || 0} pts</span></span>
-    ${racing ? `<span class="kt-place">${ord(pos)}<small>${done ? 'finished!' : `lap ${lap}/${LAPS}`}</small></span>` : ''}`;
+    ${racing ? `<span class="kt-place">${ord(pos)}<small>${s.mode === 'battle' ? (done ? 'out!' : '🎈'.repeat(Math.max(0, balloons))) : done ? 'finished!' : `lap ${lap}/${LAPS}${s.mode === 'time' && best ? ` · best ${fmtTime(best)}` : ''}`}</small></span>` : ''}`;
   if (phone.top !== top) { phone.top = top; phone.root.querySelector('.kt-me').innerHTML = top; }
   const vip = players.find((p) => p.isVip);
-  const pick = s.phase === 'choose' && meP?.isVip
-    ? '<div class="kt-pick"><button class="btn btn-primary" data-view="tv">📺 Race on the TV</button><button class="btn btn-primary" data-view="phones">📱 Race on phones</button></div>' : '';
-  const msg = s.phase === 'choose' ? (meP?.isVip ? 'How do you want to race?' : `Waiting for ${esc(vip?.name || 'the host')} to pick TV or phones…`)
+  const pick = s.phase === 'choose' && meP?.isVip ? setupHtml(s, players, { buttons: true, solo: false }) : '';
+  const msg = s.phase === 'choose' ? (meP?.isVip ? '' : `Waiting for ${esc(vip?.name || 'the host')} to pick a mode…`)
     : s.phase === 'intro' ? `Race ${s.round} of ${s.races}: ${esc(trackName(s))}. Watch the TV!`
     : s.phase === 'play' ? (done ? 'You finished! 🏁' : '')
-    : s.phase === 'result' ? `You came ${ord(s.last?.places?.[me])} (+${POINTS[(s.last?.places?.[me] || 99) - 1] || 0} pts)`
-    : s.phase === 'over' ? (s.champ === me ? '🏆 You win the Felt Cup!' : `${esc(nameOf(players, s.champ))} wins the Felt Cup`) : '';
-  const again = s.phase === 'over' && meP?.isVip ? '<br><button class="btn btn-primary" data-again style="margin-top:.4rem">Race again</button>' : '';
+    : s.phase === 'result' ? `You came ${ord(s.last?.places?.[me])} (+${POINTS[(s.last?.places?.[me] || 99) - 1] || 0} pts)${s.last?.bests?.[me] ? ` · best lap ${fmtTime(s.last.bests[me])}` : ''}`
+    : s.phase === 'over' ? (s.teams && s.champTeam >= 0 ? `🏆 ${TEAM_NAMES[s.champTeam]} wins!` : s.champ === me ? '🏆 You win!' : `🏆 ${esc(nameOf(players, s.champ))} wins!`) : '';
+  const again = s.phase === 'over' && meP?.isVip ? '<div class="kt-pick"><button class="btn btn-primary" data-again>Play again</button><button class="btn" data-menu>Change mode</button></div>' : '';
   const m = phone.root.querySelector('.kt-msg');
   if (m.dataset.k !== msg + again + pick) {
     m.dataset.k = msg + again + pick; m.innerHTML = msg + again + pick;
-    m.querySelector('[data-again]')?.addEventListener('click', () => sendAction('game:again'));
-    m.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { unlock(); sendAction('game:view', { view: b.dataset.view }); }));
+    wireOverlay(m, (t, p) => { unlock(); sendAction(t, p); });
   }
 }
 
@@ -538,7 +696,11 @@ function phoneScreen(el, { runnerOpts, pad }) {
   let padApi = null;
   const runner = new Runner(root.querySelector('.kt-arena'), {
     ...runnerOpts, rotate: true, compact: true,
-    onMe: (k) => { stat.innerHTML = `<span class="kt-place">${ord(k.pos)}<small>of ${k.n} · ${k.done ? 'finished!' : `lap ${k.lap}/${LAPS}`}</small></span>`; padApi?.setItem(k.item); },
+    onMe: (k) => {
+      const what = k.battle ? (k.out ? 'out!' : '🎈'.repeat(Math.max(0, k.balloons))) : k.done ? 'finished!' : `lap ${k.lap}/${LAPS}`;
+      stat.innerHTML = `<span class="kt-place">${ord(k.pos)}<small>of ${k.n} · ${what}</small></span>`;
+      padApi?.setItem(k.item, k.uses);
+    },
   });
   padApi = controls(root.querySelector('.kt-pad'), pad);
   const mute = root.querySelector('[data-mute]');

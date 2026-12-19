@@ -1,6 +1,6 @@
 // Felt Karts: drawing a race onto a canvas. The track is a road laid across a green felt game
 // table, with dice, chips and cards as scenery. Works for the live race and for a mirror of one.
-import { W, H, HW } from './sim.js';
+import { W, H, HW, spinnerAngle } from './sim.js';
 import { hasSprite, personId } from '../../js/people.js';
 
 // ChatGPT art (art/): karts in the 8 colors, item boxes, oil, table props, felt.
@@ -12,11 +12,13 @@ export function art(name) {
 }
 export const artUrl = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
 const KART_ART = { '#e53935': 'kart-red', '#1e88e5': 'kart-blue', '#fdd835': 'kart-yellow', '#8e24aa': 'kart-purple', '#43a047': 'kart-green', '#fb8c00': 'kart-orange', '#00acc1': 'kart-teal', '#ec407a': 'kart-pink' };
-const PROPS = ['die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'chip-red', 'chip-blue', 'chip-black', 'chip-green', 'card-back', 'card-ace', 'meeple', 'chip-stack', 'felt', 'box', 'oil'];
+const PROPS = ['die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'chip-red', 'chip-blue', 'chip-black', 'chip-green', 'card-back', 'card-ace', 'meeple', 'chip-stack', 'felt', 'box', 'oil', 'pad', 'ramp'];
+const MORE = ['spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
-PROPS.concat(Object.values(KART_ART), SPARKS).forEach(art);   // start loading right away
+PROPS.concat(Object.values(KART_ART), SPARKS, MORE).forEach(art);   // start loading right away
 
-// Family faces, cut from the idle pose of each character sheet (192px cells).
+// Family faces, cut from each character sheet (192px cells): normal, cheering (won), or knocked over (hit).
+const FACE_CROP = { idle: [56, 28, 80], win: [56, 2 * 192 + 28, 80], ouch: [36, 3 * 192 + 14, 84] };
 const faces = {};
 function face(person) {
   if (!person || !hasSprite(person)) return null;
@@ -28,9 +30,13 @@ function face(person) {
 // Same scenery every time a track is drawn.
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function scenery(tr) {
+  if (tr.battle) return [];
   const r = rng(tr.N * 7919 + tr.path[0][0]);
   const out = [];
-  const clear = (x, y, pad) => tr.path.every(([px, py]) => Math.hypot(px - x, py - y) > HW + pad);
+  const segD = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
+  const clear = (x, y, pad) => tr.path.every(([px, py]) => Math.hypot(px - x, py - y) > HW + pad)
+    && (!tr.shortcut || segD(x, y, tr.shortcut.a, tr.shortcut.b) > 20 + pad)
+    && (!tr.spinner || Math.hypot(tr.spinner.x - x, tr.spinner.y - y) > 40 + pad);
   for (let n = 0; n < 140 && out.length < 16; n++) {
     const kind = ['die', 'chip', 'card', 'chip', 'die'][Math.floor(r() * 5)];
     const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80);
@@ -59,8 +65,16 @@ function paintTrack(g, tr) {
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   g.strokeStyle = '#5d3a1a'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
   for (const o of scenery(tr)) drawProp(g, o);
+  if (tr.battle) { paintArena(g, tr); return; }
   const line = () => { g.beginPath(); tr.path.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); };
   g.lineJoin = 'round'; g.lineCap = 'round';
+  if (tr.shortcut) {
+    // The dirt shortcut: bumpy and slow, unless you hit it with a rocket.
+    const { a, b } = tr.shortcut;
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 40; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.strokeStyle = '#9c7446'; g.lineWidth = 34; g.stroke();
+    g.setLineDash([3, 9]); g.strokeStyle = 'rgba(70,45,20,.55)'; g.lineWidth = 26; g.stroke(); g.setLineDash([]);
+  }
   line(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = HW * 2 + 22; g.stroke();
   line(); g.strokeStyle = '#f5f5f5'; g.lineWidth = HW * 2 + 10; g.stroke();
   line(); g.setLineDash([14, 14]); g.strokeStyle = '#d32f2f'; g.stroke(); g.setLineDash([]);
@@ -70,6 +84,24 @@ function paintTrack(g, tr) {
   g.save(); g.translate(p[0], p[1]); g.rotate(a);
   for (let r = 0; r < 2; r++) for (let y = -HW; y < HW; y += 8) { g.fillStyle = ((y + HW) / 8 + r) % 2 === 0 ? '#fff' : '#111'; g.fillRect(r * 6 - 6, y, 6, 8); }
   g.restore();
+  const pi = art('pad'), ri = art('ramp');
+  for (const q of tr.pads) { g.save(); g.translate(q.x, q.y); g.rotate(q.a); if (pi) g.drawImage(pi, -20, -12, 40, 24); else { g.fillStyle = '#fdd835'; g.fillRect(-18, -10, 36, 20); } g.restore(); }
+  for (const q of tr.ramps) { g.save(); g.translate(q.x, q.y); g.rotate(q.a); if (ri) g.drawImage(ri, -16, -HW, 32, HW * 2); else { g.fillStyle = '#a1887f'; g.fillRect(-14, -HW, 28, HW * 2); } g.restore(); }
+  if (tr.spinner) {
+    const s = tr.spinner, si = art('spinner');
+    if (si) g.drawImage(si, s.x - 20, s.y - 20, 40, 40);
+  }
+}
+
+/** Battle: the open table, giant dice for walls. */
+function paintArena(g, tr) {
+  tr.blocks.forEach((b, i) => {
+    const di = art(`die${(i % 6) + 1}`);
+    g.save(); g.translate(b.x, b.y);
+    g.globalAlpha = 0.35; g.fillStyle = '#000'; g.fillRect(-b.s + 6, -b.s + 8, b.s * 2, b.s * 2); g.globalAlpha = 1;
+    if (di) g.drawImage(di, -b.s - 3, -b.s - 3, b.s * 2 + 6, b.s * 2 + 6); else { g.fillStyle = '#fafafa'; g.fillRect(-b.s, -b.s, b.s * 2, b.s * 2); }
+    g.restore();
+  });
 }
 const artReady = () => PROPS.every((n) => art(n));
 
@@ -92,10 +124,30 @@ class Painter {
       g.beginPath(); g.roundRect(-8, -8, 16, 16, 3); g.fill(); g.stroke();
       g.restore();
     }
-    const oi = art('oil');
+    const oi = art('oil'), ci = art('item-chips');
     for (const s of view.slicks) {
+      if (s.kind === 'chips' && ci) { g.drawImage(ci, s.x - 16, s.y - 16, 32, 32); continue; }
       if (oi) { g.drawImage(oi, s.x - 16, s.y - 13, 32, 26); continue; }
       g.fillStyle = 'rgba(15,15,25,.88)'; g.beginPath(); g.ellipse(s.x, s.y, 13, 9, 0.4, 0, Math.PI * 2); g.fill();
+    }
+    // The spinner's arm sweeps across the road.
+    const sp = view.tr.spinner;
+    if (sp) {
+      const a = spinnerAngle(view.t || 0);
+      g.save(); g.translate(sp.x, sp.y); g.rotate(a);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(4, -3, sp.len, 12);
+      g.fillStyle = '#8d5a2b'; g.strokeStyle = '#3e2410'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(0, -6, sp.len, 12, 5); g.fill(); g.stroke();
+      g.fillStyle = '#fdd835'; g.beginPath(); g.moveTo(sp.len + 8, 0); g.lineTo(sp.len - 6, -10); g.lineTo(sp.len - 6, 10); g.closePath(); g.fill(); g.stroke();
+      g.restore();
+      const si = art('spinner');
+      if (si) g.drawImage(si, sp.x - 12, sp.y - 12, 24, 24);
+    }
+    // Thrown dice, tumbling.
+    for (const d of view.dice || []) {
+      const di = art(`roll${Math.floor(d.rot || 0) % 10}`);
+      g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(d.x + 3, d.y + 5, 12, 9, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      if (di) g.drawImage(di, d.x - 14, d.y - 14, 28, 28); else { g.fillStyle = '#fff'; g.fillRect(d.x - 10, d.y - 10, 20, 20); }
     }
     const ks = view.karts;
     if (!art('spark5')) for (const k of ks) {
@@ -111,8 +163,18 @@ class Painter {
       }
       g.globalAlpha = 1;
     }
-    for (const k of [...ks].sort((a, b) => (a.id === opt.me) - (b.id === opt.me))) {
-      g.save(); g.translate(k.x, k.y); g.rotate(k.a);
+    for (const k of [...ks].sort((a, b) => (a.id === opt.me) - (b.id === opt.me) || (a.air > 0) - (b.air > 0))) {
+      g.save(); g.translate(k.x, k.y);
+      if (k.out) g.globalAlpha = 0.35;
+      // In the air: a bit bigger, shadow left behind on the ground. Zapped: shrunk.
+      const z = (k.air > 0 ? 1.28 : 1) * (k.small > 0 ? 0.62 : 1);
+      if (k.air > 0) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(6, 12, 16, 11, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.translate(-3, -6); }
+      if (k.shield > 0) {
+        const pulse = 0.55 + Math.sin(now / 120) * 0.15;
+        g.fillStyle = `rgba(80,170,255,${pulse * 0.35})`; g.strokeStyle = `rgba(150,210,255,${pulse})`; g.lineWidth = 2.5;
+        g.beginPath(); g.arc(0, 0, 25 * z, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.rotate(k.a); g.scale(z, z);
       const sp = this.flame(k, now);
       if (sp) { const h = 44 * sp.scale, w = sp.img.naturalWidth * h / sp.img.naturalHeight; g.drawImage(sp.img, -13 - w, -h / 2, w, h); }
       const ki = art(KART_ART[k.color]);
@@ -135,19 +197,29 @@ class Painter {
     const fr = Math.max(6, 7 * worldScale);
     for (const k of view.karts) {
       const p = m.transformPoint(new DOMPoint(k.x, k.y));
-      const sx = p.x / d, sy = p.y / d;
+      const sx = p.x / d; let sy = p.y / d;
       if (sx < -40 || sy < -40 || sx > this.cw + 40 || sy > this.ch + 40) continue;
       const img = face(k.person);
       g.save();
       g.beginPath(); g.arc(sx, sy, fr, 0, Math.PI * 2);
       g.fillStyle = '#fff'; g.fill();
-      if (img) { g.clip(); g.drawImage(img, 56, 28, 80, 80, sx - fr, sy - fr, fr * 2, fr * 2); }
+      if (img) { g.clip(); const [cx, cy, cs] = FACE_CROP[k.ouch > 0 ? 'ouch' : k.win ? 'win' : 'idle']; g.drawImage(img, cx, cy, cs, cs, sx - fr, sy - fr, fr * 2, fr * 2); }
       g.restore();
-      g.lineWidth = Math.max(1.5, 2 * worldScale); g.strokeStyle = k.color;
+      g.lineWidth = Math.max(1.5, (k.ring ? 3 : 2) * worldScale); g.strokeStyle = k.ring || k.color;
       g.beginPath(); g.arc(sx, sy, fr, 0, Math.PI * 2); g.stroke();
+      // Battle: balloons left, floating over your head.
+      if (k.balloons !== undefined && view.battle && !k.out) {
+        const bi = art('balloon'), bh = Math.max(12, 15 * worldScale), bw = bh * 0.7;
+        for (let i = 0; i < k.balloons; i++) {
+          const bx = sx + (i - (k.balloons - 1) / 2) * bw * 0.9 - bw / 2, by = sy - fr - bh - 2 + Math.sin(performance.now() / 300 + i) * 1.5;
+          if (bi) g.drawImage(bi, bx, by, bw, bh); else { g.fillStyle = '#e53935'; g.beginPath(); g.arc(bx + bw / 2, by + bw / 2, bw / 2, 0, Math.PI * 2); g.fill(); }
+        }
+      }
       const mine = opt.me && k.id === opt.me;
       if (opt.labels || (mine && !opt.chase) || (opt.chase && !mine)) {
         const txt = mine ? 'YOU' : k.name;
+        const up = view.battle && !k.out ? Math.max(12, 15 * worldScale) + 2 : 0;
+        sy -= up;
         g.font = `800 ${Math.max(11, Math.round(12 * Math.min(worldScale, 1.4)))}px system-ui, sans-serif`;
         g.textAlign = 'center'; g.textBaseline = 'bottom';
         g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(txt, sx, sy - fr - 3);
@@ -170,6 +242,22 @@ class Painter {
     if (f < 0) return null;
     const img = art(SPARKS[f]);
     return img ? { img, scale } : null;
+  }
+
+  /** Shake the screen (a hit) or flash it white (lightning). */
+  shake(amp = 6, secs = 0.35) { this.shk = { amp, until: performance.now() + secs * 1000, secs }; }
+  flash() { this.fl = performance.now(); }
+  post(g, now) {
+    const st = this.canvas.style;
+    if (this.shk && now < this.shk.until) {
+      const f = (this.shk.until - now) / (this.shk.secs * 1000), a = this.shk.amp * f;
+      st.transform = `translate(${((Math.random() - 0.5) * 2 * a).toFixed(1)}px, ${((Math.random() - 0.5) * 2 * a).toFixed(1)}px)`;
+    } else if (st.transform) st.transform = '';
+    if (this.fl && now - this.fl < 450) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = `rgba(255,250,200,${(0.7 * (1 - (now - this.fl) / 450)).toFixed(2)})`;
+      g.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
   }
 
   forget() { this.trails = {}; this.fx = {}; }
@@ -223,6 +311,7 @@ export class Arena extends Painter {
     const now = opt.now || performance.now();
     this.drawThings(g, view, opt, now);
     this.drawFaces(g, view, opt, this.s);
+    this.post(g, now);
   }
 }
 
@@ -265,9 +354,12 @@ export class Chase extends Painter {
     const g = c.getContext('2d');
     g.scale(c.width / W, c.height / H);
     g.fillStyle = 'rgba(10,30,18,.7)'; g.beginPath(); g.roundRect(0, 0, W, H, 60); g.fill();
-    g.beginPath(); tr.path.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
-    g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 36; g.stroke();
-    g.strokeStyle = '#4a4a52'; g.lineWidth = 22; g.stroke();
+    if (tr.battle) { g.fillStyle = 'rgba(255,255,255,.75)'; for (const b of tr.blocks) g.fillRect(b.x - b.s, b.y - b.s, b.s * 2, b.s * 2); }
+    else {
+      g.beginPath(); tr.path.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
+      g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 36; g.stroke();
+      g.strokeStyle = '#4a4a52'; g.lineWidth = 22; g.stroke();
+    }
     this.mini = c; this.miniTrack = tr; this.miniW = mw; this.miniH = mh;
     return c;
   }
@@ -308,6 +400,7 @@ export class Chase extends Painter {
       g.fillStyle = k.color; g.fill();
       g.lineWidth = mine ? 2.5 : 1.2; g.strokeStyle = mine ? '#fff' : 'rgba(0,0,0,.6)'; g.stroke();
     }
+    this.post(g, now);
   }
 }
 
