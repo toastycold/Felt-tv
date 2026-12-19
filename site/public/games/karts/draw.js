@@ -14,7 +14,15 @@ export const artUrl = (name) => new URL(`./art/${name}.webp`, import.meta.url).h
 const KART_ART = { '#e53935': 'kart-red', '#1e88e5': 'kart-blue', '#fdd835': 'kart-yellow', '#8e24aa': 'kart-purple', '#43a047': 'kart-green', '#fb8c00': 'kart-orange', '#00acc1': 'kart-teal', '#ec407a': 'kart-pink' };
 const PROPS = ['die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'chip-red', 'chip-blue', 'chip-black', 'chip-green', 'card-back', 'card-ace', 'meeple', 'chip-stack', 'felt', 'box', 'oil', 'pad', 'ramp'];
 const SPACE = ['space-star', 'space-sparkle', 'space-saturn', 'space-moon', 'space-comet', 'space-shoot', 'space-stars3', 'space-planet'];
-const MORE = [...SPACE, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
+// Each track has its own setting, with its own props (size is the long side, in world units).
+const THEMES = {
+  kitchen: [['k-plate', 150], ['k-bowl', 140], ['k-mug', 105], ['k-fork', 170], ['k-spoon', 150], ['k-salt', 80], ['k-napkin', 130], ['k-cereal', 90]],
+  casino: [['c-wheel', 200], ['c-aces', 130], ['c-stack', 105], ['c-spade', 85], ['c-dice', 100], ['c-shoe', 140], ['c-chips', 115], ['c-jack', 105]],
+  desert: [['d-die', 130], ['d-cactus', 100], ['d-weed', 70], ['d-dune', 150], ['d-rocks', 120], ['d-skull', 105], ['d-bush', 95]],
+  city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
+};
+const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
+const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
 PROPS.concat(Object.values(KART_ART), SPARKS, MORE).forEach(art);   // start loading right away
 
@@ -77,6 +85,25 @@ function makeScenery(tr) {
   const clear = (x, y, pad) => tr.path.every(([px, py]) => Math.hypot(px - x, py - y) > HW + pad)
     && (!tr.shortcut || segD(x, y, tr.shortcut.a, tr.shortcut.b) > 20 + pad)
     && tr.spinners.every((sp) => Math.hypot(sp.x - x, sp.y - y) > 40 + pad);
+  const set = THEMES[tr.theme];
+  if (set) {
+    // Big themed props first, then a sprinkle of the old table pieces between them.
+    for (let n = 0; n < 1500 && out.length < 34; n++) {
+      const [img, big] = set[Math.floor(r() * set.length)], size = big * (0.8 + r() * 0.4) / 2;
+      const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80);
+      if (!clear(x, y, size + 12) || out.some((o) => Math.hypot(o.x - x, o.y - y) < size + o.size + 14)) continue;
+      out.push({ kind: 'img', x, y, size, img, a: /fork|spoon|train|car|jack|aces/.test(img) ? r() * Math.PI * 2 : r() * 0.5 - 0.25 });
+    }
+    return out;
+  }
+  if (tr.theme === 'rainbow') {
+    // A few holes torn in space.
+    for (let n = 0; n < 400 && out.length < 5; n++) {
+      const x = 80 + r() * (W - 160), y = 80 + r() * (H - 160), size = 55 + r() * 30;
+      if (!clear(x, y, size + 20) || out.some((o) => Math.hypot(o.x - x, o.y - y) < size + o.size + 60)) continue;
+      out.push({ kind: 'img', x, y, size, img: 'void', a: r() * 0.6, flat: 1 });
+    }
+  }
   for (let n = 0; n < 900 && out.length < 60; n++) {
     const kind = ['die', 'chip', 'card', 'chip', 'die'][Math.floor(r() * 5)];
     const x = 40 + r() * (W - 80), y = 40 + r() * (H - 80);
@@ -109,8 +136,40 @@ function paintTrack(g, tr, cull = null) {
     g.fillStyle = '#0d1440'; g.fillRect(0, 0, W, H);
     if (felt) { g.save(); g.globalAlpha = 0.18; g.globalCompositeOperation = 'luminosity'; g.scale(0.6, 0.6); g.fillStyle = g.createPattern(felt, 'repeat'); g.fillRect(0, 0, W / 0.6, H / 0.6); g.restore(); }
     for (let i = 0; i < 260; i++) { const x = (i * 977.3) % W, y = (i * 613.7) % H, r = 1 + (i % 3); if (!seen(x, y)) continue; g.fillStyle = i % 7 ? 'rgba(255,255,255,.7)' : '#fff59d'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  } else if (tr.theme === 'kitchen') {
+    // A wooden kitchen table: long planks with grain.
+    const rr = rng(3);
+    for (let y = 0, i = 0; y < H; y += 150, i++) {
+      g.fillStyle = ['#b9824e', '#ad7644', '#c08a55', '#a97142'][i % 4]; g.fillRect(0, y, W, 150);
+      g.strokeStyle = 'rgba(80,45,20,.18)'; g.lineWidth = 3;
+      for (let k = 0; k < 7; k++) { const yy = y + 12 + rr() * 126; if (!seen(W / 2, yy, W)) continue; g.beginPath(); g.moveTo(0, yy); for (let x = 0; x <= W; x += 120) g.lineTo(x, yy + Math.sin(x / 300 + k) * 6); g.stroke(); }
+      g.fillStyle = 'rgba(60,30,10,.5)'; g.fillRect(0, y, W, 4);
+      for (let x = (i % 2) * 400 + 300; x < W; x += 800) g.fillRect(x, y, 4, 150);
+    }
+  } else if (tr.theme === 'desert') {
+    const sand = art('sand');
+    if (sand) { g.save(); g.scale(0.9, 0.9); g.fillStyle = g.createPattern(sand, 'repeat'); g.fillRect(0, 0, W / 0.9, H / 0.9); g.restore(); } else { g.fillStyle = '#e0b45c'; g.fillRect(0, 0, W, H); }
+  } else if (tr.theme === 'city') {
+    // A board-game town: green park, with a ring of colored property squares round the edge.
+    g.fillStyle = '#cfe3b4'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(70,110,60,.12)'; g.lineWidth = 2;
+    for (let x = 0; x < W; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    const cols = ['#8d5524', '#81d4fa', '#ec407a', '#ff9800', '#e53935', '#fdd835', '#43a047', '#1e3a8a'], S = 110, B = 60;
+    let i = 0;
+    const sq = (x, y, w, h, band) => { g.fillStyle = '#f4efdc'; g.fillRect(x, y, w, h); g.fillStyle = cols[Math.floor(i++ / 3) % cols.length]; g.fillRect(...band); g.strokeStyle = '#333'; g.lineWidth = 3; g.strokeRect(x, y, w, h); };
+    for (let x = B; x < W - B - S; x += S) { sq(x, 0, S, B, [x, B - 18, S, 18]); }
+    for (let y = B; y < H - B; y += S) { sq(W - B, y, B, Math.min(S, H - B - y), [W - B, y, 18, Math.min(S, H - B - y)]); }
+    for (let x = W - B - S; x >= B; x -= S) { sq(x, H - B, S, B, [x, H - B, S, 18]); }
+    for (let y = H - B - S; y >= B; y -= S) { sq(0, y, B, S, [B - 18, y, 18, S]); }
+    for (const [x, y] of [[0, 0], [W - B, 0], [0, H - B], [W - B, H - B]]) { g.fillStyle = '#f4efdc'; g.fillRect(x, y, B, B); g.strokeStyle = '#333'; g.strokeRect(x, y, B, B); }
   } else if (felt) {
     g.save(); g.scale(0.6, 0.6); g.fillStyle = g.createPattern(felt, 'repeat'); g.fillRect(0, 0, W / 0.6, H / 0.6); g.restore();
+    if (tr.theme === 'casino') {
+      // A casino table: a gold rail, and a padded edge.
+      g.strokeStyle = '#3b1f10'; g.lineWidth = 60; g.strokeRect(30, 30, W - 60, H - 60);
+      g.strokeStyle = '#d4a537'; g.lineWidth = 8; g.strokeRect(62, 62, W - 124, H - 124);
+    }
   } else { g.fillStyle = '#2a7a46'; g.fillRect(0, 0, W, H); }
   const grd = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1500);
   grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.45)');
@@ -157,7 +216,11 @@ function paintTrack(g, tr, cull = null) {
       g.save(); g.setLineDash([4, 22]); g.lineWidth = 6; g.strokeStyle = gp.kind === 'star' ? 'rgba(255,235,59,.75)' : 'rgba(255,255,255,.4)';
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.restore();
       g.save(); g.translate(a[0], a[1]); g.rotate(gp.a);
-      if (gp.kind === 'star') {
+      const sp = art(gp.kind === 'star' ? 'star-pad' : 'rainbow-ramp');
+      if (sp) {
+        if (gp.kind === 'star') { g.shadowColor = '#fff176'; g.shadowBlur = 30; g.rotate(Math.PI / 2); g.drawImage(sp, -50, -8, 100, 100 * sp.naturalHeight / sp.naturalWidth); }
+        else { const w = 70, h = HW * 2 + 12; g.rotate(Math.PI); g.drawImage(sp, -10, -h / 2, w, h); }
+      } else if (gp.kind === 'star') {
         g.fillStyle = '#fdd835'; g.strokeStyle = '#fff59d'; g.lineWidth = 4; g.shadowColor = '#fff176'; g.shadowBlur = 30;
         g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 46, t = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(-24 + Math.cos(t) * r, Math.sin(t) * r); } g.closePath(); g.fill(); g.stroke();
       } else {
@@ -320,7 +383,11 @@ class Painter {
       if (k.out) g.globalAlpha = 0.35;
       // Falling off the edge: spin away and shrink into the void.
       const fall = k.fall > 0 ? Math.max(0.05, Math.min(1, k.fall / 1.1)) : 1;
-      if (fall < 1) { g.globalAlpha = fall; g.rotate((1 - fall) * 8); }
+      if (fall < 1) {
+        const sm = art('smoke'), r = 20 + (1 - fall) * 34;
+        if (sm) { g.globalAlpha = 0.85 * fall; g.drawImage(sm, -r, -r, r * 2, r * 2); }
+        g.globalAlpha = fall; g.rotate((1 - fall) * 8);
+      }
       // In the air: a bit bigger, shadow left behind on the ground. Zapped: shrunk. A drift starts with a little hop.
       const z = (k.air > 0 ? 1.28 : 1) * (k.small > 0 ? 0.62 : 1) * (1 + Math.max(0, k.hop || 0) * 0.8) * fall * kz;
       if (k.air > 0) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(6, 12, 16, 11, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.translate(-3, -6); }
@@ -343,8 +410,8 @@ class Painter {
       const ki = art(KART_ART[k.color]);
       if (k.torp > 0) {
         // Torpedo (until its art arrives): a dark bullet with red fins.
-        const ti = art('torpedo');
-        if (ti) g.drawImage(ti, -26, -16, 52, 32);
+        const ti = art('torpedo-go') || art('torpedo');
+        if (ti) { const h = 40, w = h * ti.naturalWidth / ti.naturalHeight; g.drawImage(ti, 30 - w, -h / 2, w, h); }
         else {
           g.fillStyle = '#d32f2f'; g.beginPath(); g.moveTo(-22, -16); g.lineTo(-10, -8); g.lineTo(-10, 8); g.lineTo(-22, 16); g.closePath(); g.fill();
           g.fillStyle = '#263238'; g.beginPath(); g.ellipse(2, 0, 24, 12, 0, 0, Math.PI * 2); g.fill();
@@ -578,8 +645,9 @@ function drawProp(g, o) {
   g.save(); g.translate(o.x, o.y); g.rotate(o.a);
   const pi = o.img && art(o.img);
   if (pi) {
-    const h = o.kind === 'card' ? o.size * 1.6 : o.size * 2.1, w = h * pi.naturalWidth / pi.naturalHeight;
-    if (o.kind !== 'space') { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(4, 5, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+    let h = o.kind === 'card' ? o.size * 1.6 : o.size * 2.1, w = h * pi.naturalWidth / pi.naturalHeight;
+    if (o.kind === 'img') { const k = o.size * 2 / Math.max(pi.naturalWidth, pi.naturalHeight); w = pi.naturalWidth * k; h = pi.naturalHeight * k; }
+    if (o.kind !== 'space' && !o.flat) { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(4, 5, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
     g.drawImage(pi, -w / 2, -h / 2, w, h);
     g.restore();
     return;

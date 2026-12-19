@@ -12,17 +12,19 @@ const colorName = (s, id) => COLOR_NAMES[(s.colors?.[id] ?? 0) % COLOR_NAMES.len
 const nameOf = (players, id) => players.find((p) => p.id === id)?.name || 'Someone';
 const dot = (c) => `<span class="kt-dot" style="--c:${c}"></span>`;
 const ord = (n) => (n ? `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th'}` : '–');
-const ITEM_ART = { boost: 'rocket', oil: 'oil', die: 'item-die', shield: 'item-shield', chips: 'item-chips', zap: 'item-zap' };
+const ITEM_ART = { boost: 'rocket', oil: 'oil', die: 'item-die', shield: 'item-shield', chips: 'item-chips', zap: 'item-zap', seek: 'item-seek', dice3: 'item-dice3', gold: 'item-gold', joker: 'item-joker', torpedo: 'torpedo' };
 const ITEM_ICON = Object.fromEntries(Object.entries(ITEM_ART).map(([k, v]) => [k, `<img src="${artUrl(v)}" alt="${k}">`]));
-// Items still waiting for their ChatGPT art use an emoji for now.
-Object.assign(ITEM_ICON, { seek: '<span class="em">🎯</span>', dice3: ITEM_ICON.die, gold: '<span class="em">🌟</span>', joker: '<span class="em">🃏</span>', torpedo: '<span class="em">🛸</span>' });
-const ROULETTE = ['boost', 'oil', 'die', 'shield', 'chips', 'zap', 'seek', 'joker'];
+const ROULETTE = ['boost', 'oil', 'die', 'shield', 'gold', 'chips', 'seek', 'joker', 'dice3'];
 const MODE_INFO = {
   gp: { icon: '🏆', name: 'Grand Prix', text: 'Race a cup of tracks, points for every place' },
   vs: { icon: '🏁', name: 'VS Race', text: 'Pick any track for one race' },
   battle: { icon: '🎈', name: 'Balloon Battle', text: '3 balloons each, items pop them, last kart standing' },
   time: { icon: '⏱️', name: 'Time Trial', text: '3 rockets, no one in your way, beat the family\'s best lap' },
 };
+const MODE_ICON = { gp: 'mode-gp', vs: 'mode-vs', battle: 'mode-battle', time: 'mode-time' };
+const micon = (id) => `<img class="kt-micon" src="${artUrl(MODE_ICON[id])}" alt="">`;
+const sicon = (n) => `<img class="kt-sicon" src="${artUrl('set-' + n)}" alt="">`;
+const cardImg = (n, cls = 'kt-thumb') => `<img class="${cls}" src="${artUrl(n)}" alt="" loading="lazy">`;
 const SIM_MODE = { gp: 'race', vs: 'race', battle: 'battle', time: 'time' };
 const raceKey = (s) => `${s.round}:${s.rid || 0}`;
 const fmtTime = (t) => (t > 0 ? `${Math.floor(t / 60) ? `${Math.floor(t / 60)}:` : ''}${(t % 60).toFixed(2).padStart(Math.floor(t / 60) ? 5 : 4, '0')}` : '–');
@@ -57,10 +59,19 @@ function styles() {
   .kt-side:empty { display: none; }
   .kt-pick { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; margin-top: .7rem; }
   .kt-setup { max-width: min(760px, 96%); }
-  .kt-menu { background: linear-gradient(160deg, rgba(14,52,30,.97), rgba(8,28,16,.97)); border: 3px solid var(--gold, #f5c542); border-radius: 22px; padding: .8rem 1.1rem 1rem;
+  .kt-menu { background: linear-gradient(160deg, rgba(10,40,22,.72), rgba(6,20,12,.88)), url(${artUrl('menu-bg')}) center / cover; border: 3px solid var(--gold, #f5c542); border-radius: 22px; padding: .8rem 1.1rem 1rem;
     width: min(980px, 96%); max-height: 96%; overflow: hidden; color: #fff; text-align: center; box-shadow: 0 16px 50px rgba(0,0,0,.55); display: grid; gap: .6rem; }
   .kt-logo { font: italic 900 clamp(1.8rem, 5vw, 3.2rem)/1 var(--display, system-ui); letter-spacing: .02em; color: #fff; text-shadow: 0 4px 0 #0b2414, 0 0 18px rgba(245,197,66,.35); }
   .kt-logo b { color: var(--gold, #f5c542); }
+  .kt-logo-img { height: clamp(64px, 13vh, 130px); justify-self: center; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); margin: -.2rem 0 -.3rem; }
+  .kt-micon { height: clamp(40px, 8vh, 72px); filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+  .kt-pickhead .kt-micon { height: 1.4em; vertical-align: middle; }
+  .kt-sicon { height: 1.5em; vertical-align: middle; margin-right: .3em; }
+  .kt-mode { background: rgba(0,0,0,.38); backdrop-filter: blur(2px); }
+  .kt-card { background: rgba(0,0,0,.4) !important; }
+  .kt-card .kt-thumb { object-fit: cover; border: 2px solid rgba(255,255,255,.35); }
+  .kt-cupimgs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; width: 100%; }
+  .kt-cupimgs img { width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 5px; }
   .kt-wait { opacity: .8; font-weight: 700; }
   .kt-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .55rem; }
   .kt-mode { display: grid; justify-items: center; gap: .15rem; padding: .7rem .5rem; border-radius: 16px; border: 3px solid rgba(255,255,255,.18); color: #fff;
@@ -150,6 +161,7 @@ function styles() {
   .kt-solo .kt-bar button { background: rgba(0,0,0,.35); border: 0; color: #fff; border-radius: 8px; padding: .25rem .55rem; font-size: 1rem; min-width: 2.2rem; }
   .kt-solo .kt-bar [data-zoom] { font-size: 1.3rem; font-weight: 800; line-height: 1; padding: .2rem .5rem; }
   .kt-solo .kt-ctl { --b: min(21vw, 92px, 12dvh); }
+  .kt-ctl [data-k=i].has { background: url(${artUrl('item-frame')}) center / 108% auto no-repeat, rgba(0,0,0,.35); border-radius: 22%; }
   .kt-rot { display: none; }
   @media (orientation: portrait) {
     .kt-solo:not(.upright-ok) .kt-rot { display: grid; position: absolute; inset: 0; z-index: 5; place-content: center; justify-items: center; gap: .5rem; text-align: center;
@@ -162,6 +174,7 @@ function styles() {
   @media (orientation: landscape) and (max-height: 540px) {
     .kt-menu { padding: .45rem .8rem .6rem; gap: .35rem; max-height: 98%; }
     .kt-logo { font-size: 1.5rem; }
+    .kt-logo-img { height: 52px; margin: 0; } .kt-micon { height: 34px; } .kt-sicon { height: 1.2em; }
     .kt-modes { grid-template-columns: repeat(4, 1fr); gap: .4rem; }
     .kt-mode { padding: .35rem .3rem; } .kt-mode i { font-size: 1.5rem; } .kt-mode b { font-size: .95rem; } .kt-mode small { display: none; }
     .kt-set { grid-template-columns: 1fr 1fr; gap: .25rem .8rem; } .kt-set span { min-width: 0; }
@@ -518,20 +531,20 @@ function thumbSvg(kind, i) {
 function setupHtml(s, players, { buttons, solo }) {
   const on = (v, cur) => (String(v) === String(cur) ? ' on' : '');
   const dis = buttons ? '' : ' disabled';
-  const head = `<div class="kt-logo"><span>FELT</span> <b>KARTS</b></div>`;
+  const head = `<img class="kt-logo-img" src="${artUrl('logo')}" alt="Felt Karts">`;
   const who = buttons ? '' : `<div class="kt-wait">${esc(players.find((p) => p.isVip)?.name || 'The host')} is choosing…</div>`;
   if (s.step !== 'pick') {
-    const modes = Object.entries(MODE_INFO).map(([id, m]) => `<button class="kt-mode${on(id, s.mode)}" data-set="mode" data-val="${id}"${dis}><i>${m.icon}</i><b>${m.name}</b><small>${m.text}</small></button>`).join('');
+    const modes = Object.entries(MODE_INFO).map(([id, m]) => `<button class="kt-mode${on(id, s.mode)}" data-set="mode" data-val="${id}"${dis}>${micon(id)}<b>${m.name}</b><small>${m.text}</small></button>`).join('');
     const pill = (k, v, label) => `<button class="kt-tog${on(v, s[k] === true ? 1 : s[k] === false ? 0 : s[k])}" data-set="${k}" data-val="${v}"${dis}>${label}</button>`;
     const teamsOk = players.length >= 2 && s.mode !== 'time';
     const views = solo ? [['tv', '🗺️ Whole track'], ['phones', '🎥 Follow cam']] : [['tv', '📺 TV'], ['phones', '📱 Phones']];
     return `<div class="kt-menu">${head}${who}
       <div class="kt-modes">${modes}</div>
       <div class="kt-set">
-        <div><span>Speed</span>${pill('cc', 50, '50cc')}${pill('cc', 100, '100cc')}${pill('cc', 150, '150cc')}</div>
-        ${s.mode === 'time' ? '' : `<div><span>Robots</span>${pill('cpu', 'easy', 'Easy')}${pill('cpu', 'medium', 'Normal')}${pill('cpu', 'hard', 'Hard')}</div>`}
-        ${teamsOk ? `<div><span>Teams</span>${pill('teams', 0, 'Off')}${pill('teams', 1, '🔴 vs 🔵')}</div>` : ''}
-        <div><span>Watch</span>${views.map(([v, l]) => pill('view', v, l)).join('')}</div>
+        <div><span>${sicon('speed')}Speed</span>${pill('cc', 50, '50cc')}${pill('cc', 100, '100cc')}${pill('cc', 150, '150cc')}</div>
+        ${s.mode === 'time' ? '' : `<div><span>${sicon('cpu')}Robots</span>${pill('cpu', 'easy', 'Easy')}${pill('cpu', 'medium', 'Normal')}${pill('cpu', 'hard', 'Hard')}</div>`}
+        ${teamsOk ? `<div><span>${sicon('teams')}Teams</span>${pill('teams', 0, 'Off')}${pill('teams', 1, '🔴 vs 🔵')}</div>` : ''}
+        <div><span>${sicon('view')}Watch</span>${views.map(([v, l]) => pill('view', v, l)).join('')}</div>
       </div>
       ${buttons ? '<button class="btn btn-primary btn-big kt-next" data-set="step" data-val="pick">Next ▶</button>' : ''}</div>`;
   }
@@ -539,18 +552,18 @@ function setupHtml(s, players, { buttons, solo }) {
   if (s.mode === 'gp') {
     title = 'Choose a cup';
     cards = CUPS.map((c, i) => `<button class="kt-card${on(i, s.cup)}" data-set="cup" data-val="${i}"${dis}>
-      <div class="kt-cupicon">${c.icon}</div><b>${c.name}</b><small>${c.tracks.map((t) => esc(TRACKS[t].name)).join(' · ')}</small></button>`).join('');
+      <div class="kt-cupimgs">${c.tracks.slice(0, 3).map((t) => cardImg(`card-t${t}`, '')).join('')}</div><b>${c.icon} ${c.name}</b><small>${c.tracks.map((t) => esc(TRACKS[t].name)).join(' · ')}</small></button>`).join('');
   } else if (s.mode === 'battle') {
     title = 'Choose an arena';
-    cards = ARENAS.map((a, i) => `<button class="kt-card${on(i, s.arena)}" data-set="arena" data-val="${i}"${dis}>${thumbSvg('arena', i)}<b>${esc(a.name)}</b></button>`).join('')
+    cards = ARENAS.map((a, i) => `<button class="kt-card${on(i, s.arena)}" data-set="arena" data-val="${i}"${dis}>${cardImg(`card-a${i}`)}<b>${esc(a.name)}</b></button>`).join('')
       + `<button class="kt-card${on(ARENAS.length, s.arena)}" data-set="arena" data-val="${ARENAS.length}"${dis}><div class="kt-cupicon">🔀</div><b>Mix</b><small>A different arena each round</small></button>`;
   } else {
     title = 'Choose a track';
-    cards = TRACKS.map((t, i) => `<button class="kt-card${on(i, s.pick)}" data-set="pick" data-val="${i}"${dis}>${thumbSvg('track', i)}<b>${esc(t.name)}</b></button>`).join('');
+    cards = TRACKS.map((t, i) => `<button class="kt-card${on(i, s.pick)}" data-set="pick" data-val="${i}"${dis}>${cardImg(`card-t${i}`)}<b>${esc(t.name)}</b></button>`).join('');
   }
   const mi = MODE_INFO[s.mode];
   return `<div class="kt-menu">${who}
-    <div class="kt-pickhead">${buttons ? '<button class="kt-back" data-set="step" data-val="mode">◀ Back</button>' : '<span></span>'}<h2>${mi.icon} ${title}</h2><span class="kt-cc">${s.cc}cc</span></div>
+    <div class="kt-pickhead">${buttons ? '<button class="kt-back" data-set="step" data-val="mode">◀ Back</button>' : '<span></span>'}<h2>${micon(s.mode)} ${title}</h2><span class="kt-cc">${s.cc}cc</span></div>
     <div class="kt-cards">${cards}</div>
     ${buttons ? `<button class="btn btn-primary btn-big kt-next" data-go>Start ${mi.name} ▶</button>` : ''}</div>`;
 }
