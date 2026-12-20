@@ -30,10 +30,11 @@ const THEMES = {
   beach: [['bh-palm', 90], ['bh-umbrella', 80], ['bh-castle', 80], ['bh-lighthouse', 95], ['bh-hut', 90], ['bh-rowboat', 120], ['bh-sailboat', 130], ['bh-star', 60]],
   ruins: [['rn-palm', 130], ['rn-column', 100], ['rn-sphinx', 160], ['rn-arch', 130], ['rn-temple', 170], ['rn-urn', 70], ['rn-pyramid', 160], ['rn-die', 110]],
   neon: [['ne-tower', 170], ['ne-helipad', 160], ['ne-dice', 120], ['ne-suits', 130], ['ne-star', 130], ['ne-lamp', 70], ['ne-tree', 90], ['ne-billboard', 140]],
+  snow: [['sn-pine', 120], ['sn-snowman', 90], ['sn-igloo', 130], ['sn-rock', 110], ['sn-penguin', 65], ['sn-sled', 100], ['sn-crystal', 100], ['sn-cabin', 150]],
   city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
 };
 // Tracks whose prop pictures haven't arrived yet: no classic table props on them meanwhile.
-const NO_PROPS = new Set(['snow', 'lava']);
+const NO_PROPS = new Set(['lava']);
 const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
 const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
