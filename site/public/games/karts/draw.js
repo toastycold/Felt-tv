@@ -31,10 +31,11 @@ const THEMES = {
   ruins: [['rn-palm', 130], ['rn-column', 100], ['rn-sphinx', 160], ['rn-arch', 130], ['rn-temple', 170], ['rn-urn', 70], ['rn-pyramid', 160], ['rn-die', 110]],
   neon: [['ne-tower', 170], ['ne-helipad', 160], ['ne-dice', 120], ['ne-suits', 130], ['ne-star', 130], ['ne-lamp', 70], ['ne-tree', 90], ['ne-billboard', 140]],
   snow: [['sn-pine', 120], ['sn-snowman', 90], ['sn-igloo', 130], ['sn-rock', 110], ['sn-penguin', 65], ['sn-sled', 100], ['sn-crystal', 100], ['sn-cabin', 150]],
+  lava: [['lv-boulder', 120], ['lv-pool', 130], ['lv-spire', 110], ['lv-tree', 130], ['lv-vent', 100], ['lv-skull', 130], ['lv-embers', 100], ['lv-tiki', 95]],
   city: [['b-house', 75], ['b-hotel', 100], ['b-cards-o', 105], ['b-cards-y', 105], ['b-train', 120], ['b-hat', 90], ['b-car', 105]],
 };
 // Tracks whose prop pictures haven't arrived yet: no classic table props on them meanwhile.
-const NO_PROPS = new Set(['lava']);
+const NO_PROPS = new Set([]);
 const THEME_ART = [...Object.values(THEMES).flat().map(([n]) => n), 'sand', 'star-pad', 'rainbow-ramp', 'star-rail', 'void', 'torpedo-go', 'smoke'];
 const MORE = [...SPACE, ...THEME_ART, 'dirt', 'wall-domino', 'wall-plank', 'wall-chips', 'banner', 'spinner', 'balloon', 'item-die', 'item-shield', 'item-chips', 'item-zap', 'podium', ...Array.from({ length: 10 }, (_, i) => `roll${i}`)];
 const SPARKS = Array.from({ length: 10 }, (_, i) => `spark${i}`);   // a boost flame: grows (0-5), burns, fades (7-9)
@@ -630,7 +631,9 @@ class Painter {
         }
       } else if (ki) {
         g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(2, 3, 17, 12, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
-        g.drawImage(ki, -17, -13, 34, 26);
+        // Same footprint for every kart, but each keeps its own shape (a rocket is long and thin).
+        const ar = ki.naturalWidth / ki.naturalHeight || 1.31, kw = Math.min(46, Math.sqrt(34 * 26 * ar)), kh = kw / ar;
+        g.drawImage(ki, -kw / 2, -kh / 2, kw, kh);
       } else {
         g.fillStyle = '#222'; g.fillRect(-11, -10, 7, 4); g.fillRect(-11, 6, 7, 4); g.fillRect(5, -10, 6, 4); g.fillRect(5, 6, 6, 4);
         g.fillStyle = k.color; g.beginPath(); g.roundRect(-12, -7, 26, 14, 5); g.fill();
