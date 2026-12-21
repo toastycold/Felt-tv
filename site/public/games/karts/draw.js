@@ -912,7 +912,7 @@ export class Chase extends Painter {
     // Camera: sits on your kart; turns with it (smoothly, and not while you spin out).
     const want = opt.rotate === false ? -Math.PI / 2 : me.a;
     if (!this.cam || this.cam.track !== view.tr) this.cam = { a: want, track: view.tr };
-    if (!me.spin) this.cam.a += angDiff(this.cam.a, want) * Math.min(1, dt * 6);
+    if (!(me.spin > 0)) this.cam.a += angDiff(this.cam.a, want) * Math.min(1, dt * 6);
     const z = this.z * (opt.zoom || 1);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.translate(this.cw / 2, this.ch * 0.64);

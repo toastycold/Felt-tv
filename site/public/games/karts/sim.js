@@ -686,7 +686,7 @@ export class Race {
         k.spin -= dt; k.spinLeft = k.spin;
         const p = Math.min(1, 1 - Math.max(0, k.spin) / k.spinT), turns = Math.max(1, Math.round(k.spinT * 1.6));
         k.a = k.spinA0 + Math.PI * 2 * turns * (1 - (1 - p) * (1 - p));
-        if (k.spin <= 0) { k.a = k.ma = k.spinA0; k.spinA0 = k.spinLeft = undefined; }
+        if (k.spin <= 0) { k.spin = 0; k.a = k.ma = k.spinA0; k.spinA0 = k.spinLeft = undefined; }
         k.v *= Math.pow(0.15, dt); k.drift = 0;
       } else {
         if (k.spinA0 !== undefined) { k.a = k.spinA0; k.spinA0 = k.spinLeft = undefined; }
@@ -967,7 +967,7 @@ export class Race {
   /** Finished? Keep the karts rolling slowly so the screen doesn't freeze. */
   stepIdle(dt) {
     for (const k of this.karts) {
-      if (k.spin > 0) { k.spin -= dt; k.a += 11 * dt; }
+      if (k.spin > 0) { k.spin = Math.max(0, k.spin - dt); k.a += 11 * dt; }
       if (k.ouch > 0) k.ouch -= dt;
       k.v *= Math.pow(0.4, dt);
       k.x = Math.max(10, Math.min(W - 10, k.x + Math.cos(k.a) * k.v * dt));
