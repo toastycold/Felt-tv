@@ -371,7 +371,7 @@ function paintTrack(g, tr, cull = null) {
       const sp = art(gp.kind === 'star' ? 'star-pad' : tr.theme === 'rainbow' ? 'rainbow-ramp' : 'ramp');
       if (sp) {
         if (gp.kind === 'star') { g.shadowColor = '#fff176'; g.shadowBlur = 30; g.rotate(Math.PI / 2); g.drawImage(sp, -50, -8, 100, 100 * sp.naturalHeight / sp.naturalWidth); }
-        else { const w = 70, h = HW * 2 + 12; g.rotate(Math.PI); g.drawImage(sp, -10, -h / 2, w, h); }
+        else { const w = 70, h = HW * 2 + 12; g.drawImage(sp, 10 - w, -h / 2, w, h); }   // high end at the gap's edge
       } else if (gp.kind === 'star') {
         g.fillStyle = '#fdd835'; g.strokeStyle = '#fff59d'; g.lineWidth = 4; g.shadowColor = '#fff176'; g.shadowBlur = 30;
         g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 46, t = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(-24 + Math.cos(t) * r, Math.sin(t) * r); } g.closePath(); g.fill(); g.stroke();

@@ -684,7 +684,7 @@ export class Race {
         if (k.spinA0 === undefined) k.spinA0 = k.a;
         if (k.spinA0 !== undefined && !(k.spin <= (k.spinLeft ?? -1) + 1e-6)) k.spinT = k.spin;   // a new (or longer) hit
         k.spin -= dt; k.spinLeft = k.spin;
-        const p = Math.min(1, 1 - Math.max(0, k.spin) / k.spinT), turns = Math.max(1, Math.round(k.spinT * 1.6));
+        const p = Math.min(1, 1 - Math.max(0, k.spin) / k.spinT), turns = 2;
         k.a = k.spinA0 + Math.PI * 2 * turns * (1 - (1 - p) * (1 - p));
         if (k.spin <= 0) { k.spin = 0; k.a = k.ma = k.spinA0; k.spinA0 = k.spinLeft = undefined; }
         k.v *= Math.pow(0.15, dt); k.drift = 0;
