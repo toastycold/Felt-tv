@@ -619,7 +619,9 @@ class Painter {
           g.fillStyle = col[i % 2]; g.beginPath(); g.arc(-15 - t * 2.4, sy + Math.sin(now / 30 + i) * 3, 3.2 - t * 0.35, 0, Math.PI * 2); g.fill();
         }
       }
-      const ki = art(kartArtName(k.kart || 0, k.color)) || art(KART_ART[k.color]);
+      // Drifting karts (not the Classic) show their angled side-on picture, mirrored to the way they're sliding.
+      const kn = kartArtName(k.kart || 0, k.color), dk = k.drift && k.kart ? art(kn + '-d') : null;
+      const ki = dk || art(kn) || art(KART_ART[k.color]);
       if (k.torp > 0) {
         // Torpedo (until its art arrives): a dark bullet with red fins.
         const ti = art('torpedo-go') || art('torpedo');
@@ -633,7 +635,8 @@ class Painter {
         g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(2, 3, 17, 12, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
         // Same footprint for every kart, but each keeps its own shape (a rocket is long and thin).
         const ar = ki.naturalWidth / ki.naturalHeight || 1.31, kw = Math.min(46, Math.sqrt(34 * 26 * ar)), kh = kw / ar;
-        g.drawImage(ki, -kw / 2, -kh / 2, kw, kh);
+        if (dk && k.drift < 0) { g.save(); g.scale(1, -1); g.drawImage(ki, -kw / 2, -kh / 2, kw, kh); g.restore(); }
+        else g.drawImage(ki, -kw / 2, -kh / 2, kw, kh);
       } else {
         g.fillStyle = '#222'; g.fillRect(-11, -10, 7, 4); g.fillRect(-11, 6, 7, 4); g.fillRect(5, -10, 6, 4); g.fillRect(5, 6, 6, 4);
         g.fillStyle = k.color; g.beginPath(); g.roundRect(-12, -7, 26, 14, 5); g.fill();

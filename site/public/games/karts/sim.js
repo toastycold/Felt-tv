@@ -34,7 +34,6 @@ export const KARTS = [
   { id: 'classic', name: 'Classic Kart', speed: 3, accel: 3, handling: 3, weight: 3 },
   { id: 'dice', name: 'Dice Buggy', speed: 2, accel: 5, handling: 3, weight: 2 },
   { id: 'chip', name: 'Chip Racer', speed: 5, accel: 2, handling: 3, weight: 2 },
-  { id: 'meeple', name: 'Meeple Monster', speed: 3, accel: 2, handling: 2, weight: 5 },
   { id: 'card', name: 'Card Shark', speed: 3, accel: 3, handling: 5, weight: 1 },
   { id: 'rook', name: 'Rook Tank', speed: 4, accel: 1, handling: 2, weight: 5 },
   { id: 'pawn', name: 'Pawn Scooter', speed: 2, accel: 4, handling: 5, weight: 1 },

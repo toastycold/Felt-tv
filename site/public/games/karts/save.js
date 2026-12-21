@@ -10,10 +10,9 @@ export const saveKey = (person, name) => String(person || name || '').toLowerCas
 
 /** Unlocks: which karts need what (the rest are open from the start). */
 export const UNLOCKS = {
-  3: { text: 'Finish a Grand Prix in the top 3', ok: (r) => Object.keys(r.cups || {}).length > 0 },
-  5: { text: 'Win gold in any Grand Prix', ok: (r) => Object.values(r.cups || {}).some((v) => v === 1) },
-  6: { text: 'Race 10 times', ok: (r) => (r.races || 0) >= 10 },
-  7: { text: 'Win gold in a 150cc Grand Prix', ok: (r) => Object.entries(r.cups || {}).some(([k, v]) => v === 1 && k.endsWith('-150')) },
+  4: { text: 'Win gold in any Grand Prix', ok: (r) => Object.values(r.cups || {}).some((v) => v === 1) },
+  5: { text: 'Race 10 times', ok: (r) => (r.races || 0) >= 10 },
+  6: { text: 'Win gold in a 150cc Grand Prix', ok: (r) => Object.entries(r.cups || {}).some(([k, v]) => v === 1 && k.endsWith('-150')) },
 };
 export const isUnlocked = (rec, i) => !UNLOCKS[i] || !!(rec && UNLOCKS[i].ok(rec));
 export const unlockedKarts = (rec) => KARTS.map((_, i) => i).filter((i) => isUnlocked(rec, i));
