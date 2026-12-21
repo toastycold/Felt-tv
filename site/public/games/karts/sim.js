@@ -677,9 +677,19 @@ export class Race {
         const [tx, ty] = tr.side(k.idx + 14, 0);
         k.a += angDiff(k.a, Math.atan2(ty - k.y, tx - k.x)) * Math.min(1, dt * 8); k.ma = k.a;
         k.v += (BASE_V * this.speed * 1.9 - k.v) * Math.min(1, dt * 3);
-        k.drift = 0; k.dc = 0; k.spin = 0;
-      } else if (k.spin > 0) { k.spin -= dt; k.a += 11 * dt; k.ma = k.a; k.v *= Math.pow(0.15, dt); k.drift = 0; }
-      else {
+        k.drift = 0; k.dc = 0; k.spin = 0; k.spinA0 = undefined;
+      } else if (k.spin > 0) {
+        // Spin out: whole turns only, ending facing the way you were going (the camera never loses its bearings).
+        // You keep sliding forward while you spin.
+        if (k.spinA0 === undefined) k.spinA0 = k.a;
+        if (k.spinA0 !== undefined && !(k.spin <= (k.spinLeft ?? -1) + 1e-6)) k.spinT = k.spin;   // a new (or longer) hit
+        k.spin -= dt; k.spinLeft = k.spin;
+        const p = Math.min(1, 1 - Math.max(0, k.spin) / k.spinT), turns = Math.max(1, Math.round(k.spinT * 1.6));
+        k.a = k.spinA0 + Math.PI * 2 * turns * (1 - (1 - p) * (1 - p));
+        if (k.spin <= 0) { k.a = k.ma = k.spinA0; k.spinA0 = k.spinLeft = undefined; }
+        k.v *= Math.pow(0.15, dt); k.drift = 0;
+      } else {
+        if (k.spinA0 !== undefined) { k.a = k.spinA0; k.spinA0 = k.spinLeft = undefined; }
         const maxV = top * (k.boost > 0 ? 1.55 : 1) * ground * (k.done ? 0.55 : 1);
         k.v += (maxV - k.v) * Math.min(1, dt * (k.v < maxV ? 1.4 * k.st.acc : 3.5));
         this.steer(k, dt);
@@ -687,7 +697,7 @@ export class Race {
       k.boost -= dt;
       // You travel the way you're moving; drifting, your kart points further into the corner than that.
       const slip = (tr.ice && k.air <= 0) || k.st.slide;
-      k.ma += angDiff(k.ma, k.a) * Math.min(1, dt * (slip ? (k.drift ? 2.6 : (tr.ice && k.st.slide ? 3.5 : 6.5)) : k.drift ? 5 : 16));
+      if (k.spinA0 === undefined) k.ma += angDiff(k.ma, k.a) * Math.min(1, dt * (slip ? (k.drift ? 2.6 : (tr.ice && k.st.slide ? 3.5 : 6.5)) : k.drift ? 5 : 16));
       k.x = Math.max(12, Math.min(W - 12, k.x + Math.cos(k.ma) * k.v * dt));
       k.y = Math.max(12, Math.min(H - 12, k.y + Math.sin(k.ma) * k.v * dt));
 
