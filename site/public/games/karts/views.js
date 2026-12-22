@@ -289,7 +289,7 @@ function styles() {
   .kt-tlist i { opacity: .6; }
   .kt-tjoin { align-self: stretch; padding: .45rem; border-radius: 12px; border: 2px solid #fff; background: var(--tc); color: #fff; font: 900 clamp(.9rem, 2.8vh, 1.3rem) system-ui; cursor: pointer; }
   .kt-tjoin.on { box-shadow: 0 0 0 3px #ffd54a; }
-  .kt-kgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(.3rem, 1.2vh, .8rem); }
+  .kt-kgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(.3rem, 1.2vh, .8rem); }
   .kt-kc { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: .15rem; padding: .3rem .5rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; text-align: left; }
   .kt-kc.on { border-color: #ffd54a; background: rgba(255,213,74,.18); box-shadow: 0 0 0 3px rgba(255,213,74,.35); }
   .kt-kc b { font-size: clamp(.7rem, 2.3vh, 1.1rem); text-align: center; }

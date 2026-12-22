@@ -38,6 +38,9 @@ export const KARTS = [
   { id: 'rook', name: 'Rook Tank', speed: 4, accel: 1, handling: 2, weight: 5 },
   { id: 'pawn', name: 'Pawn Scooter', speed: 2, accel: 4, handling: 5, weight: 1 },
   { id: 'rocket', name: 'Rocket Sled', speed: 5, accel: 3, handling: 1, weight: 3, slide: true },
+  { id: 'knight', name: 'Knight Charger', speed: 4, accel: 4, handling: 2, weight: 3 },
+  { id: 'box', name: 'Game Box Hauler', speed: 3, accel: 2, handling: 3, weight: 5 },
+  { id: 'spinner', name: 'Spinner Trike', speed: 2, accel: 4, handling: 4, weight: 2 },
 ];
 const kartStats = (i) => {
   const K = KARTS[i] || KARTS[0];
