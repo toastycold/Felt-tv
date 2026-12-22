@@ -6,8 +6,9 @@
 //   time   - time trial: same track, no other karts in your way, 3 rockets, best lap counts
 //   battle - balloon battle on an open table: items pop balloons, last kart with balloons wins
 
-export const W = 2400, H = 1500;     // every track and battle arena fits on this table
-export const HW = 46;                // half the road's width
+export const SC = 1.2;                 // the maps were drawn on a 2400x1500 table; everything is spread out by this much
+export const W = 2400 * SC, H = 1500 * SC;   // every track and battle arena fits on this table
+export const HW = 52;                // half the road's normal width (it narrows and widens along each track: tr.hw)
 export const LAPS = 3;
 export const BALLOONS = 3;
 export const BATTLE_SECS = 150;
@@ -128,10 +129,60 @@ export const ARENAS = [
     boxes: [[600, 425, 1], [1800, 425, 1], [600, 1075, 1], [1800, 1075, 1], [1200, 750], [1200, 300], [1200, 1200], [700, 750], [1700, 750], [120, 750], [2280, 750], [1200, 520], [1200, 980]],
     spawns: [[1200, 150], [1200, 1350], [120, 750], [2280, 750], [700, 750], [1700, 750], [1200, 600], [1200, 900]] },
 ];
+// Spread every map out to the bigger table (coordinates only; sizes of karts and items stay the same).
+{
+  const sp = (p) => [p[0] * SC, p[1] * SC, ...p.slice(2)];
+  for (const t of TRACKS) { t.pts = t.pts.map(sp); if (t.river) t.river = t.river.map(sp); if (t.pads) t.pads = t.pads.map(([f, o]) => [f, o * SC]); if (t.shortcut) t.shortcut = t.shortcut.map((i) => Math.round(i * SC)); }
+  for (const a of ARENAS) {
+    a.walls = a.walls.map(([x, y, w, h, ...r]) => [x * SC, y * SC, w * SC, h * SC, ...r]);
+    a.boxes = a.boxes.map(sp); a.spawns = a.spawns.map(sp);
+    if (a.circle) a.circle = [a.circle[0] * SC, a.circle[1] * SC, a.circle[2] * SC];
+    if (a.blocks) a.blocks = a.blocks.map(([x, y, w, h, c, rs]) => [x * SC, y * SC, w * SC, h * SC, c, rs.map(([sd, at]) => [sd, at * SC])]);
+  }
+}
 export const RAMP = 130;   // how long a ramp up onto a block is
 
 const STEP = 9;   // the centerline is resampled to a point every 9 units
 /** The smooth centerline of a track: an array of [x, y], plus handy lookups. */
+/**
+ * How wide the road is at each point: it swells and pinches along the lap, a bit wider at the start,
+ * and never so wide that it runs into another part of the track.
+ */
+function roadWidths(tr) {
+  const { path, N } = tr;
+  const seed = path.length * 0.37 + path[0][0] * 0.013;
+  const inOver = (i) => tr.over.some(([a, b]) => i >= a - 6 && i <= b + 6);
+  const m = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const t = i / N * Math.PI * 2;
+    let v = 1.08 + 0.17 * Math.sin(3 * t + seed) + 0.1 * Math.sin(5 * t + seed * 2.3);
+    if (i < N * 0.05 || i > N * 0.96) v = Math.max(v, 1.12);   // room for the starting grid
+    m[i] = Math.max(0.9, Math.min(1.32, v));
+  }
+  // Keep clear of other parts of the road: half the gap to the nearest far-away point, less a margin.
+  const cap = new Float32Array(N).fill(9);
+  for (let i = 0; i < N; i += 2) {
+    if (inOver(i)) continue;
+    let d = 1e9;
+    for (let j = 0; j < N; j += 2) {
+      const lap = Math.min(Math.abs(i - j), N - Math.abs(i - j));
+      if (lap < 40 || inOver(j)) continue;
+      const dd = Math.hypot(path[i][0] - path[j][0], path[i][1] - path[j][1]);
+      if (dd < d) d = dd;
+    }
+    cap[i] = cap[(i + 1) % N] = Math.max(0.9, (d / 2 - 14) / HW);
+  }
+  // Ease into the narrow bits rather than pinching suddenly.
+  const er = new Float32Array(N);
+  for (let i = 0; i < N; i++) { let v = 9; for (let o = -24; o <= 24; o++) v = Math.min(v, cap[(i + o + N) % N]); er[i] = v; }
+  const out = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let sum = 0; for (let o = -16; o <= 16; o++) sum += Math.min(m[(i + o + N) % N], er[(i + o + N) % N]);
+    out[i] = HW * sum / 33;
+  }
+  return out;
+}
+
 export function buildTrack(def) {
   let c = def.pts;
   if (def.square) {
@@ -173,9 +224,13 @@ export function buildTrack(def) {
   const tangent = (i) => { const a = path[((i - 2) % N + N) % N], b = path[(i + 2) % N]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
   const side = (i, o) => { i = ((Math.round(i) % N) + N) % N; const a = tangent(i) + Math.PI / 2; return [path[i][0] + Math.cos(a) * o, path[i][1] + Math.sin(a) * o]; };
   const tr = { def, path, N, tangent, side, theme: def.theme || '' };
+  tr.over = (def.over || []).map(([f0, f1]) => [Math.floor(N * f0), Math.floor(N * f1)]);
+  tr.hw = roadWidths(tr);
+  tr.hwAt = (i) => tr.hw[((Math.round(i) % N) + N) % N];
+  tr.hwMax = Math.max(...tr.hw);
   tr.pads = (def.pads || []).map(([f, o]) => { const i = Math.floor(N * f); const [x, y] = side(i, o); return { x, y, a: tangent(i) }; });
-  tr.ramps = (def.ramps || []).map((f) => { const i = Math.floor(N * f); return { x: path[i][0], y: path[i][1], a: tangent(i) }; });
-  tr.spinners = (def.spinners || []).map(([f, sd]) => { const i = Math.floor(N * f); const [x, y] = side(i, sd * (HW + 8)); return { x, y, len: HW * 2 - 6, ph: f * 7 }; });
+  tr.ramps = (def.ramps || []).map((f) => { const i = Math.floor(N * f); return { x: path[i][0], y: path[i][1], a: tangent(i), hw: tr.hw[i] }; });
+  tr.spinners = (def.spinners || []).map(([f, sd]) => { const i = Math.floor(N * f); const [x, y] = side(i, sd * (tr.hw[i] + 8)); return { x, y, len: tr.hw[i] * 2 - 6, ph: f * 7 }; });
   tr.spinner = tr.spinners[0] || null;
   if (def.shortcut) { const [i, j] = def.shortcut; tr.shortcut = { i, j, a: path[i], b: path[j] }; }
   tr.void = !!def.void;
@@ -183,7 +238,6 @@ export function buildTrack(def) {
   tr.ice = !!def.ice;          // Snow Peak: slippery, you slide wide
   tr.gaps = (def.gaps || []).map(([f0, f1, kind]) => { const i0 = Math.floor(N * f0), i1 = Math.floor(N * f1); return { i0, i1, kind, len: (i1 - i0) * STEP, x: path[i0][0], y: path[i0][1], a: tangent(i0) }; });
   tr.gapAt = (i) => tr.gaps.find((g) => i >= g.i0 && i <= g.i1) || null;
-  tr.over = (def.over || []).map(([f0, f1]) => [Math.floor(N * f0), Math.floor(N * f1)]);
   return tr;
 }
 
@@ -563,7 +617,7 @@ export class Race {
       const dx = t.x - k.x, dy = t.y - k.y, ahead = dx * Math.cos(k.a) + dy * Math.sin(k.a), side = -dx * Math.sin(k.a) + dy * Math.cos(k.a);
       if (ahead > 0 && ahead < 140 && Math.abs(side) < 30 && Math.random() < B.item + 0.3) { lane = side > 0 ? -34 : 34; break; }
     }
-    const [tx, ty] = this.tr.side(look, lane);
+    const [tx, ty] = this.tr.side(look, lane * (this.tr.hwAt ? this.tr.hwAt(look) / 46 : 1));
     let d = angDiff(k.a, Math.atan2(ty - k.y, tx - k.x));
     // Dodge dice rolling at you (good robots see them coming).
     const threat = this.threat(k);
@@ -739,12 +793,13 @@ export class Race {
         let [ni, dist] = this.nearest(k);
         // The dirt shortcut counts as progress along the road it skips.
         k.dirt = false;
-        if (tr.shortcut && dist > HW - 6) {
+        const hw = tr.hwAt(ni);
+        if (tr.shortcut && dist > hw - 6) {
           const { i, j, a, b } = tr.shortcut;
           const [sd, st] = segDist(k.x, k.y, a[0], a[1], b[0], b[1]);
           if (sd < 18 && st > 0.03 && st < 0.97) { k.dirt = true; ni = Math.round(i + (j - i) * st); dist = 0; }
         }
-        k.idx = ni; k.off = dist > HW && !k.dirt;
+        k.idx = ni; k.off = dist > tr.hwAt(ni) && !k.dirt;
         if (tr.void) {
           // Rainbow Felt: no rails. Jump the gaps, and don't drive off the edge.
           const gp = tr.gapAt(ni), entering = tr.gaps.find((g) => prev < g.i0 && ni >= g.i0 && ni - prev < 40);
@@ -757,9 +812,9 @@ export class Race {
             const [tx, ty] = tr.side(ni + 12, 0);
             k.a += angDiff(k.a, Math.atan2(ty - k.y, tx - k.x)) * Math.min(1, dt * 4); k.ma = k.a;
             k.air = Math.max(k.air, 0.1); k.v = Math.max(k.v, 160);   // once you're launched, you make it across
-          } else if (k.air <= 0 && k.torp <= 0 && (dist > HW + tr.edge || gp)) {
+          } else if (k.air <= 0 && k.torp <= 0 && (dist > tr.hwAt(ni) + tr.edge || gp)) {
             k.fall = 1.1; k.drift = 0; k.dc = 0; this.on('fall', { id: k.id });
-          } else if (k.air <= 0 && dist < HW - 6) k.safe = ni;
+          } else if (k.air <= 0 && dist < tr.hwAt(ni) - 6) k.safe = ni;
           if (k.torp > 0) k.safe = ni;
         }
         if (!k.started && ni < N / 2) k.started = true;
@@ -772,7 +827,7 @@ export class Race {
         }
         for (const r of tr.ramps) {
           const dx = k.x - r.x, dy = k.y - r.y, al = dx * Math.cos(r.a) + dy * Math.sin(r.a), ac = -dx * Math.sin(r.a) + dy * Math.cos(r.a);
-          if (Math.abs(al) < 10 && Math.abs(ac) < HW && k.air <= 0 && k.v > 140 && Math.cos(angDiff(r.a, k.a)) > 0.3) { k.air = 0.55; this.on('jump', { id: k.id }); }
+          if (Math.abs(al) < 10 && Math.abs(ac) < r.hw && k.air <= 0 && k.v > 140 && Math.cos(angDiff(r.a, k.a)) > 0.3) { k.air = 0.55; this.on('jump', { id: k.id }); }
         }
         for (const sp of tr.spinners) {
           if (k.air > 0) break;
@@ -920,14 +975,14 @@ export class Race {
         let bi = d.idx, bd = 1e12;
         for (let o = -8; o <= 24; o++) { const j = (d.idx + o + N) % N, dd = (path[j][0] - d.x) ** 2 + (path[j][1] - d.y) ** 2; if (dd < bd) { bd = dd; bi = j; } }
         d.idx = bi;
-        if (tr.gapAt(bi) && Math.sqrt(bd) < HW + 20) d.life = 0;            // dropped into a gap
-        else if (!tgt && Math.sqrt(bd) > HW - 4) {
+        if (tr.gapAt(bi) && Math.sqrt(bd) < tr.hw[bi] + 20) d.life = 0;            // dropped into a gap
+        else if (!tgt && Math.sqrt(bd) > tr.hw[bi] - 4) {
           // A plain die keeps rolling until it hits something: off the curb it bounces back in (a few times).
           const [cx, cy] = path[bi], ta = tr.tangent(bi);
           const nx = (d.x - cx) / Math.sqrt(bd), ny = (d.y - cy) / Math.sqrt(bd);
           const vx = Math.cos(d.a), vy = Math.sin(d.a), dot = vx * nx + vy * ny;
           if (dot > 0) { d.a = Math.atan2(vy - 2 * dot * ny, vx - 2 * dot * nx); d.bounces++; this.on('bump', { x: d.x, y: d.y }); }
-          d.x = cx + nx * (HW - 5); d.y = cy + ny * (HW - 5);
+          d.x = cx + nx * (tr.hw[bi] - 5); d.y = cy + ny * (tr.hw[bi] - 5);
           if (d.bounces > 5 || ta === undefined) d.life = 0;
         }
         // Spinners knock dice out too.

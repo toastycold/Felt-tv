@@ -1,5 +1,5 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
-import { Race, KARTS, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
+import { W, H, Race, KARTS, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
 import { Arena, Chase, artUrl, kartArtUrl, KART_ART as KART_ART_V } from './draw.js';
 import { CUPS, RACES as RACES_GP, VS_RACES as VS_RACES_N } from './engine.js';
 import { saveKey, record, recordCup, isUnlocked, UNLOCKS } from './save.js';
@@ -730,18 +730,18 @@ function thumbSvg(kind, i) {
     const d = tr.path.filter((_, j) => j % 6 === 0).map((p, j) => `${j ? 'L' : 'M'}${p[0] | 0} ${p[1] | 0}`).join('') + 'Z';
     const rainbow = tr.theme === 'rainbow';
     const bgc = { rainbow: '#0d1440', chess: '#cdb48a', pool: '#1f7a4a', candy: '#f8bbd0', toy: '#c99a63' }[tr.theme] || '#2f7d4f';
-    body = `<rect width="2400" height="1500" rx="90" fill="${bgc}"/>
+    body = `<rect width="${W}" height="${H}" rx="90" fill="${bgc}"/>
       ${rainbow ? '<defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#e53935"/><stop offset=".25" stop-color="#fdd835"/><stop offset=".5" stop-color="#43a047"/><stop offset=".75" stop-color="#1e88e5"/><stop offset="1" stop-color="#8e24aa"/></linearGradient></defs>' : ''}
       <path d="${d}" fill="none" stroke="${rainbow ? 'url(#rb)' : '#f5f5f5'}" stroke-width="130" stroke-linejoin="round"/>
       ${rainbow ? '' : `<path d="${d}" fill="none" stroke="#4a4a52" stroke-width="100" stroke-linejoin="round"/>`}
       <circle cx="${tr.path[0][0] | 0}" cy="${tr.path[0][1] | 0}" r="70" fill="#fff" stroke="#111" stroke-width="20"/>`;
   } else {
     const a = buildArena(i);
-    body = `<rect width="2400" height="1500" rx="90" fill="#2f7d4f"/>
+    body = `<rect width="${W}" height="${H}" rx="90" fill="#2f7d4f"/>
       ${a.circle ? `<circle cx="${a.circle.x}" cy="${a.circle.y}" r="${a.circle.r}" fill="#b07a45" stroke="#e53935" stroke-width="40"/>` : ''}
       ${a.walls.map((w) => `<rect x="${w.x}" y="${w.y}" width="${w.w}" height="${w.h}" fill="#f5f0e6"/>`).join('')}`;
   }
-  return (thumbCache[key] = `<svg viewBox="0 0 2400 1500" class="kt-thumb" aria-hidden="true">${body}</svg>`);
+  return (thumbCache[key] = `<svg viewBox="0 0 ${W} ${H}" class="kt-thumb" aria-hidden="true">${body}</svg>`);
 }
 
 /**
