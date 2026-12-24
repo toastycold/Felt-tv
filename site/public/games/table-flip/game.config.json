@@ -1,0 +1,31 @@
+{
+  "id": "table-flip",
+  "name": "Table Flip",
+  "version": "1.0.0",
+  "subtitle": "Game-night pieces brawl on the tabletop. Knock everyone off the edge.",
+  "description": "Twelve fighters from the game closet, each with more than twenty moves, brawl across ten tabletops. The more you get hit, the wobblier you get, and the farther you fly. Play free-for-all, red against blue, or team up through the Gauntlet. On the TV, solo against robots, or nearby with no TV.",
+  "tags": ["Action", "Real-time", "Battle"],
+  "players": { "min": 1, "max": 8, "recommended": 4 },
+  "averageDurationMinutes": 5,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "cast": false,
+  "solo": { "max": 8, "table": "none", "soloText": "You against robots, the Gauntlet, or practice.", "direct": true },
+  "party": true,
+  "hideSuggestWhilePlaying": true,
+  "howTo": {
+    "goal": "Knock everyone else off the table until they’re out of lives.",
+    "steps": [
+      "Hits add wobble (the big number). The higher it gets, the farther you fly when you’re hit. Go past the edge of the screen and you lose a life.",
+      "Left thumb moves. Push down to drop through a thin platform, or to fall faster.",
+      "Attack is quick, and changes with the direction you’re pushing: side, up, down, running, or in the air. Tap it three times standing still for a combo.",
+      "Power is the big swing that sends people flying. Hold it to wind up, then let go.",
+      "Special does four different things: on its own, to the side, up, and down. Up gets you back to the table when you’ve been knocked off.",
+      "Guard blocks everything but grabs, and wears down as you hold it. Guard and push sideways to roll away. In the air, Guard dodges.",
+      "Grab gets people who are guarding. Then push any direction to throw them.",
+      "Hitting and getting hit fills your Flip meter. When it’s full, press Flip for your fighter’s biggest move."
+    ],
+    "phone": "Turn your phone sideways. Left thumb moves, right thumb has the buttons. Tap Moves when picking a fighter to see everything they can do.",
+    "tips": ["You can jump again in the air. Save it for getting back.", "Fall close to an edge and you’ll grab on. Push up to climb, or press Attack to come up swinging.", "Each fighter’s specials are very different. Try them in Practice first."]
+  }
+}
