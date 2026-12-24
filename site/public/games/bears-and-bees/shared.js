@@ -89,7 +89,7 @@ export function bbStyles() {
     .bb-ghost { cursor: pointer; } .bb-ghost.bad { opacity: .55; }
     .bb-drop { animation: bb-drop .5s cubic-bezier(.2,1.4,.4,1) both; transform-box: fill-box; transform-origin: center; }
     @keyframes bb-drop { from { opacity: 0; scale: 1.7; } }
-    .bb-felt { flex: 1; min-height: 0; background: radial-gradient(circle at center, rgba(255,214,120,.12), rgba(0,0,0,.2)); border-radius: 18px; }
+    .bb-felt { flex: 1; min-height: 0; background: url(games/bears-and-bees/art/meadow.webp) center / cover, #5a9a2a; border-radius: 18px; box-shadow: inset 0 0 0 3px rgba(0,0,0,.15); }
     .bb-row { display: flex; align-items: center; gap: .5rem; background: rgba(0,0,0,.25); border-radius: 12px; padding: .4rem .7rem; text-align: left; }
     .bb-row.now { box-shadow: inset 0 0 0 3px var(--gold); }
     .bb-row.won { background: rgba(242,194,48,.3); }
