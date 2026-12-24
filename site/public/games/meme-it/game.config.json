@@ -1,0 +1,37 @@
+{
+  "id": "meme-it",
+  "name": "Meme It",
+  "version": "1.0.0",
+  "subtitle": "Caption a meme on your phone, then rate everyone else's.",
+  "description": "Everyone gets a meme picture, from the classics to the family's own photos. Write the funniest caption you can, drag it where it belongs, and send it. Then every meme pops up on the TV and everyone rates it from 😐 to 🤣. Most laughs after 4 rounds wins. Send in your own meme pictures with the suggestion link. 3 to 12 players.",
+  "tags": ["Party", "Funny", "Writing"],
+  "players": { "min": 3, "max": 12, "recommended": 6 },
+  "averageDurationMinutes": 20,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [
+    {
+      "kind": "template",
+      "label": "A meme picture",
+      "fields": [
+        { "key": "image", "label": "Picture (from your phone)", "image": true },
+        { "key": "name", "label": "What should we call it?", "placeholder": "Grandpa at the reunion" }
+      ]
+    }
+  ],
+  "cast": false,
+  "howTo": {
+    "goal": "Make the memes that get the most laughs.",
+    "steps": [
+      "Every round, everyone gets a different meme picture on their phone.",
+      "Write your caption. Most pictures have a top and bottom line; you can drag each line anywhere on the picture, or leave one empty.",
+      "Don't like your picture? Tap 🔀 New picture once per round.",
+      "When everyone's done (or time runs out), each meme shows up on the TV without a name.",
+      "Rate every meme from 😐 (1) to 🤣 (5). You can't rate your own.",
+      "Each meme earns all the points it got, then the TV shows who made it. Most points after 4 rounds wins."
+    ],
+    "phone": "Type your caption in the boxes and drag the text on the picture. Tap Send it. Then tap a face to rate each meme.",
+    "tips": ["Short and punchy usually wins.", "Send in your own family photos with the suggestion link at the bottom of your phone. Once they're approved, they show up in the game."]
+  },
+  "party": true
+}

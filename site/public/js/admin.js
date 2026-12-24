@@ -73,17 +73,21 @@ function render() {
   document.querySelectorAll('[data-remove]').forEach((b) => (b.onclick = () => removeApproved(b.dataset.game, b.dataset.remove)));
 }
 
+const pic = (url) => (/^data:image\/jpeg;base64,/.test(url || '') ? `<img src="${url}" alt="" style="max-width:100%;max-height:300px;border-radius:10px;display:block;margin:.3rem 0">` : '');
+
 function itemHtml(gid, id, s) {
   const defs = fieldDefs(gid, s.kind);
   if (tab === 'approved') {
     return `<div class="adm-item"><div class="meta">${escapeHtml(kindLabel(gid, s.kind))} · approved ${when(s.at)}</div>
-      ${defs.map((f) => `<div><strong>${escapeHtml(s.fields?.[f.key] || '')}</strong></div>`).join('')}
+      ${defs.map((f) => (f.image ? pic(s.fields?.[f.key]) : `<div><strong>${escapeHtml(s.fields?.[f.key] || '')}</strong></div>`)).join('')}
       <div class="adm-actions" style="margin-top:.5rem"><button class="btn btn-ghost" data-game="${gid}" data-remove="${id}">Remove from game</button></div></div>`;
   }
   const isIdea = s.kind === 'idea';
   return `<div class="adm-item" id="item-${id}">
     <div class="meta">${escapeHtml(kindLabel(gid, s.kind))}${s.name ? ` · from ${escapeHtml(s.name)}` : ''} · ${when(s.at)}</div>
-    ${defs.map((f) => `<label>${escapeHtml(f.label)}</label>${isIdea
+    ${defs.map((f) => `<label>${escapeHtml(f.label)}</label>${f.image
+      ? `${pic(s.fields?.[f.key])}<input type="hidden" data-field="${f.key}" value="${escapeHtml(s.fields?.[f.key] || '')}">`
+      : isIdea
       ? `<textarea data-field="${f.key}" rows="3">${escapeHtml(s.fields?.[f.key] || '')}</textarea>`
       : `<input data-field="${f.key}" value="${escapeHtml(s.fields?.[f.key] || '')}">`}`).join('')}
     <div class="adm-actions">
@@ -95,7 +99,7 @@ function itemHtml(gid, id, s) {
 async function approve(gid, id) {
   const s = pending[gid][id];
   const fields = {};
-  document.querySelectorAll(`#item-${CSS.escape(id)} [data-field]`).forEach((i) => (fields[i.dataset.field] = i.value.trim().slice(0, 300)));
+  document.querySelectorAll(`#item-${CSS.escape(id)} [data-field]`).forEach((i) => (fields[i.dataset.field] = i.type === 'hidden' ? i.value : i.value.trim().slice(0, 300)));
   if (Object.values(fields).some((v) => !v)) return alert('Fill in every field first.');
   // Move it from the queue into the game's live content in one write.
   await update(ref(db), {

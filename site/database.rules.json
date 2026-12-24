@@ -86,7 +86,7 @@
           ".validate": "newData.hasChildren(['kind', 'fields', 'uid', 'at']) && newData.child('kind').isString() && newData.child('kind').val().length <= 30",
           "fields": {
             "$f": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300"
+              ".validate": "newData.isString() && newData.val().length > 0 && (newData.val().length <= 300 || ($f === 'image' && newData.val().length <= 260000 && newData.val().beginsWith('data:image/jpeg;base64,')))"
             }
           },
           "name": {

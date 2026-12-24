@@ -59,23 +59,51 @@
           const k = kinds[Number($('#kind').value)];
           $('#fields').innerHTML = k.fields.map((f) => `
             <label class="stack" style="gap:.3rem;font-weight:700">${escapeHtml(f.label)}
-              ${f.long
+              ${f.image
+                ? `<input type="file" accept="image/*" data-pick="${f.key}" class="big-text-input"><input type="hidden" data-key="${f.key}"><img data-preview="${f.key}" alt="" style="max-width:100%;max-height:40vh;border-radius:10px;display:none">`
+                : f.long
                 ? `<textarea data-key="${f.key}" class="big-text-input" rows="4" maxlength="${MAX_LEN}" placeholder="${escapeHtml(f.placeholder || '')}" required></textarea>`
                 : `<input data-key="${f.key}" class="big-text-input" maxlength="120" placeholder="${escapeHtml(f.placeholder || '')}" required>`}
             </label>`).join('');
         };
-        drawFields();
-        $('#kind').onchange = drawFields;
+        // Pictures: shrink to at most 720px and send as a JPEG (fits the database's size limit).
+        const shrink = (file) => new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => {
+            const k = Math.min(1, 720 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            let q = 0.8, url = c.toDataURL('image/jpeg', q);
+            while (url.length > 250000 && q > 0.35) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
+            URL.revokeObjectURL(img.src); res(url);
+          };
+          img.onerror = rej;
+          img.src = URL.createObjectURL(file);
+        });
+        const wirePickers = () => document.querySelectorAll('[data-pick]').forEach((inp) => (inp.onchange = async () => {
+          const f = inp.files?.[0];
+          if (!f) return;
+          const url = await shrink(f);
+          document.querySelector(`[data-key="${inp.dataset.pick}"]`).value = url;
+          const pv = document.querySelector(`[data-preview="${inp.dataset.pick}"]`);
+          pv.src = url; pv.style.display = 'block';
+        }));
+        const drawAll = () => { drawFields(); wirePickers(); };
+        drawAll();
+        $('#kind').onchange = drawAll;
         $('#form').onsubmit = async (e) => {
           e.preventDefault();
           const k = kinds[Number($('#kind').value)];
           const fields = Object.fromEntries([...document.querySelectorAll('[data-key]')].map((i) => [i.dataset.key, i.value.trim()]));
+          if (Object.values(fields).some((v) => !v)) { $('#msg').textContent = 'Fill in everything (and pick a picture) first.'; return; }
           const btn = $('#form button');
           btn.disabled = true;
           try {
             await submitSuggestion(await ensureUser(), game.id, k.kind, fields, $('#name').value.trim());
             $('#msg').textContent = 'Thanks! Your suggestion is waiting for review.';
-            document.querySelectorAll('[data-key]').forEach((i) => (i.value = ''));
+            document.querySelectorAll('[data-key], [data-pick]').forEach((i) => (i.value = ''));
+            document.querySelectorAll('[data-preview]').forEach((i) => (i.style.display = 'none'));
           } catch (err) {
             console.error(err);
             $('#msg').textContent = 'That didn’t send. Wait a few seconds between suggestions, then try again.';
