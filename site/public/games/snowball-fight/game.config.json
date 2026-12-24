@@ -1,0 +1,45 @@
+{
+  "id": "snowball-fight",
+  "name": "Snowball Fight",
+  "version": "1.0.0",
+  "subtitle": "Roll snowballs, stack snowmen, and watch the snow come down.",
+  "description": "A calm little snow field on your phone. Drag through the snow to roll a snowball, stack them into snowmen with their own hats and scarves, and toss snowballs around. Leave it alone for a minute and the snowmen look around, doze off, and watch for shooting stars. No score, no timer, no way to lose.",
+  "tags": [
+    "Relaxing",
+    "Sandbox",
+    "Winter"
+  ],
+  "players": {
+    "min": 1,
+    "max": 1,
+    "recommended": 1
+  },
+  "averageDurationMinutes": 5,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "soloOnly": true,
+  "solo": {
+    "max": 1,
+    "table": "none",
+    "noBots": false,
+    "direct": true,
+    "soloText": "Just you and the snow."
+  },
+  "hideSuggestWhilePlaying": true,
+  "howTo": {
+    "goal": "There isn't one. Build whatever you like.",
+    "steps": [
+      "Drag through the snow to roll a snowball. It grows as it picks up snow.",
+      "Drop a snowball on another one to stack them. Two make a snowman, and a third adds a hat. A fifth is too many and it all comes down.",
+      "Flick a snowball to throw it. It mushes when it hits the ground, or becomes the head if it lands on a snowman.",
+      "Double-tap a snowman or a snowball to turn it back into loose snow.",
+      "Swipe across the sky to stir the falling snow."
+    ],
+    "phone": "Play it upright or sideways. Your snow is saved on this phone.",
+    "tips": [
+      "Build a few snowmen, then leave your phone alone and watch them."
+    ]
+  }
+}

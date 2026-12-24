@@ -67,7 +67,7 @@ async function main() {
 }
 
 async function showPicker() {
-  const games = await loadCatalog();
+  const games = (await loadCatalog()).filter((g) => !g.soloOnly);
   $('#app').innerHTML = `
     <div class="picker">
       <h1>What are we playing?</h1>
@@ -318,7 +318,7 @@ function runRoom({ code, game, user, resume }) {
       <div id="next-flow"></div><button class="btn btn-ghost" id="next-no">Never mind</button></div>`;
     document.body.appendChild(ask);
     ask.querySelector('#next-no').onclick = () => ask.remove();
-    const games = (await loadCatalog()).filter((g) => g.id !== game.config.id);
+    const games = (await loadCatalog()).filter((g) => g.id !== game.config.id && !g.soloOnly);
     const { coverFlow } = await import('./coverflow.js');
     coverFlow(ask.querySelector('#next-flow'), games, { start: 0, autoFocus: true, onChoose: (g) => switchTo(g.id) });
   }
