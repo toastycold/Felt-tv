@@ -6,7 +6,7 @@ export function cardHtml(c, { cls = '', attrs = '' } = {}) {
   const t = TYPES[c];
   if (!t) return `<div class="cy-card back ${cls}" ${attrs}></div>`;
   return `<div class="cy-card ${t.wild ? 'wild' : ''} ${cls}" style="--cc:${t.color}" ${attrs}>
-    <span class="cy-val">${money(t.value)}</span><span class="cy-ico">${t.icon}</span><span class="cy-name">${esc(t.name)}</span></div>`;
+    <span class="cy-val">${money(t.value)}</span><img class="cy-ico" src="games/cover-your-assets/art/${c}.webp" alt="" draggable="false"><span class="cy-name">${esc(t.name)}</span></div>`;
 }
 
 /** A player's stack: the top set fanned out, the sets under it as a pile. */
@@ -44,12 +44,12 @@ export function cyStyles() {
     .cy-card.back { background: repeating-linear-gradient(45deg, #2b5f3a 0 8px, #24502f 8px 16px); box-shadow: inset 0 0 0 3px #e9c46a, 0 3px 0 rgba(0,0,0,.35); }
     .cy-val { font: 800 calc(var(--w) * .2) var(--display); color: var(--cc); filter: brightness(.8); }
     .cy-card.wild .cy-val { color: #3b2a00; filter: none; }
-    .cy-ico { font-size: calc(var(--w) * .45); line-height: 1; }
+    .cy-ico { flex: 1; min-height: 0; width: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); pointer-events: none; }
     .cy-name { font: 700 calc(var(--w) * .13)/1.05 var(--body, system-ui); text-align: center; }
     .cy-stack { position: relative; display: flex; align-items: flex-end; gap: .5rem; min-height: 7rem; }
     .cy-stack.empty span { opacity: .6; font-size: .9rem; align-self: center; }
     .cy-top { display: flex; }
-    .cy-top .cy-card { --w: 4rem; margin-left: -2.2rem; transform: rotate(calc((var(--i) - 1) * 6deg)); }
+    .cy-top .cy-card { --w: 4rem; margin-left: -1.7rem; transform: rotate(calc((var(--i) - 1) * 6deg)); }
     .cy-top .cy-card:first-child { margin-left: 0; }
     .cy-under { position: relative; width: 3.2rem; height: 4.6rem; }
     .cy-under i { position: absolute; inset: 0; border-radius: 6px; background: #f1e6cf; box-shadow: inset 0 0 0 2px #b9a37a; transform: translate(calc(var(--k) * 2px), calc(var(--k) * -2px)) rotate(90deg) scale(.8); }
