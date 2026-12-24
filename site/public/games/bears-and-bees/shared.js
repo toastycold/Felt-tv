@@ -1,14 +1,13 @@
 // Drawing bits for The Bears and the Bees: hex cards, the hive, and styles.
 import { injectStyles, esc } from '../../js/ui.js';
-import { DECK, COLORS, HONEY, BEAR, NAMES, kindOf } from './rules.js';
+import { DECK, COLORS, COLOR_NAMES, HONEY, BEAR, NAMES, kindOf } from './rules.js';
 
 const R3 = Math.sqrt(3);
 // Pointy-top hex corners; side d runs from corner d to corner d+1 (E, SE, SW, W, NW, NE).
 const CORNER = Array.from({ length: 6 }, (_, i) => [Math.cos(((60 * i - 30) * Math.PI) / 180), Math.sin(((60 * i - 30) * Math.PI) / 180)]);
 const pt = ([x, y], s = 1) => `${(x * s).toFixed(3)},${(y * s).toFixed(3)}`;
-const ICON = { drone: '🐝', worker: '🐝', flower: '🌼', bear: '🐻', queen: '👑' };
 
-/** One card as SVG shapes centered on 0,0 with radius 1 (inside a <g>). */
+/** One card's colored sides (turns with the card), centered on 0,0 with radius 1. */
 export function cardShapes(id) {
   const c = DECK[id];
   let out = '';
@@ -17,23 +16,25 @@ export function cardShapes(id) {
     const fill = v === HONEY ? 'url(#bb-honey)' : v === BEAR ? '#7a5230' : COLORS[v];
     out += `<polygon points="0,0 ${pt(CORNER[d], 0.96)} ${pt(CORNER[(d + 1) % 6], 0.96)}" fill="${fill}"/>`;
   }
-  out += `<polygon points="${CORNER.map((p) => pt(p, 0.97)).join(' ')}" fill="none" stroke="#3b2a12" stroke-width=".07" stroke-linejoin="round"/>`;
-  const kind = c.kind;
-  if (kind === 'comb') out += `<polygon points="${CORNER.map((p) => pt(p, 0.34)).join(' ')}" fill="rgba(255,240,200,.85)" stroke="#b07a1a" stroke-width=".05"/>`;
-  else {
-    out += `<circle r=".46" fill="${kind === 'bear' ? '#5a3a1e' : kind === 'queen' ? '#f6d26b' : 'rgba(255,248,225,.92)'}" stroke="#3b2a12" stroke-width=".05"/>`;
-    out += `<text y=".19" text-anchor="middle" font-size=".56">${ICON[kind]}</text>`;
-    if (kind === 'drone') out += '<text x=".26" y="-.12" font-size=".22" text-anchor="middle">D</text>';
-  }
-  return out;
+  return out + `<polygon points="${CORNER.map((p) => pt(p, 0.97)).join(' ')}" fill="none" stroke="#3b2a12" stroke-width=".07" stroke-linejoin="round"/>`;
 }
 
-export const DEFS = `<defs><pattern id="bb-honey" width=".3" height=".52" patternUnits="userSpaceOnUse"><rect width=".3" height=".52" fill="#f2b632"/>
-  <path d="M0 .13 L.075 0 L.225 0 L.3 .13 L.225 .26 L.075 .26 Z M.075 .26 L0 .39 L.075 .52 M.225 .26 L.3 .39 L.225 .52" fill="none" stroke="#d48f12" stroke-width=".025"/></pattern></defs>`;
+const ART = 'games/bears-and-bees/art/';
+/** The picture in the middle (always upright). */
+export function cardCenter(id) {
+  const c = DECK[id];
+  const art = c.kind === 'flower' ? `flower-${COLOR_NAMES[c.sides[0]]}` : c.kind;
+  const big = c.kind === 'comb' ? 0.3 : 0.47;
+  return `<circle r="${big}" fill="${c.kind === 'bear' ? '#f3e2c4' : c.kind === 'comb' ? 'rgba(255,244,214,.75)' : '#fff6dc'}" stroke="#3b2a12" stroke-width=".05"/>
+    <image href="${ART}${art}.webp" x="${-big * 0.92}" y="${-big * 0.92}" width="${big * 1.84}" height="${big * 1.84}" preserveAspectRatio="xMidYMid meet"/>`;
+}
+
+export const DEFS = `<defs><pattern id="bb-honey" width=".3" height=".52" patternUnits="userSpaceOnUse"><rect width=".3" height=".52" fill="#e5951c"/>
+  <path d="M0 .13 L.075 0 L.225 0 L.3 .13 L.225 .26 L.075 .26 Z M.075 .26 L0 .39 L.075 .52 M.225 .26 L.3 .39 L.225 .52" fill="none" stroke="#a85f05" stroke-width=".035"/></pattern></defs>`;
 
 /** A single card on its own (for hands). */
 export function cardSvg(id, rot = 0, cls = '') {
-  return `<svg viewBox="-1.05 -1.05 2.1 2.1" class="bb-card ${cls}">${DEFS}<g transform="rotate(${rot * 60})">${cardShapes(id)}</g></svg>`;
+  return `<svg viewBox="-1.05 -1.05 2.1 2.1" class="bb-card ${cls}">${DEFS}<g transform="rotate(${rot * 60})">${cardShapes(id)}</g>${cardCenter(id)}</svg>`;
 }
 
 export const xy = (q, r) => [R3 * (q + r / 2), 1.5 * r];
@@ -52,7 +53,7 @@ export function hiveSvg(cells, { spots = [], ghost = null, last = null, pick = f
   for (const [q, r, id, rot] of cells) {
     const [x, y] = xy(q, r);
     const isLast = last && last.cell?.[0] === q && last.cell?.[1] === r;
-    body += `<g transform="translate(${x.toFixed(3)} ${y.toFixed(3)})" class="${isLast ? 'bb-last' : ''} ${isLast && fresh ? 'bb-drop' : ''}"><g transform="rotate(${rot * 60})">${cardShapes(id)}</g>${isLast ? `<polygon points="${CORNER.map((p) => pt(p, 1.02)).join(' ')}" fill="none" stroke="#fff" stroke-width=".09"/>` : ''}</g>`;
+    body += `<g transform="translate(${x.toFixed(3)} ${y.toFixed(3)})" class="${isLast ? 'bb-last' : ''} ${isLast && fresh ? 'bb-drop' : ''}"><g transform="rotate(${rot * 60})">${cardShapes(id)}</g>${cardCenter(id)}${isLast ? `<polygon points="${CORNER.map((p) => pt(p, 1.02)).join(' ')}" fill="none" stroke="#fff" stroke-width=".09"/>` : ''}</g>`;
   }
   for (const [q, r] of spots) {
     const [x, y] = xy(q, r);
@@ -60,7 +61,7 @@ export function hiveSvg(cells, { spots = [], ghost = null, last = null, pick = f
   }
   if (ghost) {
     const [x, y] = xy(ghost.q, ghost.r);
-    body += `<g transform="translate(${x.toFixed(3)} ${y.toFixed(3)})" class="bb-ghost ${ghost.ok ? 'ok' : 'bad'}" ${pick ? `data-q="${ghost.q}" data-r="${ghost.r}"` : ''}><g transform="rotate(${ghost.rot * 60})">${cardShapes(ghost.id)}</g><polygon points="${CORNER.map((p) => pt(p, 1.03)).join(' ')}" fill="none" stroke="${ghost.ok ? '#ffe08a' : '#ff6b6b'}" stroke-width=".12"/></g>`;
+    body += `<g transform="translate(${x.toFixed(3)} ${y.toFixed(3)})" class="bb-ghost ${ghost.ok ? 'ok' : 'bad'}" ${pick ? `data-q="${ghost.q}" data-r="${ghost.r}"` : ''}><g transform="rotate(${ghost.rot * 60})">${cardShapes(ghost.id)}</g>${cardCenter(ghost.id)}<polygon points="${CORNER.map((p) => pt(p, 1.03)).join(' ')}" fill="none" stroke="${ghost.ok ? '#ffe08a' : '#ff6b6b'}" stroke-width=".12"/></g>`;
   }
   return `<svg class="bb-hive" viewBox="${minX.toFixed(2)} ${minY.toFixed(2)} ${(maxX - minX).toFixed(2)} ${(maxY - minY).toFixed(2)}" preserveAspectRatio="xMidYMid meet">${DEFS}${body}</svg>`;
 }

@@ -1,7 +1,7 @@
 // The Bears and the Bees: hexagon cards build one hive. A card has to touch 2 or more cards with
 // every touching side matching (honey matches anything). Touch 3 or more and you play again.
-export const COLORS = ['#e0533d', '#3c87d6', '#46a84e', '#8e5cc8', '#ef6fae'];
-export const COLOR_NAMES = ['red', 'blue', 'green', 'purple', 'pink'];
+export const COLORS = ['#e0533d', '#3c87d6', '#f7dd3c', '#8e5cc8', '#ef6fae'];
+export const COLOR_NAMES = ['red', 'blue', 'yellow', 'purple', 'pink'];
 export const HONEY = 5, BEAR = 6;
 // Sides in order: E, SE, SW, W, NW, NE (pointy-top hexes, axial coordinates).
 export const DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
