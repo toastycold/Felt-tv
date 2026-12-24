@@ -1,0 +1,30 @@
+{
+  "id": "qwirkle",
+  "name": "Qwirkle",
+  "version": "1.0.0",
+  "subtitle": "Line up tiles that share a color or a shape.",
+  "description": "108 wooden-style tiles in 6 colors and 6 shapes. On your turn, lay tiles in one line where every line shares a color or a shape, with no repeats. Score a point for every tile in each line you make, and finish a line of all six for a Qwirkle: 12 points. 2 to 4 players; play alone against robots too.",
+  "tags": ["Strategy", "Tiles", "Family"],
+  "players": { "min": 2, "max": 4, "recommended": 3 },
+  "averageDurationMinutes": 30,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "howTo": {
+    "goal": "Score the most points by making lines of tiles that share a color or a shape.",
+    "steps": [
+      "Everyone holds 6 tiles. The player with the biggest matching group in their hand goes first.",
+      "On your turn, put one or more tiles down in a single straight line, touching the tiles already on the table.",
+      "Every line on the table must be all one color (with different shapes) or all one shape (with different colors). No line can have the same tile twice, so a line is never longer than 6.",
+      "You score 1 point for each tile in every line you made or added to. A tile that makes two lines counts in both.",
+      "Finish a line of all 6 and it's a Qwirkle: 6 bonus points (12 for the line).",
+      "Instead of playing, you can trade some of your tiles back into the bag. Then refill to 6.",
+      "When the bag is empty, the first player to use up all their tiles gets 6 more points and the game ends."
+    ],
+    "phone": "Tap a tile, then tap a glowing spot on the table. Keep going to lay a line, then tap Play. Tap a tile you've placed to pick it back up.",
+    "tips": ["A tile that fits in two lines at once scores both.", "Don't leave a line of 5 for the next player to finish."]
+  },
+  "solo": { "max": 4, "table": "none", "soloText": "You against up to three robots, on this phone." },
+  "party": true
+}

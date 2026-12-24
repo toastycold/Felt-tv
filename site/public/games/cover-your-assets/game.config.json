@@ -1,0 +1,29 @@
+{
+  "id": "cover-your-assets",
+  "name": "Cover Your Assets",
+  "version": "1.0.0",
+  "subtitle": "Collect pairs of assets, and steal the top pair off everyone else's stack.",
+  "description": "Make pairs of homes, jewels, classic cars, piggy banks and more, and stack them in front of you. Only your top pair can be stolen, so cover your assets with new ones! Steal with a matching card, and the fight goes back and forth until someone gives up. Gold and Silver are wild. First to a million dollars wins. 2 to 6 players; play alone against robots too.",
+  "tags": ["Cards", "Family", "Take that"],
+  "players": { "min": 2, "max": 6, "recommended": 4 },
+  "averageDurationMinutes": 30,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "howTo": {
+    "goal": "Be the first to a million dollars of assets (or the richest after one round).",
+    "steps": [
+      "Everyone gets 4 cards (5 with two players). One card starts the discard pile.",
+      "On your turn, do one thing: lay down a pair from your hand, pair a card with the top discard, try to steal, or throw a card away.",
+      "Pairs go on your stack, crossways on top of the last one. Gold ($50k) and Silver ($25k) are wild and match anything, but not each other.",
+      "Steal: play a card that matches someone's top pair (or a wild). They can match it back, then you, back and forth. Whoever plays the last card takes the pair and every card played for it.",
+      "You need a pair of your own to steal, and nobody's bottom pair can be stolen. Everything under the top pair is safe.",
+      "Refill your hand at the end of your turn. When the deck and every hand are empty, the round ends and everyone adds up their stack."
+    ],
+    "phone": "Tap two cards to make a pair, or one card to pair with the discard, steal, or throw away. During a steal, tap a matching card to fight or give it up.",
+    "tips": ["Save your Gold and Silver to win fights.", "A big pair on top is a target. Cover it fast!"]
+  },
+  "solo": { "max": 6, "table": "none", "soloText": "You against robots, on this phone.", "pace": [900, 1700] },
+  "party": true
+}
