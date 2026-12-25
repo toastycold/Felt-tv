@@ -85,6 +85,8 @@
   <script type="module">
     import { loadCatalog, escapeHtml } from './js/catalog.js';
     import { wireTileInput, tileInputHtml } from './js/ui.js';
+    import { startTvKeys } from './js/tv-keys.js';
+    startTvKeys();
 
     // Join card
     document.querySelector('#tiles').innerHTML = tileInputHtml();

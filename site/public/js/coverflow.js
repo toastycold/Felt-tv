@@ -109,7 +109,7 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
       e.preventDefault();
       go(Math.round(S.pos) + (e.key === 'ArrowRight' ? 1 : -1));
       play.focus({ preventScroll: true });
-    } else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement !== play) {
+    } else if ((e.key === 'Enter' || e.key === ' ') && !document.activeElement?.closest('a, input, button:not(.cf-box)')) {
       e.preventDefault(); choose();
     }
   };

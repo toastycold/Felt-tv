@@ -3,17 +3,25 @@
 // question, How to play) come first. If someone has moved to another button on purpose and the
 // screen hasn't changed, we leave them there.
 const LAYERS = ['.end-ask', '.howto', '.switch-ask', '[role="dialog"]'];
-const visible = (el) => {
+export const visible = (el) => {
   if (!el || !el.isConnected || el.disabled || el.closest('[hidden]')) return false;
   const r = el.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
   const st = getComputedStyle(el);
   return st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0.05;
 };
-function best() {
+/** The pop-up on top of everything, if one is open. */
+export function topLayer() {
   for (const sel of LAYERS) {
     const layer = [...document.querySelectorAll(sel)].reverse().find(visible);
-    if (layer) return [...layer.querySelectorAll('.btn-primary, [data-tv-primary]')].find(visible)
+    if (layer) return layer;
+  }
+  return null;
+}
+export function best() {
+  const layer = topLayer();
+  if (layer) {
+    return [...layer.querySelectorAll('.btn-primary, [data-tv-primary]')].find(visible)
       || [...layer.querySelectorAll('button, a[href]')].find(visible) || null;
   }
   return [...document.querySelectorAll('[data-tv-primary], .btn-primary')].find((el) => !el.closest('#bots, #me-wrap') && visible(el)) || null;

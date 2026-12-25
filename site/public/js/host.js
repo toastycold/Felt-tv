@@ -11,8 +11,10 @@ import { hasHowTo, openHowTo } from './howto.js';
 import { groupApproved } from './suggestions.js';
 import { spriteHtml, castHtml, pickRobots } from './people.js';
 import { startTvFocus } from './tv-focus.js';
+import { startTvKeys } from './tv-keys.js';
 
 const $ = (s) => document.querySelector(s);
+startTvKeys();
 startTvFocus();   // the remote's focus always lands on the yellow button
 // Animations load on the side: if they ever fail, the games still work, just without the bounce.
 let motion = null;
