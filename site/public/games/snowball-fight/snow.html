@@ -110,7 +110,9 @@ function moveBall(b,dt){
     if(Math.abs(b.vx)>7){if(b.r<maxR){const got=scoop(b.x+Math.sign(b.vx)*b.r*.3,Math.max(9,b.r*.75),1.2);b.r=Math.min(maxR,Math.sqrt(b.r*b.r+got*1.05/Math.PI))}
       if(b.r>16)tip=Math.max(tip,1)}}
   if(!stacked)b.a+=(b.ground?b.vx/b.r:b.vx/b.r*.25)*dt;
-  if(b.x<b.r*.6&&b.vx<0||b.x>w-b.r*.6&&b.vx>0){b.x=clamp(b.x,b.r*.6,w-b.r*.6);b.vx*=-.35}}
+  keepIn(b)}
+// The screen edges are walls: nothing rests past them, however it got pushed there.
+function keepIn(b){const lo=b.r*.6,hi=w-b.r*.6;if(b.x<lo){b.x=lo;if(b.vx<0)b.vx*=-.35}else if(b.x>hi){b.x=hi;if(b.vx>0)b.vx*=-.35}}
 function touch(){for(const a of [...balls])for(const b of [...balls]){if(a.id>=b.id||!balls.includes(a)||!balls.includes(b)||root(a)===root(b))continue;
     const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,th=a.thrown&&!a.on?a:b.thrown&&!b.on?b:null,m=(a.r+b.r)*.96+(th?7:0);if(d>=m)continue;
     const hr=hold&&hold.b?root(hold.b):null,ha=hr===root(a),hb=hr===root(b),hi=dy>0?a:b,lo=dy>0?b:a,hiHeld=dy>0?ha:hb,loHeld=dy>0?hb:ha;
@@ -124,7 +126,9 @@ function touch(){for(const a of [...balls])for(const b of [...balls]){if(a.id>=b
     if(fast>900&&!ha&&!hb){const q=Math.abs(ra.vx)>Math.abs(rb.vx)?ra:rb,o=q===ra?b:a;if(o.on){o.on=0;o.vx=q.vx*.25;o.vy=-190}else root(o).vx+=q.vx*.2;poof(q);continue}
     if((ha&&!ra.ground)||(hb&&!rb.ground))continue;
     const nx=dx/d,ov=m-d,ma=ha?1e6:ra.r*ra.r*size(a),mb=hb?1e6:rb.r*rb.r*size(b),fa=mb/(ma+mb),s=Math.sign(nx||1);
-    ra.x-=s*ov*fa*.35;rb.x+=s*ov*(1-fa)*.35;const rel=(rb.vx-ra.vx)*s;if(rel<0){const j=-rel*1.25;ra.vx-=s*j*fa;rb.vx+=s*j*(1-fa)}}}
+    ra.x-=s*ov*fa*.35;rb.x+=s*ov*(1-fa)*.35;
+    // Pinned against a wall? The other one gives way instead.
+    {const ax=ra.x;keepIn(ra);if(ra.x!==ax&&!hb)rb.x+=ra.x-ax;const bx=rb.x;keepIn(rb);if(rb.x!==bx&&!ha)ra.x+=rb.x-bx}const rel=(rb.vx-ra.vx)*s;if(rel<0){const j=-rel*1.25;ra.vx-=s*j*fa;rb.vx+=s*j*(1-fa)}}}
 
 /* ---------- what a snowman looks at: a shooting star, then your finger, then whatever is going on around it ---------- */
 const watching=()=>time-eyeOff<1.2,quietFor=()=>Math.max(0,time-eyeOff);
