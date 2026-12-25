@@ -1,5 +1,6 @@
 // Player (phone) page: join a room by code, then show the game's controller UI.
 import { hasHowTo, openHowTo } from './howto.js';
+import { autoFullscreen } from './fullscreen.js';
 import {
   db, ref, get, set, update, push, onValue, onDisconnect, serverTimestamp,
   ensureUser, warnIfNotConfigured,
@@ -276,6 +277,7 @@ async function join(user, code, name) {
     // gets hit by a thumb mid-game. (Set before drawing, so games that size themselves count it.)
     const sl = $('#app > .suggest-link');
     if (sl) sl.hidden = !(!state?.phase || /^(lobby|over|gameover|game-over|end|ended|final|results?)$/i.test(state.phase));
+    if (!BOT && state?.phase && state.phase !== 'lobby') autoFullscreen();   // the phone's own bars go away on the next tap
     game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive, onTvLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
     // Test bots: games that know how to play well get to decide the bot's moves.
     if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };

@@ -4,6 +4,7 @@
 // shows everything). Bots are robots, picked at random, and play at the difficulty you choose.
 import { loadGame, escapeHtml } from './catalog.js';
 import { hasHowTo, openHowTo } from './howto.js';
+import { autoFullscreen, resetFullscreen, stopFullscreen } from './fullscreen.js';
 import { spriteHtml, matchPerson, pickRobots, personName } from './people.js';
 import { guardBack } from './nav-guard.js';
 
@@ -185,15 +186,19 @@ function play({ name, person, robots, level }) {
 
   const table = cfg.solo.table || 'top';
   $('#app').innerHTML = `
-    <div class="solo-bar"><button id="quit">✕</button><span class="grow">${escapeHtml(cfg.name)}</span>
+    <div class="solo-bar"><button id="quit" aria-label="Quit">✕</button><span class="grow">${escapeHtml(cfg.name)}</span>
       ${table === 'button' ? '<button id="see-table">📺 Table</button>' : ''}
-      ${hasHowTo(cfg) ? '<button data-howto>How to play</button>' : ''}</div>
+      ${hasHowTo(cfg) ? '<button data-howto aria-label="How to play">?</button>' : ''}</div>
     ${table === 'none' ? '' : `<div class="solo-table" id="table" ${table === 'button' ? 'style="display:none"' : ''}>
       <button class="grow-btn" id="grow">⤢ Bigger</button></div>`}
     ${ARCADE ? '<div class="arcade-end" id="arcade-end" hidden></div>' : ''}
     <div class="solo-diff" id="solo-diff" hidden><span>Robots</span><div class="seg">${LEVELS.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div>
     <div id="controller" class="controller"></div>`;
   $('[data-howto]')?.addEventListener('click', () => openHowTo(cfg));
+  // Playing: no title bar, just two small buttons in the corner, and the phone goes full screen on the first tap.
+  document.body.classList.add('solo-full');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#000000');
+  autoFullscreen(); resetFullscreen();
   $('#solo-diff').addEventListener('click', (e) => {
     const v = e.target.closest('[data-v]')?.dataset.v;
     if (!v || v === level) return;
@@ -204,7 +209,7 @@ function play({ name, person, robots, level }) {
   });
   let quitAsk = 0;
   $('#quit').onclick = (e) => {
-    if (Date.now() - quitAsk < 2500) { stop(); location.replace('index.html'); return; }
+    if (Date.now() - quitAsk < 2500) { stop(); stopFullscreen(); location.replace('index.html'); return; }
     quitAsk = Date.now(); e.target.textContent = 'Tap again to quit';
     setTimeout(() => { if ($('#quit')) $('#quit').textContent = '✕'; }, 2500);
   };

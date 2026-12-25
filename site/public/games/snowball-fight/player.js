@@ -16,7 +16,7 @@ function soloFrame(el) {
   el.replaceChildren(frame);
   const size = () => {
     if (!frame.isConnected) return removeEventListener('resize', size);
-    const top = Math.ceil(document.querySelector('.solo-bar')?.getBoundingClientRect().bottom || 0);
+    const top = document.body.classList.contains('solo-full') ? 0 : Math.ceil(document.querySelector('.solo-bar')?.getBoundingClientRect().bottom || 0);
     frame.style.top = `${top}px`;
     frame.style.height = `calc(100dvh - ${top}px)`;
   };

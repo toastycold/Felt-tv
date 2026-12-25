@@ -445,6 +445,16 @@ html:has(body.solo) { overflow-x: hidden; }
   background: var(--felt-deep, #173d2e); color: #fff; font-weight: 700; }
 .solo-bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .solo-bar button, .solo-bar a { font: 700 .85rem var(--body, system-ui); padding: .35rem .7rem; border-radius: 999px; border: 0; background: rgba(255,255,255,.16); color: #fff; text-decoration: none; cursor: pointer; }
+/* While playing solo: the bar shrinks to two small buttons floating in the top-left corner. */
+body.solo-full .solo-bar { position: fixed; top: calc(.3rem + env(safe-area-inset-top)); left: calc(.3rem + env(safe-area-inset-left)); margin: 0; padding: 0; background: none !important; box-shadow: none !important; gap: .3rem; z-index: 2400; pointer-events: none; }
+body.solo-full .solo-bar .grow { display: none; }
+body.solo-full .solo-bar button, body.solo-full .solo-bar a { pointer-events: auto; min-width: 2rem; height: 2rem; padding: 0 .55rem; background: rgba(0,0,0,.38); opacity: .8; font-size: .9rem; }
+body.solo-full .solo-bar #quit:not(:empty) { white-space: nowrap; }
+/* Leave a thin clear strip for the two buttons above games laid out on the page; full-screen games draw under them. */
+body.solo-full .page { padding-top: 0; }
+body.solo-full #app { padding-top: calc(2.1rem + env(safe-area-inset-top)); }
+/* Games with their own corner buttons (they still use ✕ and ? through these hidden ones). */
+body.solo-full:has(.fs-solo, .tk-solo-bar, .kt-solo) .solo-bar { visibility: hidden; }
 .solo-table { position: relative; width: 100%; overflow: hidden; border-radius: 12px; background: var(--felt, #1f4d3a); margin-bottom: .5rem; box-shadow: inset 0 0 0 2px rgba(0,0,0,.2); }
 .solo-table iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: top left; background: transparent; }
 body.table-big .solo-table { position: fixed; inset: 0; z-index: 2500; border-radius: 0; margin: 0; }
