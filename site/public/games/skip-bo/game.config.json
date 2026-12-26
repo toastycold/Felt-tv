@@ -1,0 +1,28 @@
+{
+  "id": "skip-bo",
+  "name": "Skip-Bo",
+  "version": "1.0.0",
+  "subtitle": "Build piles from 1 to 12. Empty your stockpile first.",
+  "description": "Everyone has a stockpile. Play cards in order, 1 up to 12, onto shared building piles from your hand, the top of your stockpile, or your discard piles. Skip-Bo cards are wild. End your turn by putting a card on one of your four discard piles. First to play every card in their stockpile wins.",
+  "tags": ["Cards", "Family", "Quick turns"],
+  "players": { "min": 2, "max": 6, "recommended": 4 },
+  "averageDurationMinutes": 25,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 5, "table": "none", "pace": [800, 1300] },
+  "howTo": {
+    "goal": "Be the first to play every card in your stockpile.",
+    "steps": [
+      "Everyone gets a stockpile (only the top card shows) and draws up to 5 cards at the start of each turn.",
+      "In the middle are up to four building piles. Each starts with a 1 and goes up in order to 12. A finished pile is cleared away.",
+      "Skip-Bo cards are wild: they count as whatever number is needed.",
+      "On your turn, play as many cards as you can from your hand, the top of your stockpile, or the tops of your four discard piles. Play your whole hand and you draw 5 more.",
+      "End your turn by putting one card from your hand on one of your discard piles.",
+      "The first player to empty their stockpile wins."
+    ],
+    "phone": "Tap a card, then a building pile. To end your turn, tap a hand card, then one of your discard piles.",
+    "tips": ["Your stockpile is what wins: build toward its number.", "Keep discard piles counting down (like 9, 8, 7) so you can play them in a row later."]
+  }
+}
