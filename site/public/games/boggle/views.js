@@ -22,8 +22,14 @@ function styles() {
     .bg-missed { font-weight: 700; } .bg-missed b { color: var(--gold); letter-spacing: .04em; }
     .bg-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: .6rem; }
     .bg-phone .bg-grid { width: min(88vw, 22rem); }
-    .bg-phone form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin: .6rem 0; }
-    .bg-phone input { text-transform: uppercase; }
+    .bg-swipe { position: relative; width: min(88vw, 22rem, 52vh); margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .bg-swipe .bg-grid { width: 100%; margin: 0; }
+    .bg-swipe .bg-die { transition: transform .08s, background .08s; }
+    .bg-swipe .bg-die.on { background: var(--gold); transform: scale(.94); }
+    .bg-trail { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    .bg-trail polyline { fill: none; stroke: rgba(214, 69, 61, .75); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+    .bg-word { font: 800 clamp(1.4rem, 5vh, 2.2rem) var(--display); letter-spacing: .06em; min-height: 1.3em; color: var(--gold); }
+    .bg-help { font-size: .8rem; margin: 0; }
     .bg-note { min-height: 1.4rem; font-weight: 700; }
     .bg-note.ok { color: #8be38b; } .bg-note.bad { color: #ffb3ad; }
     .bg-mine { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
@@ -34,6 +40,48 @@ function styles() {
 const gridHtml = (board) => `<div class="bg-grid">${board.map((f) => `<div class="bg-die ${f === 'QU' ? 'qu' : ''}">${f === 'QU' ? 'Qu' : f}</div>`).join('')}</div>`;
 
 let endTimer = null;
+
+/** Drag through touching letters to spell a word; let go to send it. Sliding back over the last letter takes it off. */
+function swipe(box, wordEl, board, send) {
+  const dice = [...box.querySelectorAll('.bg-die')], line = box.querySelector('polyline');
+  let path = [], pid = null;
+  const adj = (a, b) => a !== b && Math.abs((a >> 2) - (b >> 2)) <= 1 && Math.abs((a & 3) - (b & 3)) <= 1;
+  const word = () => path.map((i) => board[i]).join('');
+  const show = () => {
+    dice.forEach((d, i) => d.classList.toggle('on', path.includes(i)));
+    const b = box.getBoundingClientRect();
+    box.querySelector('svg').setAttribute('viewBox', `0 0 ${b.width} ${b.height}`);
+    line.setAttribute('points', path.map((i) => { const r = dice[i].getBoundingClientRect(); return `${r.left - b.left + r.width / 2},${r.top - b.top + r.height / 2}`; }).join(' '));
+    wordEl.textContent = path.length ? word().replace('QU', 'Qu') : '\u00a0';
+  };
+  // Which die is under the finger: only near its middle, so cutting a corner for a diagonal works.
+  const hit = (x, y) => {
+    const a = dice[0].getBoundingClientRect(), z = dice[15].getBoundingClientRect();
+    const r = { left: a.left, top: a.top }, cw = (z.right - a.left) / 4, ch = (z.bottom - a.top) / 4;
+    const c = Math.floor((x - r.left) / cw), rr = Math.floor((y - r.top) / ch);
+    if (c < 0 || c > 3 || rr < 0 || rr > 3) return -1;
+    const dx = (x - r.left) - (c + 0.5) * cw, dy = (y - r.top) - (rr + 0.5) * ch;
+    return Math.hypot(dx / cw, dy / ch) < 0.4 ? rr * 4 + c : -1;
+  };
+  const visit = (i) => {
+    if (i < 0) return;
+    const last = path[path.length - 1];
+    if (i === last) return;
+    if (path.length > 1 && i === path[path.length - 2]) { path.pop(); show(); return; }   // backing up
+    if (path.includes(i) || (path.length && !adj(last, i))) return;
+    path.push(i); navigator.vibrate?.(8); show();
+  };
+  box.addEventListener('pointerdown', (e) => { if (pid !== null) return; e.preventDefault(); pid = e.pointerId; box.setPointerCapture?.(e.pointerId); path = []; visit(hit(e.clientX, e.clientY)); });
+  box.addEventListener('pointermove', (e) => { if (e.pointerId === pid) visit(hit(e.clientX, e.clientY)); });
+  const end = (e) => {
+    if (pid === null || (e && e.pointerId !== pid)) return;
+    pid = null;
+    const w = word();
+    if (w.length >= 3) send(w);
+    path = []; show();
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end); box.addEventListener('lostpointercapture', end);
+}
 
 export function renderBoard(el, { state: s, players, sendAction }) {
   styles();
@@ -73,23 +121,28 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
 
   if (s.phase === 'play') {
     const note = priv.note || '';
-    setHtmlKeepingInputs(el, `<div class="bg bg-phone">
-      <div class="bg-top">${countdown(s.deadline)}<span>${found.length} word${found.length === 1 ? '' : 's'}</span></div>
-      ${gridHtml(s.board)}
-      <form id="bg-form"><input class="big-text-input" id="bg-word" maxlength="16" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Type a word">
-        <button class="btn btn-primary">Add</button></form>
-      <p class="bg-note ${note.startsWith('✓') ? 'ok' : 'bad'}">${esc(note)}</p>
-      <div class="bg-mine">${found.map((w) => `<span>${esc(w)}</span>`).join('')}</div></div>`);
-    const form = el.querySelector('#bg-form');
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      const input = el.querySelector('#bg-word');
-      if (input.value.trim()) sendAction('game:word', { word: input.value });
-      input.value = '';
-      input.focus();
-    };
+    // The grid is built once per round, so a swipe in progress never gets interrupted by updates.
+    const key = `${s.round}|${s.board.join('')}`;
+    if (el.dataset.bgKey !== key || !el.querySelector('.bg-swipe')) {
+      el.dataset.bgKey = key;
+      el.innerHTML = `<div class="bg bg-phone">
+        <div class="bg-top"><span class="bg-clock"></span><span class="bg-count"></span></div>
+        <div class="bg-word">&nbsp;</div>
+        <div class="bg-swipe">${gridHtml(s.board)}<svg class="bg-trail"><polyline points=""/></svg></div>
+        <p class="bg-note"></p>
+        <p class="muted bg-help">Swipe across touching letters, then let go to add the word.</p>
+        <div class="bg-mine"></div></div>`;
+      swipe(el.querySelector('.bg-swipe'), el.querySelector('.bg-word'), s.board, (w) => sendAction('game:word', { word: w }));
+    }
+    el.querySelector('.bg-clock').innerHTML = countdown(s.deadline);
+    el.querySelector('.bg-count').textContent = `${found.length} word${found.length === 1 ? '' : 's'}`;
+    const n = el.querySelector('.bg-note');
+    n.className = `bg-note ${note.startsWith('✓') ? 'ok' : 'bad'}`; n.textContent = note;
+    const mineHtml = found.map((w) => `<span>${esc(w)}</span>`).join('');
+    const m = el.querySelector('.bg-mine'); if (m.dataset.k !== mineHtml) { m.dataset.k = mineHtml; m.innerHTML = mineHtml; }
     return;
   }
+  delete el.dataset.bgKey;
 
   const mine = s.results?.[me] || [];
   const pts = mine.reduce((n, x) => n + x.pts, 0);
