@@ -1,0 +1,29 @@
+{
+  "id": "life",
+  "name": "The Game of Life",
+  "version": "1.0.0",
+  "subtitle": "Spin, drive, get a job, get married, buy a house, retire rich.",
+  "description": "Spin and drive your car down the road of life. Choose college or a career, collect paydays, get married, buy a house, have kids, and pick the Family path or the Risky road. When everyone retires, the most money wins.",
+  "tags": ["Family", "Classic", "Luck"],
+  "players": { "min": 2, "max": 6, "recommended": 4 },
+  "averageDurationMinutes": 30,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 5, "table": "none", "pace": [1200, 2000] },
+  "howTo": {
+    "goal": "Retire with the most money.",
+    "steps": [
+      "Everyone starts with $10k. Choose College (−$100k in loans, but better-paying careers when you graduate) or Career (pick a job right away).",
+      "On your turn, spin 1 to 10 and drive that many spaces.",
+      "Paydays ($) pay your salary whenever you pass or land on them.",
+      "Orange spaces are life events that win or cost money. LIFE tiles (L) are worth $50k to $250k at the end, but they stay secret until then. Babies come with a LIFE tile too.",
+      "You always stop at the gold spaces: Graduation (pick a career), Wedding (everyone gives you a gift), House (buy one or keep renting), the Fork (Family path or Risky road), and Retirement.",
+      "If you run out of money, the bank lends $50k at a time. Each loan costs $60k at the end.",
+      "Retirement: the first to retire gets $100k, then $60k, $30k, $10k. When everyone's retired: cash + house sale + $50k per kid + LIFE tiles − loans. Most money wins."
+    ],
+    "phone": "Tap SPIN on your turn. Your phone asks when there's a choice to make.",
+    "tips": ["College usually pays off, but not always.", "Behind? The Risky road is your chance to catch up."]
+  }
+}
