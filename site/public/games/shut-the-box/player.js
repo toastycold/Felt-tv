@@ -1,6 +1,6 @@
 // Phone view for Shut the Box: roll, tap tiles that add up to the roll, shut them.
 import { nameOf } from '../../js/ui.js';
-import { sbStyles, rowHtml, diceHtml, setupHtml, wireSetup, lastLine, esc } from './shared.js';
+import { sbStyles, rowHtml, diceHtml, setupHtml, wireSetup, lastLine, esc, colorOf } from './shared.js';
 import { combos, diceChoices, diceFor, sum } from './rules.js';
 
 let ui = { k: '', pick: [] };
@@ -29,19 +29,19 @@ export function renderPlayer(el, ctx) {
   const flip = s.flip && s.flip.n !== seen.flip ? s.flip : null, rolling = s.rolled && s.rollN !== seen.roll;
   const redraw = () => renderPlayer(el, ctx);
   let say, btns = '';
-  if (!mine) say = s.done?.[me] ? (s.shut?.[me] ? 'You shut the box! 🎉' : `Your turn is done: ${s.roundPts[me]} this round.`) : `${name(s.current)}'s turn`;
+  if (!mine) say = s.done?.[me] ? (s.shut?.[me] ? 'You shut the box! 🎉' : `You're out: ${s.roundPts[me]} this round.`) : `${name(s.current)}'s turn`;
   else if (!s.rolled) {
     say = 'Your turn: roll!';
     const full = diceFor(s.top);
     btns = diceChoices(open, s.top).map((n) => (n === full ? `<button class="btn btn-primary btn-big" data-roll="${n}">🎲 Roll${full === 3 ? ' 3 dice' : ''}</button>` : `<button class="btn btn-ghost" data-roll="${n}">Roll ${n} ${n === 1 ? 'die' : 'dice'}</button>`)).join('');
-  } else if (s.stuck) say = `No way to make ${total}. Your turn is over.`;
+  } else if (s.stuck) say = `No way to make ${total}. You're out for this round.`;
   else {
     say = `Shut tiles that add up to ${total}`;
     btns = `<div class="sb-sum ${picked === total ? 'ok' : picked > total ? 'bad' : ''}">${ui.pick.length ? `${ui.pick.join(' + ')} = ${picked}` : 'Tap your tiles'}</div><button class="btn btn-primary btn-big" data-shut ${picked === total ? '' : 'disabled'}>Shut ${picked === total ? 'them' : ''}</button>`;
   }
-  const others = s.seats.filter((x) => x !== me).map((x) => `<div class="sb-seat mini ${x === s.current ? 'now' : ''}"><div class="sb-name"><span>${name(x)}</span><small>${s.shut?.[x] ? 'shut the box!' : s.done?.[x] ? `${s.roundPts[x]} pts` : ''} · total ${s.totals[x] || 0}</small></div>${rowHtml(s, x, { anim: flip && flip.by === x ? flip.tiles : [] })}</div>`).join('');
+  const others = s.seats.filter((x) => x !== me).map((x) => `<div class="sb-seat mini ${x === s.current ? 'now' : ''}"><div class="sb-name"><span>${name(x)}</span><small>${s.shut?.[x] ? 'shut the box!' : s.done?.[x] ? `out: ${s.roundPts[x]} pts` : ''} · total ${s.totals[x] || 0}</small></div>${rowHtml(s, x, { anim: flip && flip.by === x ? flip.tiles : [] })}</div>`).join('');
   el.innerHTML = `<div class="sb-phone"><div class="sb-turn ${mine ? 'mine' : ''}">${say}</div>
-    ${diceHtml(s.dice, rolling)}
+    ${diceHtml(s.dice, rolling, colorOf(s, s.current))}
     <div class="sb-mine ${mine ? 'now' : ''}"><div class="sb-name"><span>Your tiles</span><small>open: ${sum(open)} · total ${s.totals[me] || 0}</small></div>${rowHtml(s, me, { cols: s.top > 10 ? Math.ceil(s.top / 2) : 0, pick: ui.pick, tap: mine && s.rolled && !s.stuck, anim: flip && flip.by === me ? flip.tiles : [] })}</div>
     <div class="sb-btns">${btns}</div>
     <p class="sb-note">${esc(lastLine(s, (x) => (x === me ? 'You' : nameOf(x, players))))}</p>

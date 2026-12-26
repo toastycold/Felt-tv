@@ -1,6 +1,6 @@
 // TV view for Shut the Box: everyone's row of tiles in the box, the dice, and the scores.
 import { nameOf } from '../../js/ui.js';
-import { sbStyles, rowHtml, diceHtml, setupHtml, wireSetup, lastLine, esc } from './shared.js';
+import { sbStyles, rowHtml, diceHtml, setupHtml, wireSetup, lastLine, esc, colorOf } from './shared.js';
 
 const seen = { flip: -1, roll: -1 };
 export function renderBoard(el, { state: s, players, sendAction }) {
@@ -13,7 +13,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
   const between = s.phase === 'roundover' || s.phase === 'over';
   const seats = s.seats.map((id) => {
     const now = id === s.current, pts = s.roundPts?.[id];
-    const tag = s.shut?.[id] ? 'Shut the box! 🎉' : s.done?.[id] ? `${pts} this round` : now ? 'Rolling…' : '';
+    const tag = s.shut?.[id] ? 'Shut the box! 🎉' : s.done?.[id] ? `Out: ${pts} this round` : now ? 'Rolling…' : '';
     return `<div class="sb-seat ${now ? 'now' : ''} ${s.done?.[id] ? 'out' : ''}"><div class="sb-name"><span>${name(id)}</span><small>${tag} · total ${s.totals[id] || 0}</small></div>${rowHtml(s, id, { anim: flip && flip.by === id ? flip.tiles : [] })}</div>`;
   }).join('');
   let side;
@@ -24,10 +24,10 @@ export function renderBoard(el, { state: s, players, sendAction }) {
       <p class="sb-note">Lowest total wins.</p><button class="btn btn-primary btn-big" data-next>${s.phase === 'over' ? 'Play again' : 'Next round'}</button>`;
   } else {
     const total = s.dice.reduce((a, b) => a + b, 0);
-    side = `<div class="sb-turn">${name(s.current)}'s turn</div>${diceHtml(s.dice, rolling)}
+    side = `<div class="sb-turn">${name(s.current)}'s turn</div>${diceHtml(s.dice, rolling, colorOf(s, s.current))}
       <div class="sb-big">${s.dice.length ? (s.stuck ? 'No way to make it!' : `Shut tiles that add up to ${total}`) : 'Roll the dice'}</div>
       <p class="sb-note">${esc(lastLine(s, (x) => nameOf(x, players)))}</p>
-      <p class="sb-note">Round ${s.round} of ${s.rounds}. Whatever's still open when you're stuck is your score. Lowest total wins.</p>`;
+      <p class="sb-note">Round ${s.round} of ${s.rounds}. One roll each, around the table. Can't make your roll? You're out, and what's still open is your score. Lowest total wins.</p>`;
   }
   el.innerHTML = `<div class="sb-tv"><div class="sb-box"><div class="sb-rows" style="--rows:${s.seats.length}">${seats}</div></div><div class="sb-side">${side}</div></div>`;
   el.querySelector('[data-next]')?.addEventListener('click', () => sendAction(s.phase === 'over' ? 'game:play-again' : 'game:next-round'));

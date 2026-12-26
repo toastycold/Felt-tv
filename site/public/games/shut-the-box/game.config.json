@@ -3,7 +3,7 @@
   "name": "Shut the Box",
   "version": "1.0.0",
   "subtitle": "Roll the dice, flip down tiles that add up. Shut them all!",
-  "description": "Everyone has a row of numbered tiles (1–9, 1–10, 1–12, or 1–15 with three dice). On your turn, roll the dice and shut any open tiles that add up to the roll (an 8 could be 8, 5 + 3, or 6 + 2...). Keep rolling until you can't make the number. Whatever's still open is your score for the round, and shutting every tile scores zero. Lowest total after the rounds wins.",
+  "description": "Everyone has a row of numbered tiles (1–9, 1–10, 1–12, or 1–15 with three dice). On your turn, roll the dice and shut any open tiles that add up to the roll (an 8 could be 8, 5 + 3, or 6 + 2...). Then pass the dice: one roll per turn. Roll a number you can't make and you're out for the round. Whatever's still open is your score for the round, and shutting every tile scores zero. Lowest total after the rounds wins.",
   "tags": [
     "Dice",
     "Family",
@@ -31,12 +31,12 @@
   "howTo": {
     "goal": "Have the lowest total after all the rounds. Shut every tile in your row and you score zero for the round.",
     "steps": [
-      "Everyone has their own row of tiles: pick 1–9, 1–10, 1–12 or 1–15 at the start. Take turns, one player at a time.",
+      "Everyone has their own row of tiles: pick 1–9, 1–10, 1–12 or 1–15 at the start. Turns go around the table, one roll each.",
       "On your turn, roll two dice (three dice with the 1–15 box). Then shut any open tiles that add up to the roll: a 9 could be the 9, or 5 + 4, or 6 + 2 + 1.",
-      "Keep rolling and shutting until you roll a number you can't make. Then your turn is over.",
+      "Then pass the dice. If you roll a number you can't make, you're out for the round.",
       "Once 7 and up are all shut, you can roll just one die if you like. In the 1–15 box, once 13 and up are shut you can roll two dice instead of three.",
-      "Add up your tiles that are still open: that's your score for the round. Shut them all and you shut the box: zero points!",
-      "After everyone has had a turn, the round ends. Lowest total after the last round wins."
+      "When you're out, add up your tiles that are still open: that's your score for the round. Shut them all and you shut the box: zero points!",
+      "When everyone is out (or has shut the box), the round ends. Lowest total after the last round wins."
     ],
     "phone": "Tap Roll, then tap tiles that add up to the dice and tap Shut.",
     "tips": [

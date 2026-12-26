@@ -1,6 +1,7 @@
-// Shut the Box. Runs on the host screen (or the phone in solo). Everyone has their own row of tiles;
-// take turns rolling and shutting tiles that add up to the roll until you can't. What's left open is
-// your score for the round; lowest total wins. Shut every tile and you score zero.
+// Shut the Box. Runs on the host screen (or the phone in solo). Everyone has their own row of tiles.
+// Turns go around the table one roll at a time: roll, shut tiles that add up, pass the dice. Roll a
+// number you can't make and you're out for the round with whatever's still open as your score.
+// Shut every tile and you score zero. Lowest total wins.
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { combos, diceChoices, diceFor, sum } from './rules.js';
 
@@ -32,7 +33,15 @@ export default class ShutEngine extends BaseGameEngine {
 
   sync() { this.state.current = this.state.phase === 'play' ? this.current : ''; super.sync(); }
 
-  /** This player's turn is over: what's still open is their score. */
+  /** One roll per turn: pass the dice to the next player still in the round. */
+  passTurn() {
+    const s = this.state;
+    s.dice = []; s.rolled = false; s.stuck = false;
+    s.moveN += 1;
+    for (let k = 1; k <= s.seats.length; k++) { const i = (s.turn + k) % s.seats.length; if (!s.done[s.seats[i]]) { s.turn = i; return; } }
+  }
+
+  /** This player is out of the round (stuck, or shut the box): what's still open is their score. */
   finishTurn() {
     const s = this.state, id = this.current;
     s.roundPts[id] = sum(s.open[id]);
@@ -88,8 +97,8 @@ export default class ShutEngine extends BaseGameEngine {
       s.last = { by: me, kind: 'shut-tiles', tiles: pick, n: s.moveN };
       s.flip = { by: me, tiles: pick, n: s.moveN };   // only these tiles animate
       s.moveN += 1;
-      s.dice = []; s.rolled = false;
       if (!s.open[me].length) this.finishTurn();   // shut the box!
+      else this.passTurn();                         // one roll per turn
     } else return;
     this.sync();
   }

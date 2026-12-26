@@ -5,15 +5,15 @@ import { COLORS } from './rules.js';
 export const colorOf = (s, id) => COLORS[Math.max(0, s.seats.indexOf(id)) % COLORS.length];
 
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-export function diceHtml(dice, rolling) {
+export function diceHtml(dice, rolling, color = '') {
   if (!dice?.length) return '<div class="sb-dice empty"></div>';
-  return `<div class="sb-dice">${dice.map((v, i) => `<div class="sb-die ${rolling ? 'roll' : ''}" style="--d:${i}">${Array.from({ length: 9 }, (_, k) => `<i class="${PIPS[v].includes(k) ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`;
+  return `<div class="sb-dice ${color ? 'tinted' : ''}" ${color ? `style="--c:${color}"` : ''}>${dice.map((v, i) => `<div class="sb-die ${rolling ? 'roll' : ''}" style="--d:${i}">${Array.from({ length: 9 }, (_, k) => `<i class="${PIPS[v].includes(k) ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`;
 }
 
 /** One player's row of tiles. pick: selected tiles; anim: tiles that just got shut (animate only those). */
 export function rowHtml(s, id, { pick = [], tap = false, anim = [], cols = 0 } = {}) {
   const open = s.open?.[id] || [];
-  return `<div class="sb-row" style="--c:${colorOf(s, id)};--n:${cols || s.top}">${Array.from({ length: s.top }, (_, i) => {
+  return `<div class="sb-row" style="--c:${colorOf(s, id)};--n:${cols || s.top};--all:${s.top}">${Array.from({ length: s.top }, (_, i) => {
     const t = i + 1, up = open.includes(t);
     return `<button class="sb-tile ${up ? '' : 'down'} ${pick.includes(t) ? 'pick' : ''} ${anim.includes(t) ? 'flip' : ''}" ${tap && up ? `data-t="${t}"` : 'tabindex="-1"'}><span>${t}</span></button>`;
   }).join('')}</div>`;
@@ -47,7 +47,7 @@ export function sbStyles() {
   injectStyles('shut-the-box', `
     .sb-box { background: linear-gradient(#b9853f, #94632a); border-radius: 18px; padding: clamp(.4rem, 1.6vh, 1rem); box-shadow: inset 0 0 0 4px #6e4519, 0 10px 30px rgba(0,0,0,.35); }
     .sb-felt { background: radial-gradient(#1f6b3d, #134a2a); border-radius: 12px; box-shadow: inset 0 0 18px rgba(0,0,0,.5); display: grid; place-items: center; }
-    .sb-row { display: grid; grid-template-columns: repeat(var(--n, 12), 1fr); gap: clamp(2px, .4vw, 5px); background: #6e4519; padding: clamp(3px, .6vh, 6px); border-radius: 8px; }
+    .sb-row { display: grid; grid-template-columns: repeat(var(--n, 12), minmax(0, 1fr)); gap: clamp(2px, .4vw, 5px); background: #6e4519; padding: clamp(3px, .6vh, 6px); border-radius: 8px; }
     .sb-tile { position: relative; aspect-ratio: .62; border: 0; border-radius: 4px; padding: 0; cursor: default; background: linear-gradient(rgba(255,255,255,.14), rgba(0,0,0,.2)), var(--c); box-shadow: 0 3px 0 rgba(0,0,0,.4); color: #fff; font: 800 clamp(.8rem, 2.6vh, 1.6rem) var(--display, system-ui); transform-origin: 50% 100%; transition: transform .25s; }
     .sb-tile span { text-shadow: 0 1px 2px rgba(0,0,0,.4); }
     .sb-tile[data-t] { cursor: pointer; }
@@ -60,6 +60,9 @@ export function sbStyles() {
     .sb-dice { display: flex; gap: .6em; justify-content: center; min-height: 3.2em; font-size: clamp(14px, 2.4vh, 26px); }
     .sb-die { width: 3em; height: 3em; background: #fffdf6; border-radius: .55em; display: grid; grid-template-columns: repeat(3, 1fr); padding: .38em; gap: .12em; box-shadow: 0 .25em 0 #c9c2ad, 0 .5em 1em rgba(0,0,0,.35); }
     .sb-die i { border-radius: 50%; } .sb-die i.on { background: #222; }
+    /* Dice in the roller's tile color, with white pips. */
+    .sb-dice.tinted .sb-die { background: linear-gradient(rgba(255,255,255,.18), rgba(0,0,0,.15)), var(--c); box-shadow: 0 .25em 0 rgba(0,0,0,.35), 0 .5em 1em rgba(0,0,0,.35); }
+    .sb-dice.tinted .sb-die i.on { background: #fff; box-shadow: inset 0 1px 1px rgba(0,0,0,.3); }
     .sb-die.roll { animation: sb-roll .6s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(var(--d) * .08s); }
     @keyframes sb-roll { 0% { transform: translateY(-60%) rotate(-200deg) scale(.6); opacity: 0; } 70% { transform: rotate(15deg); opacity: 1; } }
     .sb-name { font-weight: 800; display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
@@ -104,4 +107,15 @@ injectStyles('shut-the-box-phone', `
   .sb-others { display: grid; gap: .3rem; }
   .sb-seat.mini .sb-name { font-size: .8rem; } .sb-seat.mini .sb-tile { font-size: .7rem; }
   .sb-seat.mini .sb-row { padding: 2px; gap: 2px; }
+  /* Sideways phone: your whole row in one line, everyone else beside it. */
+  @media (orientation: landscape) and (max-height: 600px) {
+    .sb-phone { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); padding: 0 .4rem 0 3.2rem; width: 100vw; box-sizing: border-box; margin-left: calc(50% - 50vw); position: relative; grid-template-areas: "turn others" "dice others" "mine others" "btns others" "note others"; gap: .35rem .8rem; align-content: start; }
+    .sb-phone > .sb-turn { grid-area: turn; font-size: 1.05rem; } .sb-phone > .sb-dice { grid-area: dice; font-size: 12px; min-height: 2.6em; }
+    .sb-phone > .sb-mine { grid-area: mine; } .sb-phone > .sb-btns { grid-area: btns; min-height: 2.4rem; } .sb-phone > .sb-note { grid-area: note; margin: 0; font-size: .8rem; }
+    .sb-phone > .sb-others { grid-area: others; align-content: start; }
+    .sb-mine .sb-row { grid-template-columns: repeat(var(--all), minmax(0, 1fr)) !important; gap: 3px; }
+    .sb-mine .sb-tile { font-size: clamp(.8rem, 2.4vw, 1.5rem); aspect-ratio: .62; }
+    .sb-phone .btn-big { padding: .45rem 1rem; font-size: 1rem; }
+    .sb-seat.mini .sb-tile { font-size: .6rem; }
+  }
 `);
