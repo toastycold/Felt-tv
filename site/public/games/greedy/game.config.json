@@ -1,0 +1,29 @@
+{
+  "id": "greedy",
+  "name": "Greedy (Farkle)",
+  "version": "1.0.0",
+  "subtitle": "Six dice, push your luck. Bank it before you Farkle!",
+  "description": "Roll six dice and set aside the ones that score: 1s, 5s, three of a kind and more. Then roll the rest to add to your turn, or bank your points. Roll nothing that scores and you Farkle, losing everything from that turn. Use all six dice and you get hot dice: roll all six again. First to 10,000, and everyone else gets one last turn to catch up.",
+  "tags": ["Dice", "Family", "Push your luck"],
+  "players": { "min": 1, "max": 8, "recommended": 4 },
+  "averageDurationMinutes": 25,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 5, "table": "none", "pace": [900, 1500] },
+  "howTo": {
+    "goal": "Be the first to reach the target score (10,000 in the real game).",
+    "steps": [
+      "On your turn, roll all six dice.",
+      "Set aside at least one scoring die. Every die you keep has to count: 1 = 100, 5 = 50, three of a kind = 100 times the number (three 1s = 1,000), four of a kind = 1,000, five = 2,000, six = 3,000, a 1-6 straight or three pairs = 1,500, two triples = 2,500.",
+      "Then bank your turn's points, or roll the dice that are left to try for more.",
+      "Roll and nothing scores? Farkle! You lose all your points from that turn.",
+      "Score with all six dice and you have hot dice: roll all six again and keep adding.",
+      "When someone reaches the target, everyone else gets one last turn. Highest score wins.",
+      "Optional rule: you need 500 or more in one turn to get on the board."
+    ],
+    "phone": "Tap Roll, tap the dice to keep, then Roll more or Bank.",
+    "tips": ["With only one or two dice left, banking is usually smart.", "Sometimes keeping just a 1 (instead of a 1 and a 5) gives you more dice to roll."]
+  }
+}
