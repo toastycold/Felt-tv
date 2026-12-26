@@ -1,5 +1,5 @@
 // Felt Karts: the TV race, the phone controller, solo on one phone, and play nearby (no TV).
-import { W, H, Race, KARTS, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS } from './sim.js';
+import { W, H, Race, KARTS, TRACKS, ARENAS, buildTrack, buildArena, boxSpots, COLORS, COLOR_NAMES, TEAM_COLORS, TEAM_NAMES, FIELD, LAPS, POINTS, BALLOONS, BATTLE_SECS, TURN } from './sim.js';
 import { Arena, Chase, artUrl, kartArtUrl, KART_ART as KART_ART_V } from './draw.js';
 import { CUPS, RACES as RACES_GP, VS_RACES as VS_RACES_N } from './engine.js';
 import { saveKey, record, recordCup, isUnlocked, UNLOCKS } from './save.js';
@@ -295,11 +295,15 @@ function styles() {
   .kt-tjoin { align-self: stretch; padding: .45rem; border-radius: 12px; border: 2px solid #fff; background: var(--tc); color: #fff; font: 900 clamp(.9rem, 2.8vh, 1.3rem) system-ui; cursor: pointer; }
   .kt-tjoin.on { box-shadow: 0 0 0 3px #ffd54a; }
   .kt-kgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(.3rem, 1.2vh, .8rem); }
-  .kt-kc { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: .15rem; padding: .3rem .5rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; text-align: left; }
+  .kt-kc { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto auto auto auto; align-content: start; gap: .15rem; padding: .3rem .5rem; border-radius: 14px; border: 3px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font: inherit; cursor: pointer; text-align: left; }
   .kt-kc.on { border-color: #ffd54a; background: rgba(255,213,74,.18); box-shadow: 0 0 0 3px rgba(255,213,74,.35); }
   .kt-kc b { font-size: clamp(.7rem, 2.3vh, 1.1rem); text-align: center; }
-  .kt-kimg { position: relative; min-height: 0; overflow: hidden; }
-  .kt-kimg img { position: absolute; top: 4%; right: 10%; bottom: 4%; left: 10%; width: 80%; height: 92%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  /* A fixed height for the kart picture: older TV browsers squash a stretchy grid row to nothing. */
+  .kt-kimg { position: relative; height: clamp(44px, 14vh, 150px); margin: 6px 8px; border-radius: 50%; }
+  .kt-kimg img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  /* Who picked this kart: a ring of their color around it (one ring each). */
+  .kt-kimg.picked { box-shadow: var(--rings); background: rgba(255,255,255,.08); }
+  .kt-who { font-size: clamp(.55rem, 1.6vh, .8rem); font-weight: 800; text-align: center; min-height: 1.1em; }
   .kt-stats { display: grid; grid-template-columns: auto 1fr; gap: 1px .4rem; align-items: center; font-size: clamp(.5rem, 1.6vh, .8rem); opacity: .9; }
   .kt-bar5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
   .kt-bar5 u { height: clamp(4px, 1vh, 9px); border-radius: 2px; background: rgba(255,255,255,.18); }
@@ -379,7 +383,7 @@ class Mirror {
     const inp = this.input() || {};
     const steer = Math.max(-1, Math.min(1, Number(inp.s) || 0));
     k.v += (k.sv - k.v) * Math.min(1, dt * 5);
-    if (!k.done) k.a += steer * 2.5 * (inp.d ? 1.45 : 1) * Math.min(1, k.v / 110) * dt;
+    if (!k.done) k.a += steer * TURN * (inp.d ? 1.45 : 1) * Math.min(1, k.v / 110) * dt;
     k.x += Math.cos(k.a) * k.v * dt; k.y += Math.sin(k.a) * k.v * dt;
     // Where the TV's kart is by now (its snapshot is a little old), and drift toward that.
     const lag = (this.lag || 0.1) + (performance.now() - (this.rxAt || 0)) / 1000;
@@ -638,7 +642,7 @@ class Runner {
       }
     }
     if (this.replaying) this.drawReplay(now, view);
-    else this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate(), zoom: zoomVal() });
+    else this.arena.draw(view, { me: this.me, labels: s.phase === 'intro', now, rotate: camRotate(), zoom: zoomVal(), pack: !this.compact && !this.chaseMode && !this.solo && ['intro', 'play'].includes(s.phase) });
     this.countdown();
     this.standings(view);
     if (this.onMe && view && this.me && s.phase === 'play') {
@@ -825,12 +829,14 @@ function setupHtml(s, players, { buttons, solo, who, wifi, me }) {
     const humans = players.filter((p) => !p.bot && !p.cpu);
     const bar = (n) => `<i class="kt-bar5">${[1, 2, 3, 4, 5].map((j) => `<u class="${j <= n ? 'on' : ''}"></u>`).join('')}</i>`;
     const cards = KARTS.map((K, i) => {
-      const who = humans.filter((p) => (s.kartOf?.[p.id] ?? 0) === i).map((p) => dot(colorOf(s, p.id))).join('');
+      const pickers = humans.filter((p) => (s.kartOf?.[p.id] ?? 0) === i);
+      const who = pickers.map((p) => `<span style="color:${colorOf(s, p.id)}">${esc(p.name)}</span>`).join(' ');
+      const rings = pickers.map((p, n) => `0 0 0 ${4 + n * 5}px ${colorOf(s, p.id)}`).join(', ');
       const locked = me && !isUnlocked(myRec, i);
       if (locked) return `<button class="kt-kc locked" disabled><div class="kt-kimg"><img src="${kartArtUrl(i, me ? colorOf(s, me) : COLORS[0])}" alt=""><span class="kt-lock">🔒</span></div>
         <b>${esc(K.name)}</b><div class="kt-locktext">${myRec ? esc(UNLOCKS[i].text) : 'Checking your record…'}</div></button>`;
       return `<button class="kt-kc${i === mine ? ' on' : ''}" data-kart="${i}"${me ? '' : ' disabled'}>
-        <div class="kt-kimg"><img src="${kartArtUrl(i, me ? colorOf(s, me) : COLORS[0])}" alt="" onerror="this.onerror=null;this.src='${artUrl(KART_ART_V[me ? colorOf(s, me) : COLORS[0]] || 'kart-red')}'"></div>
+        <div class="kt-kimg${rings ? ' picked' : ''}"${rings ? ` style="--rings:${rings}"` : ''}><img src="${kartArtUrl(i, me ? colorOf(s, me) : COLORS[0])}" alt="" onerror="this.onerror=null;this.src='${artUrl(KART_ART_V[me ? colorOf(s, me) : COLORS[0]] || 'kart-red')}'"></div>
         <b>${esc(K.name)}</b>
         <div class="kt-stats"><span>Speed</span>${bar(K.speed)}<span>Accel</span>${bar(K.accel)}<span>Handling</span>${bar(K.handling)}<span>Weight</span>${bar(K.weight)}</div>
         <div class="kt-who">${who}</div></button>`;
@@ -1022,7 +1028,9 @@ function controls(box, push) {
   const ctlState = { item: '', rolling: false, y0: 0, aiming: false };
   let tilt = false, tiltS = 0;
   let joyS = 0, joyOn = false;
-  const steer = () => { inp.s = tilt ? tiltS : joyOn ? joyS : held.r - held.l; };
+  // Gentle near the middle, full lock at the edge: small thumb or tilt moves make small turns (playtest: too touchy).
+  const ease = (v) => Math.sign(v) * Math.pow(Math.abs(v), 1.7);
+  const steer = () => { inp.s = tilt ? ease(tiltS) : joyOn ? ease(joyS) : held.r - held.l; };
   const send = (force) => { steer(); push({ ...inp }, force); };
   ctl.querySelectorAll('[data-k]').forEach((b) => {
     const k = b.dataset.k;
@@ -1059,7 +1067,7 @@ function controls(box, push) {
     const R = base.offsetWidth / 2 || 60;
     const dx = Math.max(-R, Math.min(R, e.clientX - jx));
     knob.style.transform = `translateX(${dx}px)`;
-    const f = dx / (R * 0.8), dead = 0.08;
+    const f = dx / R, dead = 0.08;
     const v = Math.abs(f) < dead ? 0 : Math.max(-1, Math.min(1, (f - Math.sign(f) * dead) / (1 - dead)));
     if (Math.abs(v - joyS) > 0.04 || (v === 0 && joyS !== 0) || Math.abs(v) === 1 && joyS !== v) { joyS = v; send(false); }
   };

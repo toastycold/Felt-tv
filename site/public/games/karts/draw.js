@@ -791,6 +791,7 @@ export class Arena extends Painter {
     if (!this.cw) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (!view) { g.fillStyle = '#174a2d'; g.fillRect(0, 0, this.canvas.width, this.canvas.height); return; }
+    if (opt.pack && !this.rot && view.karts?.length) return this.drawPack(view, opt);
     g.drawImage(this.background(view.tr), 0, 0);
     this.world(g);
     const now = opt.now || performance.now();
@@ -800,6 +801,49 @@ export class Arena extends Painter {
     this.post(g, now);
   }
 }
+
+/** The TV's camera on a big table: follows the people's karts (or everyone), zooming in when they're close together. */
+Arena.prototype.bigBackground = function (tr) {
+  const ready = artReady(), bs = Math.min(0.55, this.s * this.dpr * 2.2);
+  if (this.bb && this.bbTrack === tr && this.bbReady === ready && this.bbS === bs) return this.bb;
+  const c = document.createElement('canvas');
+  c.width = Math.round(W * bs); c.height = Math.round(H * bs);
+  const g = c.getContext('2d');
+  g.setTransform(bs, 0, 0, bs, 0, 0);
+  paintTrack(g, tr);
+  Object.assign(this, { bb: c, bbTrack: tr, bbReady: ready, bbS: bs });
+  return c;
+};
+Arena.prototype.drawPack = function (view, opt) {
+  const g = this.g, now = opt.now || performance.now();
+  const dt = Math.min(0.1, (now - (this.packT || now)) / 1000); this.packT = now;
+  const live = view.karts.filter((k) => !k.out && !(k.fall > 0));
+  const people = live.filter((k) => !k.bot && !k.cpu && !k.done);
+  const ks = people.length ? people : live.length ? live : view.karts;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const k of ks) { x0 = Math.min(x0, k.x); x1 = Math.max(x1, k.x); y0 = Math.min(y0, k.y); y1 = Math.max(y1, k.y); }
+  const PAD = 520, MINW = 1500;
+  let vw = Math.max(x1 - x0 + PAD * 2, (y1 - y0 + PAD * 2) * W / H, MINW);
+  vw = Math.min(vw, W);
+  const vh = vw * H / W;
+  const want = { cx: Math.max(vw / 2, Math.min(W - vw / 2, (x0 + x1) / 2)), cy: Math.max(vh / 2, Math.min(H - vh / 2, (y0 + y1) / 2)), vw };
+  if (!this.pc || this.pc.tr !== view.tr) this.pc = { ...want, tr: view.tr };
+  const pc = this.pc, kc = Math.min(1, dt * 2.4), kz = Math.min(1, dt * 1.3);
+  pc.vw += (want.vw - pc.vw) * kz;
+  const pvh = pc.vw * H / W;
+  pc.cx += (want.cx - pc.cx) * kc; pc.cy += (want.cy - pc.cy) * kc;
+  pc.cx = Math.max(pc.vw / 2, Math.min(W - pc.vw / 2, pc.cx)); pc.cy = Math.max(pvh / 2, Math.min(H - pvh / 2, pc.cy));
+  const lx = pc.cx - pc.vw / 2, ty = pc.cy - pvh / 2;
+  const bg = this.bigBackground(view.tr), bs = this.bbS;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(bg, lx * bs, ty * bs, pc.vw * bs, pvh * bs, 0, 0, this.canvas.width, this.canvas.height);
+  const z = this.cw / pc.vw;
+  g.setTransform(this.dpr * z, 0, 0, this.dpr * z, -lx * z * this.dpr, -ty * z * this.dpr);
+  const o = { ...opt, kz: Math.max(1, 1.15 / z) };   // karts a good bit bigger on the TV
+  this.drawThings(g, view, o, now);
+  this.drawFaces(g, view, o, z);
+  this.post(g, now);
+};
 
 /**
  * The follow cam: a close-up of the road around your own kart, turning with you like Mario Kart

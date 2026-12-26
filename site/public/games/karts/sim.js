@@ -6,10 +6,11 @@
 //   time   - time trial: same track, no other karts in your way, 3 rockets, best lap counts
 //   battle - balloon battle on an open table: items pop balloons, last kart with balloons wins
 
-export const SC = 1.2;                 // the maps were drawn on a 2400x1500 table; everything is spread out by this much
+export const SC = 2.0;                 // the maps were drawn on a 2400x1500 table; everything is spread out by this much (2.0: about a minute a lap)
 export const W = 2400 * SC, H = 1500 * SC;   // every track and battle arena fits on this table
-export const HW = 52;                // half the road's normal width (it narrows and widens along each track: tr.hw)
+export const HW = 80;                // half the road's normal width (it narrows and widens along each track: tr.hw)
 export const LAPS = 3;
+export const TURN = 2.05;            // how fast a kart turns at full lock (radians a second; was 2.5, too touchy)
 export const BALLOONS = 3;
 export const BATTLE_SECS = 150;
 export const COLORS = ['#e53935', '#1e88e5', '#fdd835', '#8e24aa', '#43a047', '#fb8c00', '#00acc1', '#ec407a'];
@@ -681,9 +682,9 @@ export class Race {
       const into = k.inp.s * k.drift;                     // -1 steering out of the turn .. 1 into it
       const want = into >= 0 ? 0.85 + 0.6 * into : 0.85 + 0.75 * into;   // 0.1 (nearly straight) .. 0.85 .. 1.45
       k.dt8 = (k.dt8 ?? 0.85) + (want - (k.dt8 ?? 0.85)) * Math.min(1, dt * 10);
-      k.a += k.drift * k.dt8 * 2.35 * grip * k.st.turn * dt;
+      k.a += k.drift * k.dt8 * 2.05 * grip * k.st.turn * dt;
       k.dc += dt * (0.75 + 0.75 * Math.max(0, into));
-    } else k.a += k.inp.s * 2.5 * grip * k.st.turn * dt;
+    } else k.a += k.inp.s * TURN * grip * k.st.turn * dt;
   }
 
   step(dt) {
