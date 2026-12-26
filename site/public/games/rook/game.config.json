@@ -1,0 +1,29 @@
+{
+  "id": "rook",
+  "name": "Rook",
+  "version": "1.0.0",
+  "subtitle": "Bid for the nest, name trump, and take the points with your partner.",
+  "description": "A partner trick-taking classic. Bid on how many points your team can take, pick up the nest, name trump, then play ten tricks. The Rook bird card is the highest trump. Robots fill any empty seats.",
+  "tags": ["Cards", "Teams", "Classic"],
+  "players": { "min": 1, "max": 4, "recommended": 4 },
+  "averageDurationMinutes": 45,
+  "difficultyToLearn": "Medium",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 3, "table": "none", "pace": [800, 1300] },
+  "howTo": {
+    "goal": "Be the first team to 500 points (or 300 for a shorter game).",
+    "steps": [
+      "Four players in two teams; partners sit across from each other. Robots fill any empty seats.",
+      "The deck is 1 and 5 to 14 in four colors, plus the Rook. 1s are the highest card in a color. Everyone gets 10 cards; 5 go in the nest.",
+      "Bidding: bid how many points your team will take (70 or more, in 5s, up to 200), or pass. Once you pass you're out of the bidding.",
+      "The high bidder takes the nest, buries any 5 cards, and names trump. The Rook is the highest trump and counts as the trump color.",
+      "The bidder leads the first trick. Follow the color that was led if you can; if you can't, play anything (a trump wins). Highest trump wins, or else the highest card of the color led. The winner leads next.",
+      "Points: 5s are 5, 10s and 14s are 10, 1s are 15, the Rook is 20. The last trick is worth 20 more, plus whatever was buried in the nest.",
+      "If the bidding team takes at least its bid, it scores what it took. If not, it loses the bid amount. The other team always scores what it took."
+    ],
+    "phone": "Use − and + to set your bid, then Bid or Pass. If you win the bid, tap 5 cards to bury and pick trump. To play, tap a card (the ones you can play are bright) and tap Play it.",
+    "tips": ["Feed points to your partner when they're already winning the trick.", "If your team has the bid, lead trump early to pull it out of the other team's hands."]
+  }
+}
