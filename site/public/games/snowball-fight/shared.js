@@ -1,6 +1,6 @@
 // Bits the TV and phones share: the start screen and styles.
 import { injectStyles } from '../../js/ui.js';
-import { TEAMS } from './fight-sim.js';
+import { TEAMS } from './snowcore.js';
 
 export const MODES = {
   snowday: { name: 'Snow day', blurb: 'No fighting. Everyone builds together in one big field.' },

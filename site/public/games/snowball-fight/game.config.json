@@ -3,7 +3,7 @@
   "name": "Snowball Fight",
   "version": "1.0.0",
   "subtitle": "Build forts, hide your snowman, and pelt the other team.",
-  "description": "On the TV: two teams build snow forts and throw snowballs from their phones. Drag along the snow to roll a ball, stack five into a wall, and flick to throw. Everyone has one secret head snowman, and only those count, so build decoys to fool the other side. Play Knockdowns (most in 3 minutes) or Last fort standing, or Snow day to just build together. On your own phone, it's a calm snow field with no score at all.",
+  "description": "On the TV: the same snow as the solo game, with two teams. Drag through the snow to roll a ball (it scoops up snow and grows), drop it on another to stack: two make a snowman, five pack into a wall. Then fling snowballs at the other side. Everyone has one secret head snowman, and only those count, so build decoys to fool the other team. Play Knockdowns (most in 3 minutes) or Last fort standing, or Snow day to just build together. On your own phone, it's a calm snow field with no score at all.",
   "tags": [
     "Party",
     "Action",
@@ -30,12 +30,11 @@
   "howTo": {
     "goal": "Knock down the other team's head snowmen while keeping yours safe.",
     "steps": [
-      "Your phone shows your side of the snow. Touch and drag along the snow to roll a snowball; it grows as it rolls.",
-      "Let go to drop it. Drop a ball on top of another to stack it. Three make a snowman, and five pack down into a wall.",
-      "Everyone starts with one head snowman. Only your phone shows which one is yours (\u2b50). The snowmen you build are decoys that look just like it.",
-      "First, 45 seconds to build. Then the fight: flick a ball to throw it at the other side. Small balls fly fast; big ones hit walls hard.",
-      "Hit a head snowman and it's knocked down. Decoys lose a ball per hit. Walls crack and crumble.",
-      "Double-tap on your phone to make your snowman hop over to that spot.",
+      "Your phone shows your side of the snow, just like the solo game. Drag through the snow to roll a snowball; it scoops up snow and grows as it rolls.",
+      "Carry a ball and let go over another ball to stack it. Two make a snowman, more get a hat, and five pack down into a wall.",
+      "Everyone starts with one head snowman. Only your phone shows which one is yours (⭐). Every snowman on your team wears the same scarf, so the ones you build are decoys.",
+      "First, 45 seconds to build. Then the fight: fling a ball upward toward the other side to throw it.",
+      "Hit a head snowman and it's knocked down. A decoy loses its head. Walls crack and crumble. Double-tap a ball on your side to knock it down yourself.",
       "Knockdowns: knocked-down snowmen come back after a few seconds; most knockdowns in 3 minutes wins. Last fort standing: they stay down, and the last team with a snowman standing wins."
     ],
     "phone": "Hold your phone sideways. Drag to roll and carry, let go to drop, flick to throw, double-tap to hop.",

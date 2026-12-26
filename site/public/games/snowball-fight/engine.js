@@ -1,8 +1,8 @@
 // Snowball Fight. On the TV: Snow day (everyone builds together) or Fort Fight (two teams).
-// The snow itself runs on the TV (fight-sim.js); this engine keeps the teams, timers and score.
+// The snow itself runs on the TV (snowcore.js, the same snow as solo); this engine keeps the teams, timers and score.
 // Solo on a phone is still the quiet snow field in snow.html.
 import { BaseGameEngine } from '../../js/engine-base.js';
-import { SCARVES } from './fight-sim.js';
+import { SCARVES } from './snowcore.js';
 
 const BUILD_MS = 45000, FIGHT_MS = 180000, FORT_MS = 240000;
 
@@ -39,7 +39,7 @@ export default class SnowballFightEngine extends BaseGameEngine {
       for (const t of [0, 1]) while (count[t] < want) { s.bots.push({ id: `robot${n}`, name: `Robot ${n}`, team: t, level: 'medium' }); count[t]++; n++; }
     } else if (s.mode !== 'snowday' && Object.values(s.teams).every((t) => t === 0)) s.bots.push({ id: 'robot1', name: 'Robot 1', team: 1, level: 'medium' });
     s.scarf = {}; [...order, ...s.bots.map((b) => b.id)].forEach((id, i) => { s.scarf[id] = SCARVES[i % SCARVES.length]; });
-    Object.assign(s, { round: s.round + 1, score: [0, 0], kos: {}, map: null, winner: -1, last: null });
+    Object.assign(s, { round: s.round + 1, score: [0, 0], kos: {}, map: null, up: null, winner: -1, last: null });
     if (s.mode === 'snowday') { s.phase = 'play'; s.deadline = 0; clearTimeout(this.t); }
     else { s.phase = 'build'; this.timer(globalThis.__sfFast ? 4000 : BUILD_MS, () => this.fight()); }
   }
@@ -58,7 +58,7 @@ export default class SnowballFightEngine extends BaseGameEngine {
     s.deadline = 0;
     if (loser >= 0) s.winner = 1 - loser;
     else if (s.mode === 'fort') {
-      const up = [0, 1].map((t) => (s.map?.heads ? Object.entries(s.map.heads).filter(([id, v]) => v && this.teamOf(id) === t).length : 0));
+      const up = s.up || [0, 0];
       s.winner = up[0] === up[1] ? -1 : up[0] > up[1] ? 0 : 1;
     } else s.winner = s.score[0] === s.score[1] ? -1 : s.score[0] > s.score[1] ? 0 : 1;
     s.phase = 'over';
@@ -89,9 +89,9 @@ export default class SnowballFightEngine extends BaseGameEngine {
         if (!meta.isBoard || p.round !== s.round || s.mode !== 'fort') return;
         this.finish(p.loser);
         break;
-      case 'game:map':   // a rough picture of the snow for the phones
-        if (!meta.isBoard || p.round !== s.round) return;
-        s.map = p.map;
+      case 'game:map':   // how many head snowmen each team has left (from the TV's snow)
+        if (!meta.isBoard || p.round !== s.round || !Array.isArray(p.up)) return;
+        s.up = p.up.slice(0, 2).map((n) => n | 0);
         break;
       case 'game:end':   // ending Snow day (or a fight early)
         if (!boss || !['play', 'build', 'fight'].includes(s.phase)) return;
