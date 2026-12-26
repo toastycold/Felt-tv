@@ -1,5 +1,5 @@
 // Fishing Frenzy: the pond on the TV (or your phone in solo), and your phone as the fishing rod.
-import { Pond, SPECIES, COLORS, COLOR_NAMES, W, H, PONDS, POND_ORDER } from './sim.js';
+import { Pond, SPECIES, COLORS, COLOR_NAMES, W, H, PONDS, POND_ORDER, BOBBER_SPEED } from './sim.js';
 import { Painter } from './draw.js';
 import { sfx, unlock, isMuted, setMuted } from '../tanks/sound.js';
 import { escapeHtml as esc } from '../../js/catalog.js';
@@ -431,7 +431,7 @@ const reelBtnOn = () => { try { return localStorage.getItem(BTN_KEY) === '1'; } 
 const needPerm = () => typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
 
 function rod(root, surface, push) {
-  root.innerHTML = `<div class="fs-status">Drag anywhere to steer your bobber.</div>
+  root.innerHTML = `<div class="fs-status">Drag anywhere to move your bobber.</div>
     <div class="fs-bars" hidden><div class="fs-bar prog"><i></i></div><div class="fs-bar ten"><i></i></div></div>
     <div class="fs-ring"></div><div class="fs-knob"></div>
     <button class="fs-act" data-act hidden>🎣 Hook!</button>`;
@@ -450,19 +450,44 @@ function rod(root, surface, push) {
     place(ring, e.clientX, e.clientY); place(knob, e.clientX, e.clientY);
     root.classList.add('steering');
   };
+  // Like a trackpad: the bobber travels as far as your finger does (a swipe across the whole screen
+  // crosses the whole pond), then stops, even if you keep your finger down. Holding still used to
+  // keep it drifting, which felt stuck on an iPad.
+  let last = null, owe = { x: 0, y: 0 }, tick = 0;
+  const pxPerUnit = () => Math.max(8, surface.getBoundingClientRect().width / W);
+  const step = () => {
+    const d = Math.hypot(owe.x, owe.y), u = pxPerUnit();
+    if (d < u * 0.08) { owe.x = owe.y = 0; if (inp.mx || inp.my) { inp.mx = inp.my = 0; send(); } clearInterval(tick); tick = 0; return; }
+    const k = Math.min(1, d / (u * 0.9));   // slow down for the last bit so it lands where you meant
+    inp.mx = owe.x / d * k; inp.my = owe.y / d * k; send();
+    const used = Math.min(d, BOBBER_SPEED * k * u * 0.033);
+    owe.x -= owe.x / d * used; owe.y -= owe.y / d * used;
+  };
   const move = (e) => {
     if (!origin || e.pointerId !== pid) return;
-    const dx = e.clientX - origin.x, dy = e.clientY - origin.y, R = 60;
-    const m = Math.hypot(dx, dy), k = Math.min(1, m / R);
-    inp.mx = m ? (dx / m) * k : 0; inp.my = m ? (dy / m) * k : 0;
-    const kx = m > R ? dx / m * R : dx, ky = m > R ? dy / m * R : dy;
-    place(knob, origin.x + kx, origin.y + ky);
-    send();
+    const x = e.clientX, y = e.clientY;
+    if (last) {
+      owe.x += x - last.x; owe.y += y - last.y;
+      const cap = pxPerUnit() * 8;   // never more than a few seconds of travel queued up
+      const d = Math.hypot(owe.x, owe.y); if (d > cap) { owe.x *= cap / d; owe.y *= cap / d; }
+      if (!tick) { tick = setInterval(step, 33); step(); }
+    }
+    last = { x, y };
+    place(knob, x, y); place(ring, x, y);
   };
-  const end = (e) => { if (e.pointerId !== pid) return; origin = null; pid = null; inp.mx = inp.my = 0; ring.style.display = knob.style.display = 'none'; root.classList.remove('steering'); send(); };
-  surface.addEventListener('pointerdown', down);
+  const end = (e) => {
+    if (pid === null || (e && e.pointerId !== undefined && e.pointerId !== pid)) return;
+    origin = null; pid = null; last = null;   // whatever travel is left still finishes
+    ring.style.display = knob.style.display = 'none'; root.classList.remove('steering'); send();
+  };
+  surface.addEventListener('pointerdown', (e) => { down(e); if (pid === e.pointerId) last = { x: e.clientX, y: e.clientY }; });
   surface.addEventListener('pointermove', move);
-  surface.addEventListener('pointerup', end); surface.addEventListener('pointercancel', end);
+  // Every way a finger can be let go of (some tablets lose the capture, or never send the lift).
+  addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);
+  surface.addEventListener('lostpointercapture', end);
+  addEventListener('blur', () => end()); document.addEventListener('visibilitychange', () => end());
+  document.addEventListener('fullscreenchange', () => end());
+  surface.addEventListener('touchend', (e) => { if (!e.touches.length) end(); });
   const hook = () => { inp.h += 1; send(); act.classList.add('hit'); setTimeout(() => act.classList.remove('hit'), 120); root.classList.add('flicked'); setTimeout(() => root.classList.remove('flicked'), 150); };
   act.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); unlock(); hook(); navigator.vibrate?.(15); });
   // A quick snap of the phone hooks the fish, and keeps reeling while one is on.
@@ -501,7 +526,7 @@ function rod(root, surface, push) {
       bars.hidden = line?.st !== 'reel';
       if (!bars.hidden) { bars.querySelector('.prog i').style.width = `${(line.prog || 0) * 100}%`; bars.querySelector('.ten i').style.width = `${(line.ten || 0) * 100}%`; }
     },
-    stop() { removeEventListener('devicemotion', motion); removeEventListener('keydown', key); },
+    stop() { clearInterval(tick); removeEventListener('devicemotion', motion); removeEventListener('keydown', key); removeEventListener('pointerup', end, true); removeEventListener('pointercancel', end, true); },
   };
 }
 

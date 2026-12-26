@@ -20,3 +20,17 @@ async function check() {
 check();
 setInterval(check, 60_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+
+// A Refresh button (the TV's top bar and game bar): grab the newest version right now.
+// Firebase serves every file "no-cache", so a reload checks each one; old service-worker copies go first.
+export async function refreshNow() {
+  try { const keys = await caches?.keys?.(); await Promise.all((keys || []).map((k) => caches.delete(k))); } catch { /* none */ }
+  try { const regs = await navigator.serviceWorker?.getRegistrations?.(); await Promise.all((regs || []).map((r) => r.update().catch(() => {}))); } catch { /* none */ }
+  location.reload();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-refresh]');
+  if (!b) return;
+  e.preventDefault(); b.textContent = '↻ Refreshing…'; b.disabled = true;
+  refreshNow();
+});

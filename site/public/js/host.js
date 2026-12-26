@@ -272,7 +272,7 @@ function runRoom({ code, game, user, resume }) {
     <section id="game" hidden>
       <div class="game-bar">
         <span>${escapeHtml(game.config.name)} · room <strong>${code}</strong></span>
-        <span id="awake" class="muted small"></span>
+        <span id="awake" hidden></span><button class="btn btn-ghost" data-refresh>↻ Refresh</button>
         ${hasHowTo(game.config) ? '<button class="btn btn-ghost" data-howto>How to play</button>' : ''}
         <button id="end" class="btn btn-ghost">End game</button>
       </div>

@@ -62,7 +62,7 @@ export const PONDS = {
 export const POND_ORDER = ['lake', 'ice', 'ocean'];
 export const FISH_IDS = Object.keys(SPECIES).filter((k) => SPECIES[k].weight > 0);
 
-const BOBBER_SPEED = 7;
+export const BOBBER_SPEED = 7;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pickFrom = (table) => { let t = 0; for (const k in table) t += table[k]; let r = Math.random() * t; for (const k in table) { r -= table[k]; if (r <= 0) return k; } return Object.keys(table)[0]; };
@@ -250,19 +250,22 @@ export class Pond {
     b.phaseT -= dt;
     if (b.phaseT <= 0) {
       b.calm = !b.calm;
-      b.phaseT = b.calm ? rnd(1.1, 2.2) / (1 + sp.fight * 0.08) : rnd(0.6, 0.9 + sp.fight * 0.18);
+      // Fish rest longer and thrash for shorter bursts than before (playtest: it was too mean).
+      b.phaseT = b.calm ? rnd(1.6, 2.8) / (1 + sp.fight * 0.05) : rnd(0.45, 0.65 + sp.fight * 0.1);
+      b.thrashT = 0;
       if (!b.calm) this.on('thrash', { id: b.id });
     }
+    if (!b.calm) b.thrashT = (b.thrashT || 0) + dt;
     for (let i = 0; i < pumps; i++) {
-      if (b.calm) b.prog += 0.13 / (0.6 + sp.fight * 0.35);
-      else b.tension += 0.34;
+      if (b.calm) b.prog += 0.16 / (0.6 + sp.fight * 0.25);
+      else if (b.thrashT > 0.35) b.tension += 0.2;   // a moment to notice it's fighting before reeling hurts
     }
-    if (!b.calm) b.prog -= dt * 0.05 * sp.fight;
-    b.tension = Math.max(0, b.tension - dt * 0.45);
+    if (!b.calm) b.prog -= dt * 0.03 * sp.fight;
+    b.tension = Math.max(0, b.tension - dt * 0.7);
     b.prog = clamp(b.prog, 0, 1);
     // The fish drags the bobber around.
     f.wig += dt * (b.calm ? 6 : 22);
-    const pull = b.calm ? 0.4 : 1.6 + sp.fight * 0.3;
+    const pull = b.calm ? 0.3 : 1.1 + sp.fight * 0.2;
     f.a += (Math.random() - 0.5) * dt * (b.calm ? 2 : 8);
     b.x = clamp(b.x + Math.cos(f.a) * pull * dt, 0.8, W - 0.8);
     b.y = clamp(b.y + Math.sin(f.a) * pull * dt, 0.8, H - 0.8);

@@ -633,3 +633,7 @@ html.is-phone main.page { padding-bottom: .4rem; }
 /* Phones: tapping game pieces shouldn't select text or pop up the copy menu (typing fields still work). */
 :is(body.phone, body.phone-host) :not(input):not(textarea):not([contenteditable]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :is(body.phone, body.phone-host) :is(button, [data-i], [data-pile], .hf-card, a) { -webkit-tap-highlight-color: transparent; }
+
+/* Refresh (pull the newest version): small, at the end of the top bar. */
+.topbar .refresh-btn { margin-left: auto; padding: .3rem .8rem; font-size: .85rem; }
+.topbar nav + .refresh-btn { margin-left: 1rem; }

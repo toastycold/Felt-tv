@@ -3,7 +3,10 @@
 // until the next game.
 let wanted = false, optedOut = false, ours = false;
 
+// iPads and iPhones: Safari's full screen gets in the way of touch (drags stop, taps get eaten), so never there.
+const apple = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 export function autoFullscreen() {
+  if (apple) return;
   wanted = true; optedOut = false;
   const el = document.documentElement;
   if (!el.requestFullscreen || window.__feltFs) return;
