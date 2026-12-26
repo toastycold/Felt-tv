@@ -1,0 +1,29 @@
+{
+  "id": "five-crowns",
+  "name": "Five Crowns",
+  "version": "1.0.0",
+  "subtitle": "Five suits, eleven rounds, and the wild card changes every round.",
+  "description": "Round 1 deals 3 cards and 3s are wild; every round deals one more card, up to 13 with Kings wild. Make books and runs, and go out when your whole hand fits. Everyone else gets one last turn. Lowest score after 11 rounds wins.",
+  "tags": ["Cards", "Family", "Classic"],
+  "players": { "min": 2, "max": 7, "recommended": 4 },
+  "averageDurationMinutes": 45,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 5, "table": "none", "pace": [900, 1500] },
+  "howTo": {
+    "goal": "Have the lowest score after all 11 rounds.",
+    "steps": [
+      "The deck has five suits (stars, hearts, clubs, spades, diamonds) from 3 to King, plus Jokers.",
+      "Round 1 deals 3 cards and 3s are wild. Round 2 deals 4 and 4s are wild, and so on up to 13 cards with Kings wild. Jokers are always wild.",
+      "On your turn, draw from the deck or take the top discard, then throw one card away.",
+      "A book is 3 or more of the same rank. A run is 3 or more in a row in one suit. Wilds stand in for anything.",
+      "When every card left in your hand fits into books and runs after you throw one away, you go out.",
+      "After someone goes out, everyone else gets one last turn. Then cards that don't fit count against you: face value, J 11, Q 12, K 13, the wild rank 20, Jokers 50.",
+      "Lowest total after 11 rounds wins. (Short game: 5 rounds.)"
+    ],
+    "phone": "Draw, then tap a card and throw it away. Your phone sorts your hand into books and runs for you and tells you when you can go out.",
+    "tips": ["Get rid of high cards that don't fit before someone goes out.", "Never throw away a wild unless you're going out with it."]
+  }
+}
