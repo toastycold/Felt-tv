@@ -63,7 +63,14 @@ export function startBot({ me, level, send, setLive }) {
   let sp = SPEED[level] || SPEED.medium;
   let game = null, round = -1, applied = 0, timer = 0, plan = null, lastFall = 0, cleared = 0, alive = true, lastSnap = 0, s = null;
   const snapData = () => ({ cells: game.snapshot(), score: game.score, lines: game.lines, level: game.level });
-  const live = () => setLive({ ...snapData(), r: round });
+  // Robots run inside the TV's own page: only report a board that changed, and not too often.
+  let sent = '', sentAt = 0;
+  const live = (force) => {
+    const d = snapData(), now = performance.now();
+    if (d.cells === sent || (!force && now - sentAt < 100)) return;
+    sent = d.cells; sentAt = now;
+    setLive({ ...d, r: round });
+  };
 
   function tick() {
     if (!alive || !game || game.over || s?.phase !== 'play') return;
@@ -95,18 +102,18 @@ export function startBot({ me, level, send, setLive }) {
       if (s.phase === 'play' && s.boards?.[me] && round !== s.round) {
         round = s.round;
         applied = s.junk?.[me] || 0;
-        plan = null;
+        plan = null; sent = '';
         game = new Tetris({
           onClear: (n) => { cleared = n; },
-          onLock: () => { plan = null; send('game:placed', { lines: cleared }); cleared = 0; live(); },
-          onTopOut: () => { live(); send('game:topout', { score: game?.score || 0 }); },
+          onLock: () => { plan = null; send('game:placed', { lines: cleared }); cleared = 0; live(true); },
+          onTopOut: () => { live(true); send('game:topout', { score: game?.score || 0 }); },
         });
         lastFall = performance.now();
         schedule(sp.think);
       }
       if (game && s.round === round) {
         const owed = (s.junk?.[me] || 0) - applied;
-        if (owed > 0) { applied += owed; game.addJunk(owed); plan = null; live(); }
+        if (owed > 0) { applied += owed; game.addJunk(owed); plan = null; live(true); }
         if (s.phase === 'play' && !game.over && !timer) schedule(sp.step);
       }
     },

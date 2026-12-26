@@ -563,7 +563,10 @@ function watch(root) {
   // so also look again whenever the DOM changes without a scan() call.
   observer ||= new MutationObserver((records) => {
     const hit = new Set();
-    for (const rec of records) for (const [root] of roots) if (root.contains(rec.target)) hit.add(root);
+    for (const rec of records) {
+      if ((rec.target.closest ? rec.target : rec.target.parentElement)?.closest('[data-live]')) continue;   // fast game parts look after themselves
+      for (const [root] of roots) if (root.contains(rec.target)) hit.add(root);
+    }
     hit.forEach((root) => { const r = roots.get(root); if (root.isConnected) { try { pass(root, r); } catch (err) { console.warn('[motion]', err); } } });
     dropOwnMutations();
   });

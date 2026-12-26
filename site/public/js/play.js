@@ -173,6 +173,7 @@ async function join(user, code, name) {
     clearTimeout(mirror); mirror = 0;
     return fbLive(data);
   };
+  setLive.direct = () => !!rtc?.open;   // on the direct line, updates are cheap enough to send more often
   const mediaCache = {};
   const media = (id) => {
     if (id in mediaCache) return mediaCache[id];

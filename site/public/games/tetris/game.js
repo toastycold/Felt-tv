@@ -150,25 +150,41 @@ export function bevel(ctx, x, y, w, h, color) {
   ctx.strokeRect(x0, y0, w - 1, h - 1);
 }
 
-/** Draw a 200-char board onto a canvas. */
-export function paint(canvas, cells, { ghost = null, dim = false } = {}) {
-  const ctx = canvas.getContext('2d');
+// Each kind of block (and the empty board) is drawn once and then stamped, and a board only redraws
+// the squares that changed since last time. TVs are slow, and a falling piece changes about 8 of 200.
+const stamps = new Map();
+function stamp(key, w, h, draw) {
+  let c = stamps.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); stamps.set(key, c); }
+  return c;
+}
+const drawn = new WeakMap();   // canvas -> what each square shows now
+/** Something else drew on this canvas (a flash): redraw all of it next time. */
+export const repaint = (canvas) => drawn.delete(canvas);
+
+/** Draw a 200-char board onto a canvas whose size is a whole number of pixels per square. */
+export function paint(canvas, cells, { ghost = null } = {}) {
   const cw = canvas.width / W, ch = canvas.height / H;
-  ctx.fillStyle = '#0f2f24';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = 'rgba(255,255,255,.05)';
-  for (let x = 1; x < W; x++) { ctx.beginPath(); ctx.moveTo(x * cw, 0); ctx.lineTo(x * cw, canvas.height); ctx.stroke(); }
-  if (ghost) {
-    ctx.fillStyle = 'rgba(255,255,255,.14)';
-    ghost.forEach(([gx, gy]) => gy >= 0 && ctx.fillRect(gx * cw + 1, gy * ch + 1, cw - 2, ch - 2));
-  }
+  const want = Array.from({ length: W * H }, (_, i) => (COLORS[cells[i]] ? cells[i] : cells[i] && cells[i] !== '.' ? '?' : '.'));
+  ghost?.forEach(([x, y]) => { if (y >= 0 && want[y * W + x] === '.') want[y * W + x] = 'ghost'; });
+  let have = drawn.get(canvas);
+  const ctx = canvas.getContext('2d');
+  const empty = stamp(`board${cw}x${ch}`, canvas.width, canvas.height, (c) => {
+    c.fillStyle = '#0f2f24';
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.strokeStyle = 'rgba(255,255,255,.05)';
+    for (let x = 1; x < W; x++) { c.beginPath(); c.moveTo(x * cw, 0); c.lineTo(x * cw, canvas.height); c.stroke(); }
+  });
+  if (!have) { ctx.drawImage(empty, 0, 0); have = Array(W * H).fill('.'); }
   for (let i = 0; i < W * H; i++) {
-    const c = cells[i];
-    if (c === '.' || !c) continue;
+    const k = want[i];
+    if (k === have[i]) continue;
     const x = (i % W) * cw, y = Math.floor(i / W) * ch;
-    bevel(ctx, x, y, cw, ch, COLORS[c] || '#999');
+    ctx.drawImage(empty, x, y, cw, ch, x, y, cw, ch);
+    if (k === 'ghost') { ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2); }
+    else if (k !== '.') ctx.drawImage(stamp(`${k}${cw}x${ch}`, cw, ch, (c) => bevel(c, 0, 0, cw, ch, COLORS[k] || '#999')), x, y);
   }
-  if (dim) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  drawn.set(canvas, want);
 }
 
 /** Small preview shapes for the Next and Hold boxes. */

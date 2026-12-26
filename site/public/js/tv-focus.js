@@ -41,6 +41,6 @@ function run() {
 }
 export function startTvFocus() {
   const kick = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
-  new MutationObserver(kick).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class'] });
+  new MutationObserver((recs) => { if (recs.some((r) => !r.target.closest?.('[data-live]'))) kick(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class'] });
   kick();
 }

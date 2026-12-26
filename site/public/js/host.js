@@ -509,8 +509,9 @@ function fitToScreen() {
   });
 }
 addEventListener('resize', () => { fitMayGrow = true; fitToScreen(); });
-// (Confetti and sparkles from motion.js come and go in their own layer: those never change the size.)
-new MutationObserver((recs) => { if (recs.some((r) => !r.target.closest?.('.fx-layer'))) fitToScreen(); })
+// (Confetti and sparkles from motion.js come and go in their own layer: those never change the size.
+// Same for parts a game marks data-live, which it updates many times a second.)
+new MutationObserver((recs) => { if (recs.some((r) => !r.target.closest?.('.fx-layer, [data-live]'))) fitToScreen(); })
   .observe(document.documentElement, { subtree: true, childList: true });
 document.addEventListener('load', fitToScreen, true); // images finishing can change the height
 

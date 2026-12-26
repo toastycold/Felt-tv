@@ -1,8 +1,17 @@
 // TV shows everyone's board; each phone plays its own game.
 import { esc, nameOf, injectStyles } from '../../js/ui.js';
-import { Tetris, paint, bevel, W, H, COLORS, PREVIEW } from './game.js';
+import { Tetris, paint, repaint, bevel, W, H, COLORS, PREVIEW } from './game.js';
 import { spriteHtml } from '../../js/people.js';
 import { sfx, loadSounds, isMuted, setMuted } from './sound.js';
+
+// TVs have slow chips: smaller celebrations there.
+const slowTv = /FeltTV|SMART-TV|Tizen|Web0S|\bAFT[A-Z]|Android TV|BRAVIA|CrKey/i.test(navigator.userAgent);
+/** Change text or a class only when it's different: every page change makes the TV re-measure things. */
+function setText(el, text) {
+  if (!el || el.textContent === text) return;
+  if (el.firstChild?.nodeType === 3 && !el.firstChild.nextSibling) el.firstChild.nodeValue = text; else el.textContent = text;
+}
+const setClass = (el, name, on) => { if (el.classList.contains(name) !== !!on) el.classList.toggle(name, !!on); };
 
 function styles() {
   injectStyles('tetris', `
@@ -19,7 +28,7 @@ function styles() {
     .tt-p.dead canvas { filter: grayscale(1) brightness(.6); }
     .tt-p.win canvas { box-shadow: 0 0 0 4px var(--gold); }
     .tt-name { font: 800 1.05rem var(--display); }
-    .tt-stat { font: 700 .85rem var(--body); opacity: .85; }
+    .tt-stat { font: 700 .85rem var(--body); opacity: .85; font-variant-numeric: tabular-nums; }
     .tt-place { font: 800 .95rem var(--display); color: var(--gold); min-height: 1.2rem; }
     .tt-log { min-height: 1.4rem; font: 700 clamp(.9rem, 2.6vh, 1.15rem) var(--body); color: #ffb37a; margin: .3rem 0; }
     .tt-count { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 900;
@@ -98,6 +107,8 @@ function styles() {
     @keyframes tt-rainbow { to { background-position: -200% 0 } }
     @keyframes tt-fall { to { transform: translateY(115vh) rotate(var(--r)) } }
     @keyframes tt-fade { 0%, 75% { opacity: 1 } 100% { opacity: 0 } }
+    .tt-banner.lite b { animation: none; filter: none; }
+    .tt-banner.lite i { box-shadow: none; }
     @media (prefers-reduced-motion: reduce) { .tt-shake, .tt-glow, .tt-banner, .tt-banner * { animation: none } }
   `);
 }
@@ -112,7 +123,7 @@ function burst(wrap, canvas, rows, colors, n) {
   if (!wrap || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const fx = document.createElement('canvas');
   const r = canvas.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-  const scale = Math.min(2, devicePixelRatio || 1);
+  const scale = slowTv ? Math.min(1, 240 / r.width) : Math.min(2, devicePixelRatio || 1);
   fx.width = r.width * scale; fx.height = r.height * scale;
   Object.assign(fx.style, { position: 'absolute', left: `${r.left - wr.left}px`, top: `${r.top - wr.top}px`, width: `${r.width}px`, height: `${r.height}px`, pointerEvents: 'none', zIndex: 1, overflow: 'visible' });
   wrap.appendChild(fx);
@@ -123,7 +134,7 @@ function burst(wrap, canvas, rows, colors, n) {
   rows.forEach((row, k) => {
     for (let x = 0; x < W; x++) {
       const col = COLORS[colors?.[k]?.[x]] || COLORS[kinds[(x + row) % kinds.length]];
-      const pieces = n === 4 ? 3 : 2;
+      const pieces = slowTv ? 1 : n === 4 ? 3 : 2;
       for (let p = 0; p < pieces; p++) {
         const dir = (x - W / 2 + Math.random() - 0.5) / (W / 2);
         parts.push({ x: (x + 0.5) * cw, y: (row + 0.5) * ch, vx: dir * (2 + Math.random() * 5) * scale * (n === 4 ? 1.6 : 1),
@@ -162,9 +173,9 @@ function burst(wrap, canvas, rows, colors, n) {
 function tvBanner(name) {
   document.querySelector('.tt-banner')?.remove();
   const b = document.createElement('div');
-  b.className = 'tt-banner';
+  b.className = `tt-banner${slowTv ? ' lite' : ''}`;
   const kinds = Object.keys(COLORS);
-  const confetti = Array.from({ length: 36 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${COLORS[kinds[i % kinds.length]]};
+  const confetti = Array.from({ length: slowTv ? 14 : 36 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${COLORS[kinds[i % kinds.length]]};
     animation-delay:${(Math.random() * 0.4).toFixed(2)}s;animation-duration:${(1.2 + Math.random() * 0.8).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg"></i>`).join('');
   b.innerHTML = `${confetti}<div><b>TETRIS!</b><span>${esc(name)}</span></div>`;
   document.body.appendChild(b);
@@ -185,18 +196,23 @@ function celebrate(wrap, canvas, n, rows = [], colors = null) {
 }
 
 // ---------------- TV ----------------
-let tvKey = '', tvFx = -1, tvState = null, liveBoards = {};
+let tvKey = '', tvFx = -1, tvState = null, liveBoards = {}, liveQueued = false;
 const paintBox = (box, b) => {
   if (!box || !b?.cells) return;
   paint(box.querySelector('canvas'), b.cells);
-  box.querySelector('.tt-stat').textContent = `${(b.score || 0).toLocaleString()} pts · ${b.lines || 0} lines`;
+  setText(box.querySelector('.tt-stat'), `${(b.score || 0).toLocaleString()} pts · ${b.lines || 0} lines`);
 };
 /** Boards arriving on the quick lane: just repaint those canvases, nothing else on the page. */
 function paintLive(all) {
   liveBoards = all;
+  // Several phones often report at once: draw them together, once per screen refresh.
+  if (!liveQueued) { liveQueued = true; requestAnimationFrame(drawLive); }
+}
+function drawLive() {
+  liveQueued = false;
   const s = tvState;
   if (!s || s.phase !== 'play') return;
-  for (const [id, b] of Object.entries(all)) {
+  for (const [id, b] of Object.entries(liveBoards)) {
     if (b?.r !== s.round || s.dead.includes(id)) continue;
     paintBox(document.querySelector(`.tt-p[data-id="${id}"]`), b);
   }
@@ -244,9 +260,9 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
       ${s.phase === 'over' && s.matchOver && s.bestOf > 1 ? `<div class="tt-champ">🏆 ${esc(nameOf(s.champ, players))} wins the best of ${s.bestOf}!</div>` : matchLine(s) ? `<div class="tt-match">${matchLine(s)}</div>` : ''}
       <div class="tt-log" id="tt-log"></div>
       <div class="tt-boards${n <= 3 ? ' one-row' : ''}">${ids.map((id) => `<div class="tt-p" data-id="${id}">
-        <div class="tt-place"></div><div class="tt-wrap"><canvas width="${W * 12}" height="${H * 12}"></canvas></div>
+        <div class="tt-place"></div><div class="tt-wrap" data-live><canvas width="${W * 12}" height="${H * 12}"></canvas></div>
         <div class="tt-who">${spriteHtml(players.find((p) => p.id === id)?.person, s.dead.includes(id) ? 'eliminated' : 'idle', sprite)}<div class="tt-name">${esc(nameOf(id, players))}</div><div class="tt-wins"></div></div>
-        <div class="tt-stat"></div></div>`).join('')}</div>
+        <div class="tt-stat" data-live></div></div>`).join('')}</div>
       <div class="tt-actions">${s.phase === 'over' ? `<button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button>` : ''}</div></div>`;
     el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
     // The estimate above can be off when names or scores wrap: if the page still runs past the
@@ -268,11 +284,11 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
     const box = el.querySelector(`.tt-p[data-id="${id}"]`);
     const b = liveBoards[id]?.r === s.round && s.phase === 'play' ? liveBoards[id] : s.boards[id];
     const dead = s.dead.includes(id);
-    box.classList.toggle('dead', dead);
-    box.classList.toggle('win', s.phase === 'over' && s.winner === id && !s.solo);
+    setClass(box, 'dead', dead);
+    setClass(box, 'win', s.phase === 'over' && s.winner === id && !s.solo);
     paintBox(box, b);
-    box.querySelector('.tt-wins').textContent = dots(s, id);
-    box.querySelector('.tt-place').textContent = s.solo ? (dead ? 'Game over' : '') : s.places[id] === 1 ? '🏆 Winner' : dead ? `Out · #${s.places[id]}` : '';
+    setText(box.querySelector('.tt-wins'), dots(s, id));
+    setText(box.querySelector('.tt-place'), s.solo ? (dead ? 'Game over' : '') : s.places[id] === 1 ? '🏆 Winner' : dead ? `Out · #${s.places[id]}` : '');
   }
   if (tvFx === -1) tvFx = s.fx?.k || 0; // don't replay an old clear after a page reload
   if (s.fx && s.fx.k !== tvFx) {
@@ -281,7 +297,7 @@ export function renderBoard(el, { state: s, players, sendAction, onLive }) {
     if (box) celebrate(box.querySelector('.tt-wrap'), box.querySelector('canvas'), s.fx.n);
     if (s.fx.n === 4) tvBanner(nameOf(s.fx.id, players));
   }
-  el.querySelector('#tt-log').textContent = s.log?.[0] || (s.phase === 'play' ? (s.solo ? 'Go for a high score!' : 'Clear 2+ lines at once to send junk rows!') : '');
+  setText(el.querySelector('#tt-log'), s.log?.[0] || (s.phase === 'play' ? (s.solo ? 'Go for a high score!' : 'Clear 2+ lines at once to send junk rows!') : ''));
   countdownOverlay(s);
 }
 
@@ -320,7 +336,7 @@ function countdownTicks(s) {
 let flashes = [];
 window.__ttGame = () => game; // handy for testing
 let justDropped = false, lastWarn = 0, lastBlocked = 0, soundKey = '', clearedNow = 0, game = null, gameRound = 0, applied = 0, raf = 0, lastDrop = 0, lastSnap = 0, lastLive = 0, dirty = false, send = null, live = null;
-let phoneKey = '';
+let phoneKey = '', liveEvery = () => 120;
 
 // Held-button repeat timers. Cleared whenever a game stops, so a button held at game over can't
 // keep pushing pieces sideways in the next game.
@@ -333,6 +349,7 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive, p
   styles();
   send = sendAction;
   live = setLive ? (d) => setLive({ ...d, r: s.round }) : null;
+  liveEvery = () => (setLive?.direct?.() ? 50 : 120);
   peekFn = peek || null;   // solo: the robots' boards, drawn small above yours
   if (!s.boards || s.phase === 'lobby') { el.innerHTML = '<p class="center muted">Stacking blocks…</p>'; return; }
   const mine = s.boards[me];
@@ -439,14 +456,15 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive, p
 }
 
 /**
- * Your board goes to the TV two ways: a quick lane straight to the TV ~8 times a second (live),
+ * Your board goes to the TV two ways: a quick lane straight to the TV (live; up to 20 times a
+ * second on a direct Wi-Fi line, ~8 through Firebase),
  * and a slower copy to the game itself every 2 seconds for scores and the final standings.
  */
 function snap(force) {
   if (!game || !send) return;
   const now = performance.now();
   const data = () => ({ cells: game.snapshot(), score: game.score, lines: game.lines, level: game.level });
-  if (live && (force || (dirty && now - lastLive >= 120))) { lastLive = now; dirty = false; live(data()); }
+  if (live && (force || (dirty && now - lastLive >= liveEvery()))) { lastLive = now; dirty = false; live(data()); }
   if (!live && !force && (!dirty || now - lastSnap < 400)) return;
   if (live && now - lastSnap < 2000) return;
   lastSnap = now;
@@ -471,14 +489,14 @@ function draw(el) {
   const gy = game.ghostY();
   const ghost = game.piece.blocks.map(([x, y]) => [game.piece.x + x, gy + y]);
   paint(c, game.snapshot(), { ghost });
-  el.querySelector('#tt-score').textContent = game.score.toLocaleString();
-  el.querySelector('#tt-lines').textContent = `Lines ${game.lines}`;
-  el.querySelector('#tt-level').textContent = `Level ${game.level}`;
+  setText(el.querySelector('#tt-score'), game.score.toLocaleString());
+  setText(el.querySelector('#tt-lines'), `Lines ${game.lines}`);
+  setText(el.querySelector('#tt-level'), `Level ${game.level}`);
   drawFlashes(c);
   preview(el.querySelector('#tt-next'), game.next);
   const h = el.querySelector('#tt-hold');
   preview(h, game.held);
-  h.classList.toggle('used', !game.canHold);
+  setClass(h, 'used', !game.canHold);
   if (peekFn && oppIds.length && performance.now() - lastOpp > 150) {
     lastOpp = performance.now();
     const all = peekFn() || {};
@@ -486,7 +504,7 @@ function draw(el) {
       const box = el.querySelector(`.tt-opp[data-id="${id}"]`), b = all[id];
       if (!box) continue;
       if (b?.cells) paint(box.querySelector('canvas'), b.cells);
-      box.classList.toggle('dead', !!curState?.dead?.includes(id));
+      setClass(box, 'dead', curState?.dead?.includes(id));
     }
   }
 }
@@ -548,6 +566,7 @@ function drawFlashes(c) {
   const now = performance.now();
   flashes = flashes.filter((f) => now - f.t < (f.n === 4 ? 650 : 380));
   if (!flashes.length) return;
+  repaint(c);
   const ctx = c.getContext('2d');
   const cw = c.width / W, ch = c.height / H;
   for (const f of flashes) {
@@ -566,6 +585,8 @@ function drawFlashes(c) {
 }
 
 function preview(n, kind) {
+  if (n._kind === kind) return;
+  n._kind = kind;
   const ctx = n.getContext('2d');
   ctx.clearRect(0, 0, n.width, n.height);
   ctx.fillStyle = '#0f2f24'; ctx.fillRect(0, 0, n.width, n.height);
