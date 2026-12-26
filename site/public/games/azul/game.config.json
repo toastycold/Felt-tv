@@ -1,0 +1,28 @@
+{
+  "id": "azul",
+  "name": "Azul",
+  "version": "1.0.0",
+  "subtitle": "Draft colored tiles and build the prettiest wall.",
+  "description": "Take every tile of one color from a factory, fill your pattern lines, and move tiles onto your wall at the end of each round. Tiles next to each other score more. Too many tiles? They fall on the floor and cost you. A finished row ends the game.",
+  "tags": ["Tiles", "Strategy", "Family"],
+  "players": { "min": 2, "max": 4, "recommended": 3 },
+  "averageDurationMinutes": 35,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 3, "table": "none", "pace": [900, 1500] },
+  "howTo": {
+    "goal": "Score the most points by tiling your wall.",
+    "steps": [
+      "Each round, the factories fill with 4 tiles each. The first-player marker starts in the middle.",
+      "On your turn, take every tile of one color from one factory; the rest slide to the middle. Or take every tile of one color from the middle. The first person to take from the middle also takes the first-player marker (it goes on their floor, -1).",
+      "Put the tiles in one of your five pattern lines. A line holds only one color, and not a color that's already on the wall in that row. Tiles that don't fit fall on your floor.",
+      "When all the tiles are taken, each full pattern line moves one tile onto the wall. It scores 1, or 1 for every tile it connects to in a straight line across and down.",
+      "Floor tiles cost -1, -1, -2, -2, -2, -3, -3.",
+      "When anyone finishes a whole row across, the game ends after that round. Bonuses: every full row +2, every full column +7, all five of one color +10."
+    ],
+    "phone": "Tap a color in a factory or the middle, then tap the green pattern line to put it in (or the floor).",
+    "tips": ["Watch what's left in the middle: whoever takes last may get stuck with a pile of tiles for the floor.", "Fill the middle columns of your wall; they connect to the most tiles."]
+  }
+}
