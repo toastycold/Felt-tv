@@ -26,11 +26,29 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 export async function refreshNow() {
   try { const keys = await caches?.keys?.(); await Promise.all((keys || []).map((k) => caches.delete(k))); } catch { /* none */ }
   try { const regs = await navigator.serviceWorker?.getRegistrations?.(); await Promise.all((regs || []).map((r) => r.update().catch(() => {}))); } catch { /* none */ }
-  location.reload();
+  try { sessionStorage.setItem('felt-refreshed', '1'); } catch { /* fine */ }
+  // A fresh address so nothing in between (the TV app's web view included) hands back an old page.
+  const u = new URL(location.href); u.searchParams.set('fresh', Date.now().toString(36));
+  location.replace(u.href);
 }
+// After a refresh: say so, with when this version went live, so it's clear it worked.
+try {
+  if (sessionStorage.getItem('felt-refreshed')) {
+    sessionStorage.removeItem('felt-refreshed');
+    const u = new URL(location.href);
+    if (u.searchParams.has('fresh')) { u.searchParams.delete('fresh'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).then(({ v }) => {
+      const when = new Date(Number(v) * 1000);
+      const t = document.createElement('div');
+      t.textContent = `✓ Up to date: newest version from ${when.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+      t.style.cssText = 'position:fixed;left:50%;bottom:4%;transform:translateX(-50%);z-index:5000;background:#1f6f43;color:#fff;font:700 1.2rem system-ui,sans-serif;padding:.7rem 1.4rem;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.4)';
+      document.body.appendChild(t); setTimeout(() => t.remove(), 4500);
+    }).catch(() => {});
+  }
+} catch { /* fine */ }
 document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-refresh]');
   if (!b) return;
-  e.preventDefault(); b.textContent = '↻ Refreshing…'; b.disabled = true;
+  e.preventDefault(); b.textContent = '↻ Refreshing…';
   refreshNow();
 });

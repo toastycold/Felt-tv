@@ -160,7 +160,7 @@
           start,
           // On a TV the remote starts on the games; elsewhere nothing grabs the keys.
           autoFocus: isTV && first,
-          keysWhen: () => (isTV ? !document.activeElement?.closest('.filters') : flowEl.contains(document.activeElement)),
+          keysWhen: () => (isTV ? !document.activeElement?.closest('.filters, [data-refresh]') : flowEl.contains(document.activeElement)),
           onChoose: (g) => { location.href = isPhone || g.soloOnly ? `solo.html?game=${encodeURIComponent(g.id)}` : `host.html?game=${encodeURIComponent(g.id)}`; },
           // Some games also play on one phone against bots, no TV needed.
           solo: isTV || isPhone ? undefined : (g) => (g.solo ? `solo.html?game=${encodeURIComponent(g.id)}` : ''),
@@ -198,7 +198,7 @@
     // TV remote: Up from the games goes to the search box and player counts, Left/Right move
     // along that row, Down goes back to the games.
     if (isTV) addEventListener('keydown', (e) => {
-      const row = [document.querySelector('#search'), ...document.querySelectorAll('#counts .token')];
+      const row = [document.querySelector('#search'), ...document.querySelectorAll('#counts .token'), document.querySelector('[data-refresh]')].filter(Boolean);
       const at = row.indexOf(document.activeElement);
       const play = document.querySelector('.cf-play');
       if (e.key === 'ArrowUp' && at === -1) { e.preventDefault(); (document.querySelector('#counts .token.active') || row[0]).focus(); }
