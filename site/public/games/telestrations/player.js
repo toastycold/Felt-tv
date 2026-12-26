@@ -1,9 +1,10 @@
 // Phone view for Telestrations: pick a word, then draw or guess each page.
 import { esc, countdown, setHtmlKeepingInputs, nameOf as nameOfP } from '../../js/ui.js';
 import { COLORS, drawStyles, mountPad, paintAll, timesMenu, timesLabel } from './draw.js';
+import { slideHtml, slideButtons, wireSlideButtons } from './slides.js';
 
 const pad = { key: '', strokes: [], color: COLORS[0], width: 10 };
-let lastKey = '';
+let lastKey = '', latest = {};
 let lastGuess = { key: '', text: '' };
 
 // Work in progress goes to the TV as you draw or type (after each stroke, and every second or so),
@@ -30,11 +31,15 @@ function savedWork(workKey) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow?.(); });
 addEventListener('pagehide', () => saveNow?.());
 
+const chips = (s, players) => `<div class="ts-chips">${s.seats.map((id) => `<span class="${s.done[id] ? 'in' : ''}">${esc(nameOfP(id, players))}</span>`).join('')}</div>`;
+
 export function renderPlayer(el, ctx) {
   const { state: s, priv = {}, me, players, sendAction, media } = ctx;
   drawStyles();
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; lastKey = ''; return; }
+  latest = s;
   const isVip = players[0]?.id === me;
+  const noTv = !!ctx.noTv;   // hosted from a phone: this screen has to show what the TV normally would
   const seated = s.seats.includes(me);
   const done = !!s.done[me];
 
@@ -43,38 +48,46 @@ export function renderPlayer(el, ctx) {
 
   // Only rebuild the screen when something that matters to this phone changed,
   // so other players finishing doesn't interrupt your drawing.
-  const key = [s.phase, s.step, s.task, done, priv.game, priv.step, priv.media || priv.text || '', priv.chosen || '', s.revealBook, s.revealPage].join('|');
+  const key = [s.phase, s.step, s.task, done, priv.game, priv.step, priv.media || priv.text || '', priv.chosen || '', s.revealBook, s.revealPage, isVip, noTv, done && !!s.hurry].join('|');
   if (key === lastKey) {
     const t = el.querySelector('.timer');
     if (t) t.dataset.deadline = s.deadline;
     const tl = el.querySelector('[data-times]');
     if (tl) tl.textContent = `⏱ ${timesLabel(s.times)}`;
+    const ch = el.querySelector('.ts-chips');
+    if (ch) ch.outerHTML = chips(s, players);
     return;
   }
   lastKey = key;
   if (s.phase !== 'play') stopSaving();
 
-  if (!seated) {
-    el.innerHTML = '<div class="center"><div class="display-l">Watching this game</div><p class="muted">You joined after it started. Watch the TV!</p></div>';
+  if (!seated && !(noTv && ['reveal', 'over'].includes(s.phase))) {
+    el.innerHTML = `<div class="center"><div class="display-l">Watching this game</div><p class="muted">${noTv ? "You joined after it started. You'll see the slideshow at the end." : 'You joined after it started. Watch the TV!'}</p></div>`;
     return;
   }
 
+  // With no TV, the waiting screens show who's done, and the VIP can move things along.
+  const waiting = !noTv ? '' : `${chips(s, players)}${!isVip ? '' : s.hurry ? '<p class="muted">Making sure we don\'t lose anybody…</p>' : '<button class="btn btn-ghost" id="ts-skip">Stop waiting</button>'}`;
+  const wireWaiting = () => el.querySelector('#ts-skip')?.addEventListener('click', () => sendAction('game:skip-wait'));
+
   if (s.phase === 'choose') {
     el.innerHTML = priv.chosen
-      ? `<div class="center"><div class="display-l">Your word</div><div class="ts-prompt">${esc(priv.chosen)}</div><p class="muted">Waiting for everyone to choose.</p></div>`
+      ? `<div class="center"><div class="display-l">Your word</div><div class="ts-prompt">${esc(priv.chosen)}</div><p class="muted">Waiting for everyone to choose.</p>${waiting}</div>`
       : `<div class="display-l">Pick a word to draw</div>${(priv.options || []).map((w) => `<button class="choice-btn" data-word="${esc(w)}">${esc(w)}</button>`).join('')}`;
     el.querySelectorAll('[data-word]').forEach((b) => (b.onclick = () => sendAction('game:choose', { word: b.dataset.word })));
+    wireWaiting();
     return;
   }
 
   if (s.phase === 'play') {
     const head = `<div class="game-head"><span>Page ${s.step + 1} of ${s.steps}</span>${isVip ? `<button class="ts-size" data-times>⏱ ${timesLabel(s.times)}</button>` : ''}${countdown(s.deadline)}</div>`;
-    const wireTimes = () => el.querySelector('[data-times]')?.addEventListener('click', () => timesMenu(document.body, () => ctx.state.times, (t) => sendAction('game:times', t)));
+    const wireTimes = () => el.querySelector('[data-times]')?.addEventListener('click', () => timesMenu(document.body, () => latest.times, (t) => sendAction('game:times', t)));
     if (done || priv.step !== s.step) {
       stopSaving(false);
       const canBack = done && priv.step === s.step && !s.hurry && s.deadline - Date.now() > 3000;
       el.innerHTML = `${head}<div class="center"><div class="display-l">Sent!</div><p class="muted">Waiting for the others…</p>
-        ${canBack ? `<button class="btn btn-ghost" id="ts-back">Back: change my ${s.task === 'draw' ? 'drawing' : 'guess'}</button>` : ''}</div>`;
+        ${canBack ? `<button class="btn btn-ghost" id="ts-back">Back: change my ${s.task === 'draw' ? 'drawing' : 'guess'}</button>` : ''}${waiting}</div>`;
+      wireWaiting();
       el.querySelector('#ts-back')?.addEventListener('click', () => { lastKey = ''; sendAction('game:unsend'); });
       wireTimes();
       return;
@@ -133,23 +146,32 @@ export function renderPlayer(el, ctx) {
     return;
   }
 
+  if (s.phase === 'reveal' && noTv) {
+    el.innerHTML = slideHtml(s, players, isVip);
+    paintAll(el, (id) => { const st = media(id); if (!st) lastKey = ''; return st; });
+    // Fetch the rest of this book and the next one ahead of time, so slides never pop up blank.
+    for (const b of s.books.slice(s.revealBook, s.revealBook + 2)) for (const pg of b.pages) if (pg.media) media(pg.media);
+    wireSlideButtons(el, s, sendAction);
+    return;
+  }
+
   if (s.phase === 'reveal') {
     el.innerHTML = `<div class="center"><div class="display-l">Look at the TV!</div>
       <p class="muted">Sketchbook ${s.revealBook + 1} of ${s.books.length}</p>
-      ${isVip ? '<div class="row-center"><button class="btn btn-ghost" id="ts-prev">Back</button><button class="btn btn-primary btn-big" id="ts-next">Next</button></div>' : ''}</div>`;
-    el.querySelector('#ts-next')?.addEventListener('click', () => sendAction('game:reveal-next'));
-    el.querySelector('#ts-prev')?.addEventListener('click', () => sendAction('game:reveal-prev'));
+      ${isVip ? slideButtons(s) : ''}</div>`;
+    wireSlideButtons(el, s, sendAction);
     return;
   }
 
   // The end: every sketchbook, start to finish, to scroll through on your phone.
   const books = s.books || [];
-  el.innerHTML = `<div class="center"><div class="display-l">That's a wrap!</div><p class="muted">Every sketchbook, start to finish:</p></div>
+  el.innerHTML = `<div class="center"><div class="display-l">That's a wrap!</div>
+    ${isVip ? '<div class="ts-slide-nav"><button class="btn btn-ghost" id="ts-present">Slideshow</button><button class="btn btn-primary btn-big" id="ts-again">Play again</button></div>' : ''}<p class="muted" style="margin-top:.8rem">Every sketchbook, start to finish:</p></div>
     ${books.map((b, k) => `<div class="ts-book"><h3>${k + 1}. ${esc(nameOfP(b.owner, players))}'s sketchbook</h3>
       <div class="ts-book-pages"><div class="ts-mini word">${esc(b.word)}</div>${b.pages.map((pg) => pg.type === 'draw'
         ? `<div class="ts-mini"><canvas class="ts-art" width="400" height="300" data-media="${pg.media}"></canvas><small>${esc(nameOfP(pg.by, players))}</small></div>`
-        : `<div class="ts-mini word">${pg.text ? esc(pg.text) : '<em>(no guess)</em>'}<small>${esc(nameOfP(pg.by, players))}</small></div>`).join('')}</div></div>`).join('')}
-    ${isVip ? '<div class="row-center" style="margin-top:1rem"><button class="btn btn-primary btn-big" id="ts-again">Play again</button></div>' : ''}`;
+        : `<div class="ts-mini word">${pg.text ? esc(pg.text) : '<em>(no guess)</em>'}<small>${esc(nameOfP(pg.by, players))}</small></div>`).join('')}</div></div>`).join('')}`;
   paintAll(el, (id) => { const st = media(id); if (!st) lastKey = ''; return st; });
+  el.querySelector('#ts-present')?.addEventListener('click', () => sendAction('game:present'));
   el.querySelector('#ts-again')?.addEventListener('click', () => sendAction('game:play-again'));
 }

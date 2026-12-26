@@ -70,6 +70,23 @@ export function drawStyles() {
     .ts-chips { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: 1rem 0; }
     .ts-chips span { padding: .35rem .85rem; border-radius: 99px; background: var(--felt-deep); font-weight: 700; }
     .ts-chips span.in { background: var(--gold); color: var(--ink); }
+    .ts-slideshow { display: flex; flex-direction: column; gap: .55rem; }
+    .ts-slide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font: 800 1.3rem var(--display); }
+    .ts-slide-head span { font: 700 .9rem var(--body); opacity: .8; white-space: nowrap; }
+    .ts-slide-by { text-align: center; font-weight: 700; font-size: 1.1rem; }
+    .ts-slide { width: 100%; max-width: calc((100dvh - 20rem) * 4 / 3); min-width: 12rem; margin: 0 auto; }
+    .ts-slide-words { aspect-ratio: 4 / 3; box-sizing: border-box; display: grid; place-items: center; text-align: center; padding: 1rem; overflow: hidden; overflow-wrap: anywhere;
+      font: 800 clamp(1.7rem, 9vw, 2.6rem)/1.1 var(--display); background: var(--card); color: var(--ink); border-radius: 12px; box-shadow: 0 5px 0 var(--card-edge); }
+    .ts-slide-end { min-height: 1.4rem; text-align: center; font-weight: 700; color: var(--gold); }
+    .ts-strip { display: flex; gap: .3rem; justify-content: center; }
+    .ts-thumb { flex: 1 1 0; min-width: 0; max-width: 4.6rem; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: var(--card); color: var(--ink); display: grid; place-items: center; border: 2px solid transparent; }
+    .ts-thumb.now { border-color: var(--gold); }
+    .ts-thumb.next { background: var(--felt-deep); }
+    .ts-thumb canvas { width: 100%; height: 100%; display: block; }
+    .ts-thumb span { font: 700 .55rem/1.1 var(--body); text-align: center; padding: 1px; overflow: hidden; max-height: 100%; overflow-wrap: anywhere; }
+    .ts-slide-nav { display: flex; gap: .6rem; margin-top: .3rem; }
+    .ts-slide-nav .btn { margin: 0; flex: 1; }
+    .ts-slide-nav .btn-primary { flex: 2; }
     @media (max-width: 800px) { .ts-reveal { grid-template-columns: 1fr; } }
   `);
 }

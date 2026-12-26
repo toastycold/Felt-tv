@@ -1,6 +1,7 @@
 // TV view for Telestrations.
 import { esc, nameOf, countdown } from '../../js/ui.js';
 import { drawStyles, paintAll, timesMenu, timesLabel } from './draw.js';
+import { nextLabel, wireSlideButtons } from './slides.js';
 
 let latest = {};
 
@@ -43,7 +44,7 @@ export function renderBoard(el, { state: s, players, sendAction, media }) {
       </div>
       <div class="row-center" style="margin-top:1.5rem">
         <button class="btn btn-ghost" id="ts-prev">Back</button>
-        <button class="btn btn-primary btn-big" id="ts-next">${s.revealPage < book.pages.length ? 'Next page' : s.revealBook < s.books.length - 1 ? 'Next sketchbook' : 'Finish'}</button>
+        <button class="btn btn-primary btn-big" id="ts-next">${nextLabel(s)}</button>
       </div>`;
   } else if (s.gallery >= 0 && s.books?.[s.gallery]) {
     // View all sketchbooks: one whole book at a time, every page side by side.
@@ -68,8 +69,7 @@ export function renderBoard(el, { state: s, players, sendAction, media }) {
   el.querySelector('#ts-times')?.addEventListener('click', () => timesMenu(document.body, () => latest.times, (t) => sendAction('game:times', t)));
   paintAll(el, media);
   el.querySelector('#ts-skip')?.addEventListener('click', () => sendAction('game:skip-wait'));
-  el.querySelector('#ts-next')?.addEventListener('click', () => sendAction('game:reveal-next'));
-  el.querySelector('#ts-prev')?.addEventListener('click', () => sendAction('game:reveal-prev'));
+  wireSlideButtons(el, s, sendAction);
   el.querySelector('#ts-again')?.addEventListener('click', () => sendAction('game:play-again'));
   el.querySelector('#ts-gallery')?.addEventListener('click', () => sendAction('game:gallery', { i: 0 }));
   el.querySelector('#ts-gnext')?.addEventListener('click', () => sendAction('game:gallery', { i: s.gallery + 1 }));

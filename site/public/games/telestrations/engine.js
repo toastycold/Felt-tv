@@ -137,6 +137,8 @@ export default class TelestrationsEngine extends BaseGameEngine {
     const me = meta.playerId;
     const host = meta.isBoard || meta.isVip;
     const seat = s.seats.indexOf(me);
+    // Slideshow buttons say which slide they were pressed on: a double tap doesn't skip a page.
+    const onSlide = p.book == null || (p.book === s.revealBook && p.page === s.revealPage);
 
     switch (type) {
       case 'game:choose': {
@@ -205,7 +207,7 @@ export default class TelestrationsEngine extends BaseGameEngine {
         } else return;
         break;
       case 'game:reveal-next': {
-        if (s.phase !== 'reveal' || !host) return;
+        if (s.phase !== 'reveal' || !host || !onSlide) return;
         const book = s.books[s.revealBook];
         // Reveal entries are: the original word (0), then each page (1..n)
         if (s.revealPage < book.pages.length) s.revealPage += 1;
@@ -214,9 +216,13 @@ export default class TelestrationsEngine extends BaseGameEngine {
         break;
       }
       case 'game:reveal-prev':
-        if (s.phase !== 'reveal' || !host) return;
+        if (s.phase !== 'reveal' || !host || !onSlide) return;
         if (s.revealPage > 0) s.revealPage -= 1;
         else if (s.revealBook > 0) { s.revealBook -= 1; s.revealPage = s.books[s.revealBook].pages.length; }
+        break;
+      case 'game:present':   // TV or VIP: run the slideshow again from the top
+        if (s.phase !== 'over' || !host) return;
+        Object.assign(s, { phase: 'reveal', revealBook: 0, revealPage: 0, gallery: -1 });
         break;
       case 'game:times': {   // TV or VIP: how long each drawing / guessing page lasts, changeable mid-game
         if (!host) return;
@@ -224,7 +230,7 @@ export default class TelestrationsEngine extends BaseGameEngine {
         if (TIME_OPTIONS.draw.includes(p.draw)) t.draw = p.draw;
         if (TIME_OPTIONS.guess.includes(p.guess)) t.guess = p.guess;
         s.times = t;
-        if (meta.isBoard) try { localStorage.setItem('ts-times', JSON.stringify(t)); } catch { /* fine */ }
+        try { localStorage.setItem('ts-times', JSON.stringify(t)); } catch { /* fine */ }
         if (s.phase === 'play' && !s.hurry) {
           // The page in progress gets the new length too (counted from when it started), never less than 5 seconds from now.
           s.deadline = Math.max(Date.now() + 5000, (s.stepStart || Date.now()) + t[s.task] * 1000);

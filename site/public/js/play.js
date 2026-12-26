@@ -284,7 +284,7 @@ async function join(user, code, name) {
     const sl = $('#app > .suggest-link');
     if (sl) sl.hidden = !(!state?.phase || /^(lobby|over|gameover|game-over|end|ended|final|results?)$/i.test(state.phase));
     if (!BOT && state?.phase && state.phase !== 'lobby') autoFullscreen();   // the phone's own bars go away on the next tap
-    game.renderPlayer(el, { state, priv, me, players, code, sendAction, media, setLive, onTvLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
+    game.renderPlayer(el, { state, priv, me, players, code, sendAction, media, setLive, onTvLive, noTv: !!roomMeta.phoneHost, peek: roomMeta.phoneHost ? () => liveAll : undefined });
     // Test bots: games that know how to play well get to decide the bot's moves.
     if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };
     // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a
