@@ -1,0 +1,29 @@
+{
+  "id": "phase-10",
+  "name": "Phase 10",
+  "version": "1.0.0",
+  "subtitle": "Ten phases of sets, runs and colors. Finish them all first.",
+  "description": "Everyone works through the same ten phases in order: sets, runs and cards of one color. Make your phase in a hand to move on to the next one. Skips make someone lose a turn, and Wilds fill in anything. First to finish phase 10 wins.",
+  "tags": ["Cards", "Family", "Classic"],
+  "players": { "min": 2, "max": 6, "recommended": 4 },
+  "averageDurationMinutes": 60,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 5, "table": "none", "pace": [900, 1500] },
+  "howTo": {
+    "goal": "Be the first to finish all ten phases. Lowest score breaks a tie.",
+    "steps": [
+      "Everyone gets 10 cards. The phases are: 1) two sets of 3, 2) a set of 3 and a run of 4, 3) a set of 4 and a run of 4, 4) a run of 7, 5) a run of 8, 6) a run of 9, 7) two sets of 4, 8) 7 cards of one color, 9) a set of 5 and a set of 2, 10) a set of 5 and a set of 3.",
+      "A set is cards with the same number. A run is numbers in a row (any colors). Wilds stand in for any card. Skips can't go in a phase.",
+      "On your turn, draw from the deck or take the top discard (not a Skip). Then discard one card to end your turn.",
+      "Before you discard, you can lay down your whole phase. Once yours is down, you can add cards to any phase on the table that they fit.",
+      "Discard a Skip to make someone lose their next turn.",
+      "The hand ends when someone runs out of cards. Everyone who laid down their phase moves to the next phase. Cards left in your hand count against you: 1-9 are 5, 10-12 are 10, Skips 15, Wilds 25.",
+      "Finish phase 10 to win. If more than one player finishes in the same hand, the lowest score wins."
+    ],
+    "phone": "Draw, then tap the cards for your phase and lay it down. Tap a card and then a group on the table to add it. Tap one card and Discard to end your turn.",
+    "tips": ["Hold on to Wilds; they're worth 25 if you get caught with one, but they make phases so much easier.", "Skip whoever is closest to going out."]
+  }
+}
