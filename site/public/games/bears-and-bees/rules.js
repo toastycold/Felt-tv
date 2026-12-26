@@ -15,13 +15,14 @@ function buildDeck() {
   const d = [{ kind: 'queen', sides: [5, 5, 5, 5, 5, 5] }];
   const pairs = [];
   for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (a !== b) pairs.push([a, b]);
-  // 30 half-and-half, 25 three-color, 15 with two honey sides.
+  // Honeycomb edges are all flower colors (no honey; only the Queen, Drones and Worker Bees have honey):
+  // 30 half-and-half, 25 three colors in pairs, 15 with the colors mixed up more.
   for (let i = 0; i < 30; i++) { const [a, b] = pairs[i % pairs.length]; d.push({ kind: 'comb', sides: [a, a, a, b, b, b] }); }
   for (let i = 0; i < 25; i++) {
     const a = i % 5, b = (a + 1 + (i % 3)) % 5; let c = (b + 1 + Math.floor(i / 5) % 3) % 5; if (c === a) c = (c + 1) % 5;
     d.push({ kind: 'comb', sides: [a, a, b, b, c, c] });
   }
-  for (let i = 0; i < 15; i++) { const [a, b] = pairs[(i * 7) % pairs.length]; d.push({ kind: 'comb', sides: [5, 5, a, a, b, b] }); }
+  for (let i = 0; i < 15; i++) { const [a, b] = pairs[(i * 7) % pairs.length]; const c = [0, 1, 2, 3, 4].find((x) => x !== a && x !== b && (x + i) % 2 === 0) ?? [0, 1, 2, 3, 4].find((x) => x !== a && x !== b); d.push({ kind: 'comb', sides: [a, a, b, c, c, b] }); }
   for (let c = 0; c < 5; c++) for (let k = 0; k < 2; k++) d.push({ kind: 'drone', sides: [5, 5, 5, c, c, c] });
   for (let i = 0; i < 15; i++) {
     const order = [0, 1, 2, 3, 4];
@@ -96,3 +97,14 @@ export function plays(m, hand) {
 
 export const handPoints = (hand = []) => hand.reduce((a, id) => a + POINTS[kindOf(id)], 0);
 export const handSize = (n) => (n <= 3 ? 9 : 8);
+
+export const adjacent = (a, b) => DIRS.some(([dq, dr]) => a[0] + dq === b[0] && a[1] + dr === b[1]);
+/** What can be played right now, given the turn's state (first card, connected play, bonus plays). */
+export function legalNow(s, hand) {
+  if (s.phase !== 'play') return [];
+  const fresh = !s.played, conn = s.connAvail && s.firstCell, bonus = (s.bonusN || 0) > 0;
+  if (!fresh && !conn && !bonus) return [];
+  const all = plays(toMap(s.cells), hand);
+  if (fresh || bonus) return all;
+  return all.filter((p) => adjacent([p.q, p.r], s.firstCell));   // only the connected play is left
+}

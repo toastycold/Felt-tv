@@ -4,8 +4,16 @@
   "version": "1.0.0",
   "subtitle": "Build the hive together and be the first to play all your cards.",
   "description": "Hexagon cards build one big hive around the Queen. Play a card where it touches two or more cards with every side matching (honey matches anything), and touch three or more to play again. Worker Bees and Flowers make other players draw, and Bears dump a card on someone. Lowest score after 3 rounds wins. 2 to 5 players; play alone against robots too.",
-  "tags": ["Cards", "Tiles", "Family"],
-  "players": { "min": 2, "max": 5, "recommended": 4 },
+  "tags": [
+    "Cards",
+    "Tiles",
+    "Family"
+  ],
+  "players": {
+    "min": 2,
+    "max": 5,
+    "recommended": 4
+  },
   "averageDurationMinutes": 30,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
@@ -14,17 +22,26 @@
   "howTo": {
     "goal": "Get rid of all your cards first. Cards left in your hand cost points; lowest total after 3 rounds wins.",
     "steps": [
-      "The Queen starts the hive, with one Honeycomb above her. Everyone gets 9 cards (8 with 4 or 5 players).",
+      "The Queen starts the hive. Cards come off the draw pile until a Honeycomb turns up (specials go to the discard pile), and it goes above her. Everyone gets 9 cards (8 with 4 or 5 players).",
       "On your turn, play a card so it touches at least 2 cards already in the hive. Every side it touches has to match colors. Honey sides match anything. You can turn cards any way.",
       "Touch 3 or more cards and you get a bonus play. Keep chaining if you can!",
       "Only Honeycombs can touch the Queen. Drones are half honey. Worker Bees make a player of your choice draw a card. Flowers make everyone else draw.",
       "Bears have to touch the honey side of a Drone or Worker Bee. Play one and give a card from your hand to anyone. Nothing can ever touch a Bear.",
       "If you don't play, draw a card, or throw one away and draw two.",
-      "The first player out ends the round. Everyone else scores 5 per Honeycomb, 10 per Drone, Worker Bee or Flower, and 15 per Bear."
+      "The first player out ends the round. Everyone else scores 5 per Honeycomb, 10 per Drone, Worker Bee or Flower, and 15 per Bear.",
+      "Quick game: play one round, and whoever goes out first wins.",
+      "Advanced rules (pick any on the start screen): Added Bonuses (one more bonus play for each side touched past 3; touch all 6 and you go out), Added Stings (Worker Bees and Flowers make others draw one more card for each side past 2), Connected Play (a second card each turn if it touches your first, not on your first turn, and before any bonus play)."
     ],
     "phone": "Tap a card, then a glowing spot in the hive. ⟳ Turn tries the next way it fits. Faded cards don't fit anywhere right now.",
-    "tips": ["Save cards that touch 3 sides for a big bonus chain.", "Aim Worker Bees and Bears at whoever has the fewest cards."]
+    "tips": [
+      "Save cards that touch 3 sides for a big bonus chain.",
+      "Aim Worker Bees and Bears at whoever has the fewest cards."
+    ]
   },
-  "solo": { "max": 5, "table": "none", "soloText": "You against up to four robots, on this phone." },
+  "solo": {
+    "max": 5,
+    "table": "none",
+    "soloText": "You against up to four robots, on this phone."
+  },
   "party": true
 }

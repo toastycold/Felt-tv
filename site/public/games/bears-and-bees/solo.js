@@ -1,14 +1,13 @@
 // Bears and the Bees robots. They chase bonus plays, dump their expensive cards, and aim
 // Worker Bees and Bears at whoever is closest to going out.
-import { toMap, plays, kindOf, POINTS, handPoints } from './rules.js';
+import { legalNow, kindOf, POINTS, handPoints } from './rules.js';
 
 export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
   if (s.phase !== 'play' || s.current !== me) return null;
   const hand = priv.hand || [];
-  const m = toMap(s.cells);
   const others = s.seats.filter((x) => x !== me);
   const leader = [...others].sort((a, b) => (s.handCounts[a] - s.handCounts[b]) || (s.totals[a] - s.totals[b]))[0];
-  let options = (s.played && !s.bonus) ? [] : plays(m, hand);
+  let options = legalNow(s, hand);
   if (!options.length) {
     if (s.played) return ['game:done', {}];
     if (!s.deckLeft && !s.discardN) return ['game:pass', {}];
@@ -22,7 +21,7 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
   else {
     for (const o of options) {
       const kind = kindOf(o.id);
-      o.v = POINTS[kind] + (o.touch >= 3 && kind !== 'bear' ? 14 : 0) + o.touch * (level === 'hard' ? 2 : 1);
+      o.v = POINTS[kind] + (o.touch >= 3 && kind !== 'bear' ? 14 * (s.opts?.addBonus ? o.touch - 2 : 1) : 0) + o.touch * (level === 'hard' ? 2 : 1);
       if (level === 'hard' && kind === 'comb' && hand.length > 2) o.v -= 2;   // keep easy cards for later bonus chains
       if (level === 'medium') o.v += Math.random() * 6;
     }

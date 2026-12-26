@@ -1,8 +1,8 @@
 // Phone view for The Bears and the Bees: tap a card, tap a glowing spot, turn it if you like, Play.
 import { esc, nameOf } from '../../js/ui.js';
-import { bbStyles, hiveSvg, cardSvg, lastLine } from './shared.js';
-import { toMap, check, plays, rotations, kindOf, NAMES, spots as openSpots } from './rules.js';
-import { ROUNDS } from './engine.js';
+import { bbStyles, hiveSvg, cardSvg, lastLine, setupHtml, wireSetup } from './shared.js';
+import { toMap, check, legalNow, rotations, kindOf, NAMES, spots as openSpots } from './rules.js';
+import { OPTS } from './engine.js';
 
 let ui = { k: '', sel: -1, at: null, rot: 0, target: null, give: -1 };
 
@@ -16,6 +16,12 @@ export function renderPlayer(el, ctx) {
   const k = `${s.moveN}|${s.phase}|${hand.join(',')}`;
   if (ui.k !== k) ui = { k, sel: -1, at: null, rot: 0, target: null, give: -1 };
   const redraw = () => renderPlayer(el, ctx);
+  const ROUNDS = s.rounds || 3;
+  if (s.phase === 'setup') {
+    el.innerHTML = `<div class="bb-phone" style="height:auto">${setupHtml(s, OPTS, vip)}</div>`;
+    wireSetup(el, sendAction);
+    return;
+  }
 
   if (s.phase === 'roundover' || s.phase === 'over') {
     const ids = [...s.seats].sort((a, b) => s.totals[a] - s.totals[b]);
@@ -27,9 +33,9 @@ export function renderPlayer(el, ctx) {
   }
 
   const mine = s.current === me;
-  const canPlay = mine && (!s.played || s.bonus);
+  const canPlay = mine && (!s.played || s.bonusN > 0 || s.connAvail);
   const m = toMap(s.cells);
-  const legal = canPlay ? plays(m, hand) : [];
+  const legal = canPlay ? legalNow(s, hand) : [];
   const playable = new Set(legal.map((p) => p.i));
   const id = hand[ui.sel];
   const forSel = ui.sel >= 0 ? legal.filter((p) => p.i === ui.sel) : [];
@@ -47,12 +53,13 @@ export function renderPlayer(el, ctx) {
 
   let status, hint = '', btns = '', pick = '';
   if (mine) {
-    status = `<div class="bb-status mine">${s.bonus ? 'Bonus play!' : 'Your turn'}</div>`;
+    const extra = s.played ? [s.connAvail ? 'a connected play (touching your first card)' : '', s.bonusN ? (s.bonusN > 1 ? `${s.bonusN} bonus plays` : 'a bonus play') : ''].filter(Boolean).join(' and ') : '';
+    status = `<div class="bb-status mine">${extra ? `You have ${extra}!` : 'Your turn'}</div>`;
     if (!canPlay) hint = '';
-    else if (ui.sel < 0) hint = legal.length ? (s.bonus ? 'Play another card, or tap Done.' : 'Tap a card. Faded ones don\'t fit anywhere right now.') : (s.bonus ? 'Nothing else fits. Tap Done.' : 'Nothing fits. Draw a card, or throw one away for two.');
+    else if (ui.sel < 0) hint = legal.length ? (s.played ? 'Play another card, or tap Done.' : 'Tap a card. Faded ones don\'t fit anywhere right now.') : (s.played ? 'Nothing else fits. Tap Done.' : 'Nothing fits. Draw a card, or throw one away for two.');
     else if (!ui.at) hint = spotList.length ? `Tap a glowing spot for your ${NAMES[kind]}.` : 'That card doesn\'t fit anywhere yet.';
     else if (!ghost.ok) hint = check(m, id, ui.at[0], ui.at[1], ui.rot).why || '';
-    else hint = `${ghost.touch >= 3 && kind !== 'bear' ? `Touches ${ghost.touch}: you'll play again! ` : ''}${needTarget && !ui.target ? (kind === 'worker' ? 'Who has to draw a card?' : 'Who gets a card from you?') : needGive && ui.give < 0 ? 'Tap the card from your hand to give away.' : 'Tap Play.'}`;
+    else hint = `${ghost.touch >= 3 && kind !== 'bear' ? `Touches ${ghost.touch}: ${s.opts?.addBonus && ghost.touch > 3 ? `${ghost.touch - 2} bonus plays!` : 'you\'ll play again!'} ` : ''}${needTarget && !ui.target ? (kind === 'worker' ? 'Who has to draw a card?' : 'Who gets a card from you?') : needGive && ui.give < 0 ? 'Tap the card from your hand to give away.' : 'Tap Play.'}`;
     if (needTarget) pick = `<div class="bb-pick">${others.map((o) => `<button class="btn btn-ghost ${ui.target === o ? 'on' : ''}" data-target="${o}">${name(o)}</button>`).join('')}</div>`;
     if (ui.at && ghost) btns += `${rotations(id).length > 1 ? '<button class="btn btn-ghost" data-act="rot">⟳ Turn</button>' : ''}<button class="btn btn-primary" data-act="play" ${ready ? '' : 'disabled'}>Play</button>`;
     else if (s.played) btns += '<button class="btn btn-primary" data-act="done">Done</button>';
@@ -62,7 +69,7 @@ export function renderPlayer(el, ctx) {
     }
     if (ui.sel >= 0 && !ui.at && !s.played && (s.deckLeft || s.discardN)) btns = '<button class="btn btn-ghost" data-act="swap">Throw it away, draw 2</button>';
   } else {
-    status = `<div class="bb-status">${name(s.current)}'s turn${s.bonus ? ' (bonus)' : ''}</div>`;
+    status = `<div class="bb-status">${name(s.current)}'s turn${s.played && s.bonus ? ' (playing again)' : ''}</div>`;
     hint = lastLine(s, (x) => (x === me ? 'You' : nameOf(x, players)));
   }
   const mini = s.seats.map((x) => `<span class="${x === s.current ? 'now' : ''}">${name(x)} · ${s.handCounts?.[x] ?? 0} cards · ${s.totals[x] || 0} pts</span>`).join('');
