@@ -88,7 +88,7 @@ export function handFootStyles() {
     .hf-phone { display: flex; flex-direction: column; gap: .5rem; }
     .hf-status { font: 800 1.15rem var(--display); text-align: center; }
     .hf-status.mine { color: var(--gold); }
-    .hf-flipback { position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(45deg, #b8382f 0 6px, #9d2d26 6px 12px); }
+    .hf-flipback { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: repeating-linear-gradient(45deg, #b8382f 0 6px, #9d2d26 6px 12px); }
     .hf-bar .hf-deck .hf-card, .hf-bar #hf-top .hf-card { width: 2.2rem; height: 3rem; font-size: .9rem; }
     .hf-bar .hf-deck .hf-card .n { font-size: .7rem; padding: .05rem .25rem; }
     .hf-bar .hf-discard { gap: .3rem; }

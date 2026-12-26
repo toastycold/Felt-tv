@@ -1,28 +1,34 @@
 // Phone view for Telestrations: pick a word, then draw or guess each page.
 import { esc, countdown, setHtmlKeepingInputs, nameOf as nameOfP } from '../../js/ui.js';
-import { COLORS, drawStyles, mountPad, paintAll } from './draw.js';
+import { COLORS, drawStyles, mountPad, paintAll, timesMenu, timesLabel } from './draw.js';
 
 const pad = { key: '', strokes: [], color: COLORS[0], width: 10 };
 let lastKey = '';
 let lastGuess = { key: '', text: '' };
 
-// Save a draft every couple of seconds, and hand in whatever you have just before the timer ends,
-// so a drawing or guess is never lost.
-let saveTimer = 0, sendTimer = 0, lastDraft = '', handIn = null, hurriedStep = '', saveNow = null;
-function stopSaving() { clearInterval(saveTimer); clearTimeout(sendTimer); saveTimer = sendTimer = 0; lastDraft = ''; handIn = null; saveNow = null; }
-function keepSaving(s, current, submit, sendAction) {
-  stopSaving();
+// Work in progress goes to the TV as you draw or type (after each stroke, and every second or so),
+// and the TV uses the latest copy when the clock runs out. Pressing Done is optional: it just
+// tells the TV you're finished early. A copy also stays on this phone in case the page reloads.
+let saveTimer = 0, lastDraft = '', saveNow = null, hurriedStep = '';
+function stopSaving(flush = true) { if (flush) saveNow?.(); clearInterval(saveTimer); saveTimer = 0; lastDraft = ''; saveNow = null; }
+function keepSaving(step, workKey, current, sendAction) {
+  clearInterval(saveTimer); lastDraft = '';
   saveNow = () => {
-    const d = JSON.stringify(current());
-    if (d !== lastDraft) { lastDraft = d; sendAction('game:draft', current()); }
+    const work = current();
+    const d = JSON.stringify(work);
+    if (d === lastDraft) return;
+    lastDraft = d;
+    try { sessionStorage.setItem('ts-work', JSON.stringify({ key: workKey, ...work })); } catch { /* full */ }
+    sendAction('game:draft', { step, ...work });
   };
-  saveTimer = setInterval(saveNow, 2000);
-  handIn = () => { stopSaving(); submit(); };
-  const left = (s.deadline || 0) - Date.now() - 1000;
-  sendTimer = setTimeout(() => handIn?.(), Math.max(0, left));
+  saveTimer = setInterval(() => saveNow?.(), 1200);
+}
+function savedWork(workKey) {
+  try { const w = JSON.parse(sessionStorage.getItem('ts-work') || 'null'); return w?.key === workKey ? w : null; } catch { return null; }
 }
 // Phone going to sleep or switching apps: save right away.
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow?.(); });
+addEventListener('pagehide', () => saveNow?.());
 
 export function renderPlayer(el, ctx) {
   const { state: s, priv = {}, me, players, sendAction, media } = ctx;
@@ -32,8 +38,8 @@ export function renderPlayer(el, ctx) {
   const seated = s.seats.includes(me);
   const done = !!s.done[me];
 
-  // The TV said "stop waiting": hand in whatever is on this phone right now.
-  if (s.phase === 'play' && s.hurry && !done && handIn && hurriedStep !== `${priv.game}-${s.step}`) { hurriedStep = `${priv.game}-${s.step}`; handIn(); }
+  // The TV said "stop waiting": send whatever is on this phone right now.
+  if (s.phase === 'play' && s.hurry && !done && saveNow && hurriedStep !== `${priv.game}-${s.step}`) { hurriedStep = `${priv.game}-${s.step}`; lastDraft = ''; saveNow(); }
 
   // Only rebuild the screen when something that matters to this phone changed,
   // so other players finishing doesn't interrupt your drawing.
@@ -41,6 +47,8 @@ export function renderPlayer(el, ctx) {
   if (key === lastKey) {
     const t = el.querySelector('.timer');
     if (t) t.dataset.deadline = s.deadline;
+    const tl = el.querySelector('[data-times]');
+    if (tl) tl.textContent = `⏱ ${timesLabel(s.times)}`;
     return;
   }
   lastKey = key;
@@ -60,17 +68,20 @@ export function renderPlayer(el, ctx) {
   }
 
   if (s.phase === 'play') {
-    const head = `<div class="game-head"><span>Page ${s.step + 1} of ${s.steps}</span>${countdown(s.deadline)}</div>`;
+    const head = `<div class="game-head"><span>Page ${s.step + 1} of ${s.steps}</span>${isVip ? `<button class="ts-size" data-times>⏱ ${timesLabel(s.times)}</button>` : ''}${countdown(s.deadline)}</div>`;
+    const wireTimes = () => el.querySelector('[data-times]')?.addEventListener('click', () => timesMenu(document.body, () => ctx.state.times, (t) => sendAction('game:times', t)));
     if (done || priv.step !== s.step) {
+      stopSaving(false);
       const canBack = done && priv.step === s.step && !s.hurry && s.deadline - Date.now() > 3000;
       el.innerHTML = `${head}<div class="center"><div class="display-l">Sent!</div><p class="muted">Waiting for the others…</p>
         ${canBack ? `<button class="btn btn-ghost" id="ts-back">Back: change my ${s.task === 'draw' ? 'drawing' : 'guess'}</button>` : ''}</div>`;
       el.querySelector('#ts-back')?.addEventListener('click', () => { lastKey = ''; sendAction('game:unsend'); });
+      wireTimes();
       return;
     }
     if (s.task === 'draw') {
-      const padKey = `${priv.game}-${s.step}`;
-      if (pad.key !== padKey) Object.assign(pad, { key: padKey, strokes: [] });
+      const padKey = `${ctx.code || ''}-${priv.game}-${s.step}`;
+      if (pad.key !== padKey) Object.assign(pad, { key: padKey, strokes: savedWork(padKey)?.strokes || [] });
       el.innerHTML = `${head}
         <p class="center" style="margin:0 0 .5rem">Draw: <span class="ts-prompt">${esc(priv.text)}</span></p>
         <div class="ts-pad"><canvas></canvas></div>
@@ -81,15 +92,19 @@ export function renderPlayer(el, ctx) {
           ${[[5, 'Thin'], [10, 'Medium'], [24, 'Thick']].map(([w, l]) => `<button class="ts-size ${pad.width === w ? 'on' : ''}" data-width="${w}">${l}</button>`).join('')}
           <button class="ts-size" id="ts-undo">Undo</button><button class="ts-size" id="ts-clear">Clear</button>
         </div>
-        <button class="btn btn-primary btn-big" id="ts-send" style="width:100%">I'm done drawing</button>`;
+        <button class="btn btn-primary btn-big" id="ts-send" style="width:100%">I'm done early</button>
+        <p class="muted center ts-note">No need to press it. Your drawing is sent as you go.</p>`;
       const p = mountPad(el.querySelector('.ts-pad'), pad);
       el.querySelectorAll('[data-color]').forEach((b) => (b.onclick = () => { pad.color = b.dataset.color; el.querySelectorAll('[data-color]').forEach((x) => x.classList.toggle('on', x === b)); }));
       el.querySelectorAll('[data-width]').forEach((b) => (b.onclick = () => { pad.width = Number(b.dataset.width); el.querySelectorAll('[data-width]').forEach((x) => x.classList.toggle('on', x === b)); }));
       el.querySelector('#ts-undo').onclick = () => { pad.strokes.pop(); p.repaint(); };
       el.querySelector('#ts-clear').onclick = () => { pad.strokes = []; p.repaint(); };
+      keepSaving(s.step, padKey, () => ({ strokes: pad.strokes }), sendAction);
+      el.querySelector('#ts-undo').onclick = () => { pad.strokes.pop(); p.repaint(); saveNow?.(); };
+      el.querySelector('#ts-clear').onclick = () => { pad.strokes = []; p.repaint(); saveNow?.(); };
       el.querySelector('#ts-send').onclick = () => { stopSaving(); sendAction('game:draw', { strokes: pad.strokes }); };
-      keepSaving(s, () => ({ strokes: pad.strokes }), () => sendAction('game:draw', { strokes: pad.strokes }), sendAction);
       pad.onStroke = () => saveNow?.();
+      wireTimes();
       return;
     }
     // guess
@@ -98,7 +113,8 @@ export function renderPlayer(el, ctx) {
       <canvas class="ts-art" width="800" height="600" data-media="${priv.media}"></canvas>
       <form id="ts-guess" class="stack" style="margin-top:1rem">
         <input id="ts-guess-text" class="big-text-input" maxlength="50" autocomplete="off" placeholder="Your guess" required>
-        <button class="btn btn-primary btn-big">Send guess</button>
+        <button class="btn btn-primary btn-big">I'm done early</button>
+        <p class="muted center ts-note">No need to press it. Your guess is sent as you type.</p>
       </form>`);
     paintAll(el, (id) => {
       const strokes = media(id);
@@ -106,12 +122,14 @@ export function renderPlayer(el, ctx) {
       return strokes;
     });
     const gi = el.querySelector('#ts-guess-text');
-    if (lastGuess.key === `${priv.game}-${s.step}` && !gi.value) gi.value = lastGuess.text;
-    el.querySelector('#ts-guess').onsubmit = (e) => { e.preventDefault(); stopSaving(); lastGuess = { key: `${priv.game}-${s.step}`, text: gi.value }; sendAction('game:guess', { text: gi.value }); };
-    const guessText = () => el.querySelector('#ts-guess-text')?.value || '';
-    keepSaving(s, () => ({ text: guessText() }), () => sendAction('game:guess', { text: guessText() }), sendAction);
+    const workKey = `${ctx.code || ''}-${priv.game}-${s.step}`;
+    if (!gi.value) gi.value = lastGuess.key === workKey ? lastGuess.text : savedWork(workKey)?.text || '';
+    let guessText = gi.value;
+    el.querySelector('#ts-guess').onsubmit = (e) => { e.preventDefault(); guessText = gi.value; stopSaving(); lastGuess = { key: workKey, text: gi.value }; sendAction('game:guess', { text: gi.value }); };
+    keepSaving(s.step, workKey, () => ({ text: guessText }), sendAction);
     let typing = 0;
-    el.querySelector('#ts-guess-text').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => saveNow?.(), 500); });
+    gi.addEventListener('input', () => { guessText = gi.value; lastGuess = { key: workKey, text: gi.value }; clearTimeout(typing); typing = setTimeout(() => saveNow?.(), 400); });
+    wireTimes();
     return;
   }
 

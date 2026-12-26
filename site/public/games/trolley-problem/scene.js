@@ -85,7 +85,7 @@ export function sceneHtml(s, { outcome = '', cards = true, counts = null, names 
 export const sceneCss = `
   .tp-scene { position: relative; width: 100%; max-width: min(1200px, 118vh); margin: 0 auto; aspect-ratio: 1200 / 560; border-radius: 22px; overflow: hidden;
     box-shadow: 0 8px 0 rgba(0,0,0,.18), 0 16px 40px rgba(0,0,0,.25); container-type: inline-size; }
-  .tp-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .tp-scene svg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
   .tp-scene .tp-fx { z-index: 2; pointer-events: none; }
   .tp-scene:not(.go) .tp-tram { animation: tp-idle 1.6s ease-in-out infinite; }
   @keyframes tp-idle { 50% { transform: translateY(-2px); } }

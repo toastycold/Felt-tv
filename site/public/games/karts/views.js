@@ -132,7 +132,7 @@ function styles() {
   .kt-side .lap { color: var(--gold); font-weight: 800; }
   .kt-side .row { display: flex; align-items: center; gap: .4rem; }
   .kt-side .row i { font-style: normal; width: 2.2em; opacity: .85; }
-  .kt-over { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .kt-over { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; pointer-events: none; }
   .kt-over > * { pointer-events: auto; }
   .kt-banner { background: rgba(10, 32, 20, .92); color: #fff; border: 3px solid var(--gold, #f5c542); border-radius: 18px; padding: .9rem 1.4rem; text-align: center; max-width: 92%; max-height: 92%; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
   .kt-banner h2 { margin: .1rem 0 .4rem; font: 800 clamp(1.3rem, 3.6vw, 2.5rem) var(--display, system-ui); }
@@ -187,7 +187,7 @@ function styles() {
   .kt-ctl [data-k=i].has { background: url(${artUrl('item-frame')}) center / 108% auto no-repeat, rgba(0,0,0,.35); border-radius: 22%; }
   .kt-rot { display: none; }
   @media (orientation: portrait) {
-    .kt-solo:not(.upright-ok) .kt-rot { display: grid; position: absolute; inset: 0; z-index: 5; place-content: center; justify-items: center; gap: .5rem; text-align: center;
+    .kt-solo:not(.upright-ok) .kt-rot { display: grid; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; place-content: center; justify-items: center; gap: .5rem; text-align: center;
       background: rgba(8,28,16,.94); border-radius: 16px; padding: 1rem; }
     .kt-rot div { font-size: 3.5rem; animation: ktrot 1.6s ease-in-out infinite; }
     .kt-rot b { font-size: 1.3rem; } .kt-rot span { opacity: .8; }
@@ -210,7 +210,7 @@ function styles() {
   }
   @media (orientation: landscape) and (max-height: 600px) {
     /* Sideways phone: the race fills the whole screen, bar on top, buttons in the corners. */
-    .kt-solo { position: fixed; inset: 0; z-index: 30; background: #0b1a12; gap: 0;
+    .kt-solo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; background: #0b1a12; gap: 0;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     .kt-solo .kt-bar { position: absolute; top: .3rem; left: calc(.5rem + env(safe-area-inset-left)); right: calc(.5rem + env(safe-area-inset-right)); z-index: 3; pointer-events: none; text-shadow: 0 1px 3px #000; }
     .kt-solo .kt-bar button { pointer-events: auto; }
@@ -221,7 +221,7 @@ function styles() {
   .kt-solo.menu .kt-bar { display: none; }
   body:has(.kt-solo) .solo-bar { display: none !important; }
   /* ---- Main menu: big buttons down the left, the race picture behind (blurred on the left) ---- */
-  .kt-m { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(250px, 42%) 1fr; color: #fff; text-align: left;
+  .kt-m { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: minmax(250px, 42%) 1fr; color: #fff; text-align: left;
     background: url(${artUrl('menu-bg')}) center / cover; border-radius: inherit; overflow: hidden; }
   .kt-m-left { display: flex; flex-direction: column; gap: clamp(.25rem, 1.2vh, .7rem); padding: clamp(.5rem, 2.5vh, 1.6rem) clamp(.7rem, 2.4vw, 2rem);
     background: linear-gradient(90deg, rgba(4,18,10,.82), rgba(4,18,10,.55) 75%, rgba(4,18,10,0)); min-height: 0; }
@@ -253,7 +253,7 @@ function styles() {
   .kt-wifi h3 { margin: .3rem 0; font-size: clamp(1rem, 3.4vh, 1.6rem); } .kt-wifi p { margin: 0 0 .7rem; opacity: .9; font-size: clamp(.8rem, 2.3vh, 1.1rem); }
   .kt-wifi-btns { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; } .kt-wifi .btn-big { padding: .4rem 1.2rem; font-size: clamp(.9rem, 2.6vh, 1.2rem); }
   /* ---- Course screen: its own background, a wall of pictures ---- */
-  .kt-c { container-type: size; position: absolute; inset: 0; display: flex; flex-direction: column; gap: clamp(.3rem, 1.5vh, .8rem); padding: clamp(.4rem, 2vh, 1.4rem) clamp(.6rem, 2vw, 2rem); color: #fff; overflow: hidden;
+  .kt-c { container-type: size; position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; gap: clamp(.3rem, 1.5vh, .8rem); padding: clamp(.4rem, 2vh, 1.4rem) clamp(.6rem, 2vw, 2rem); color: #fff; overflow: hidden;
     background: repeating-conic-gradient(rgba(255,255,255,.045) 0 25%, transparent 0 50%) 0 0 / 64px 64px, radial-gradient(ellipse at 50% 20%, #2949a8, #0b1538 75%); border-radius: inherit; }
   .kt-c-head { display: flex; align-items: center; gap: .8rem; }
   .kt-c-head h2 { flex: 1; margin: 0; font: 900 clamp(1rem, 4vh, 2.1rem)/1.1 var(--display, system-ui); display: flex; align-items: center; gap: .4rem; text-shadow: 0 2px 6px #000; }
@@ -268,7 +268,7 @@ function styles() {
   .kt-c.many .kt-cc b { font-size: clamp(.6rem, 1.9vh, 1rem); }
   .kt-c.many .kt-cc { padding: .2rem; border-width: 2px; }
   .kt-kc.locked { opacity: .55; cursor: default; }
-  .kt-kimg { position: relative; } .kt-lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(1.4rem, 6vh, 3rem); }
+  .kt-kimg { position: relative; } .kt-lock { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font-size: clamp(1.4rem, 6vh, 3rem); }
   .kt-kc.locked .kt-kimg img { filter: grayscale(1) brightness(.5); }
   .kt-locktext { font-size: clamp(.55rem, 1.8vh, .85rem); text-align: center; opacity: .9; }
   .kt-cc { position: relative; } .kt-medal { position: absolute; top: .2rem; right: .3rem; font-size: clamp(1.1rem, 4vh, 2rem); filter: drop-shadow(0 2px 2px #000); }
@@ -294,7 +294,7 @@ function styles() {
   .kt-kc.on { border-color: #ffd54a; background: rgba(255,213,74,.18); box-shadow: 0 0 0 3px rgba(255,213,74,.35); }
   .kt-kc b { font-size: clamp(.7rem, 2.3vh, 1.1rem); text-align: center; }
   .kt-kimg { position: relative; min-height: 0; overflow: hidden; }
-  .kt-kimg img { position: absolute; inset: 4% 10%; width: 80%; height: 92%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .kt-kimg img { position: absolute; top: 4%; right: 10%; bottom: 4%; left: 10%; width: 80%; height: 92%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
   .kt-stats { display: grid; grid-template-columns: auto 1fr; gap: 1px .4rem; align-items: center; font-size: clamp(.5rem, 1.6vh, .8rem); opacity: .9; }
   .kt-bar5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
   .kt-bar5 u { height: clamp(4px, 1vh, 9px); border-radius: 2px; background: rgba(255,255,255,.18); }

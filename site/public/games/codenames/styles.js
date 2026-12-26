@@ -23,7 +23,7 @@ export function codenamesStyles() {
     .cn-card.k-neutral { background: #cbbf9f; color: #5f5643; box-shadow: 0 3px 0 #9c9175; }
     .cn-card.k-assassin { background: #2a2724; color: #f7f0dc; box-shadow: 0 3px 0 #000; }
     .cn-card.hidden-key { opacity: .5; }
-    .cn-card.done::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(45deg, transparent 0 8px, rgba(0,0,0,.12) 8px 10px); }
+    .cn-card.done::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: repeating-linear-gradient(45deg, transparent 0 8px, rgba(0,0,0,.12) 8px 10px); }
     button.cn-card:not(:disabled) { cursor: pointer; }
     button.cn-card:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--card-edge); }
     .cn-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }

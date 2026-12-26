@@ -23,9 +23,9 @@ function styles() {
   .si-card button span, .si-card > i span { font-size: calc(var(--w) * .8); line-height: 1; pointer-events: none; font-family: 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; }
   .si-card button:active { transform: translate(-50%, -50%) rotate(var(--r)) scale(.9); }
   .si-card button.hit, .si-card > i.hit { animation: si-hit .7s ease; z-index: 2; }
-  .si-card button.hit::after, .si-card > i.hit::after { content: ''; position: absolute; inset: -12%; border-radius: 50%; border: 5px solid #2fbf5b; box-shadow: 0 0 18px #2fbf5b; }
+  .si-card button.hit::after, .si-card > i.hit::after { content: ''; position: absolute; top: -12%; right: -12%; bottom: -12%; left: -12%; border-radius: 50%; border: 5px solid #2fbf5b; box-shadow: 0 0 18px #2fbf5b; }
   .si-card.wrong { animation: si-shake .4s; }
-  .si-card.frozen::after { content: '❄'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40cqw;
+  .si-card.frozen::after { content: '❄'; position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; font-size: 40cqw;
     background: rgba(160,210,255,.55); border-radius: 50%; color: #fff; text-shadow: 0 2px 8px rgba(0,60,120,.5); }
   .si-card.new { animation: si-in .35s cubic-bezier(.2,1.4,.4,1); }
   @keyframes si-hit { 30% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.35); } }
@@ -204,7 +204,7 @@ export function renderPlayer(el, ctx) {
     ph.key = key;
     box.innerHTML = `
       <p class="si-label l1">Middle card</p>
-      ${counting ? `<div class="si-mid"><div class="si-card"><div class="si-count" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center" id="si-cd">3</div></div></div>` : `<div class="si-mid">${cardHtml(s.center, s.round, list, newMid ? 'new' : '')}</div>`}
+      ${counting ? `<div class="si-mid"><div class="si-card"><div class="si-count" style="position:absolute;top: 0; right: 0; bottom: 0; left: 0;display:flex;align-items:center;justify-content:center" id="si-cd">3</div></div></div>` : `<div class="si-mid">${cardHtml(s.center, s.round, list, newMid ? 'new' : '')}</div>`}
       <div class="si-flash" id="si-flash"></div>
       <div class="si-mine">${cardHtml(s.cards[me], s.round, list)}</div>
       <p class="si-label l2">Your card · ${s.counts[me] || 0} won · ${s.left} left</p>
@@ -284,7 +284,7 @@ export function renderBoard(el, ctx) {
     tv.key = key;
     box.innerHTML = `<div class="si-tv">
       <div class="si-col left">${ids.slice(0, half).map((id) => pl(id, 'l')).join('')}</div>
-      <div class="si-center"><div class="si-mid">${s.phase === 'count' ? '<div class="si-card"><div class="si-count" id="si-cd" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">3</div></div>' : cardHtml(s.center, s.round, list, newMid ? 'new' : '', false)}</div>
+      <div class="si-center"><div class="si-mid">${s.phase === 'count' ? '<div class="si-card"><div class="si-count" id="si-cd" style="position:absolute;top: 0; right: 0; bottom: 0; left: 0;display:flex;align-items:center;justify-content:center">3</div></div>' : cardHtml(s.center, s.round, list, newMid ? 'new' : '', false)}</div>
         <div class="si-left">${s.left} card${s.left === 1 ? '' : 's'} left in the pile</div></div>
       <div class="si-col right">${ids.slice(half).map((id) => pl(id, 'r')).join('')}</div></div>`;
     if (s.phase === 'count') tickCount(el, s);

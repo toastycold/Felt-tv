@@ -68,10 +68,10 @@ export function qwStyles() {
     .qw-svg { display: block; width: 100%; height: 100%; }
     .qw-board { position: relative; margin: auto; background-image: radial-gradient(circle, rgba(255,255,255,.13) 1.5px, transparent 1.6px); background-size: var(--qc, 40px) var(--qc, 40px); }
     .qw-t { position: absolute; padding: 2%; }
-    .qw-t.last::after { content: ''; position: absolute; inset: 0; border-radius: 16%; box-shadow: 0 0 0 3px var(--gold); }
+    .qw-t.last::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 16%; box-shadow: 0 0 0 3px var(--gold); }
     .qw-t.drop { animation: qw-drop .45s cubic-bezier(.2,1.4,.4,1) both; }
     .qw-t.pend { cursor: pointer; filter: drop-shadow(0 0 6px #ffe08a); }
-    .qw-t.pend::after { content: ''; position: absolute; inset: 0; border-radius: 16%; box-shadow: 0 0 0 3px #ffe08a; }
+    .qw-t.pend::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 16%; box-shadow: 0 0 0 3px #ffe08a; }
     @keyframes qw-drop { from { transform: scale(1.6) translateY(-20%); opacity: 0; } }
     .qw-spot { position: absolute; display: grid; place-items: center; cursor: pointer; }
     .qw-spot i { width: 70%; height: 70%; border-radius: 18%; border: 3px dashed rgba(255,224,138,.8); background: rgba(255,224,138,.15); }

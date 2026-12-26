@@ -29,7 +29,7 @@ function styles() {
   .fs-dot { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); flex: none; }
   .fs-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
   .fs-canvas { display: block; border-radius: 14px; box-shadow: 0 0 0 4px #6b4a2a, 0 0 0 7px #3d2a17, 0 14px 40px rgba(0,0,0,.5); }
-  .fs-over { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .fs-over { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; pointer-events: none; }
   .fs-over > * { pointer-events: auto; }
   .fs-top { position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); display: flex; gap: .5rem; align-items: center; pointer-events: none; z-index: 2; }
   .fs-time { background: rgba(0,0,0,.55); color: #fff; font: 800 clamp(1rem, 2.6vw, 1.8rem) var(--display); padding: .15rem .8rem; border-radius: 99px; }
@@ -84,7 +84,7 @@ function styles() {
   .fs-turn { display: none; }
   @media (orientation: portrait) {
     .fs-phone > :not(.fs-turn), .fs-solo > :not(.fs-turn) { visibility: hidden; }
-    .fs-turn { display: grid; place-content: center; text-align: center; gap: .6rem; position: fixed; inset: 0; z-index: 60; background: #0e3a30; color: #eafcff; font-size: 1.3rem; padding: 2rem; }
+    .fs-turn { display: grid; place-content: center; text-align: center; gap: .6rem; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: #0e3a30; color: #eafcff; font-size: 1.3rem; padding: 2rem; }
     .fs-turn div { font-size: 4rem; animation: fs-tilt 1.6s ease-in-out infinite; }
   }
   @keyframes fs-tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
@@ -117,16 +117,16 @@ function styles() {
   .fs-act:active, .fs-act.hit { transform: translateY(4px); box-shadow: 0 2px 0 #b27b00; }
   .fs-act.reel { background: linear-gradient(#a5d6a7, #43a047); box-shadow: 0 6px 0 #1b5e20; color: #08240a; }
   .fs-act.reel.thrash { background: linear-gradient(#ef9a9a, #c62828); box-shadow: 0 6px 0 #6d0f0f; color: #fff; }
-  .fs-msg { position: absolute; inset: 2.6rem 0 0; z-index: 4; overflow: auto; display: grid; place-items: safe center; gap: .4rem; background: rgba(8,30,26,.92); border-radius: 20px; padding: .5rem; }
+  .fs-msg { position: absolute; top: 2.6rem; right: 0; bottom: 0; left: 0; z-index: 4; overflow: auto; display: grid; place-items: safe center; gap: .4rem; background: rgba(8,30,26,.92); border-radius: 20px; padding: .5rem; }
   .fs-msg[hidden] { display: none; }
   .fs-mute { border: 0; color: inherit; }
   /* Solo: the pond fills the whole phone. */
   body.phone .page:has(.fs-solo), body.phone .page:has(.fs-phone) { max-width: none; }
-  .fs-solo { position: fixed; inset: 0; z-index: 40; background: #123a2c; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
-  .fs-solo .fs-arena { position: absolute; inset: 0; display: flex; }
+  .fs-solo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: #123a2c; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+  .fs-solo .fs-arena { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; }
   .fs-solo .fs-stage { width: 100%; height: 100%; }
   .fs-solo .fs-canvas { border-radius: 8px; box-shadow: 0 0 0 3px #6b4a2a; }
-  .fs-solo .fs-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3rem; padding: .5rem; }
+  .fs-solo .fs-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 3; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3rem; padding: .5rem; }
   .fs-solo .fs-layer .fs-act { pointer-events: auto; width: 7rem; height: 5rem; font-size: 1.25rem; }
   .fs-solo .fs-status { font-size: .95rem; padding: .25rem .8rem; background: rgba(0,0,0,.55); }
   .fs-solo .fs-status.bite { font-size: 1.3rem; }

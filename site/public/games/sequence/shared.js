@@ -54,13 +54,13 @@ export function sequenceStyles() {
     .sq-cell.red { color: #c2382f; }
     .sq-cell.corner { background: #2a2a2a; color: var(--gold); }
     .sq-cell .free { font-size: 1.8em; }
-    .sq-chip { position: absolute; inset: 9%; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.35); }
+    .sq-chip { position: absolute; top: 9%; right: 9%; bottom: 9%; left: 9%; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.35); }
     .sq-chip.t0, .sq-dot.t0 { background: #2f9e5b; } .sq-chip.t1, .sq-dot.t1 { background: #2f7bd6; } .sq-chip.t2, .sq-dot.t2 { background: #d6453d; }
-    .sq-chip.lock::after { content: ''; position: absolute; inset: 26%; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); }
+    .sq-chip.lock::after { content: ''; position: absolute; top: 26%; right: 26%; bottom: 26%; left: 26%; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); }
     .sq-cell.last { outline: 4px solid var(--gold); outline-offset: -2px; z-index: 1; }
     .sq-cell.tgt { background: #fff1a8; box-shadow: inset 0 0 0 3px var(--gold); cursor: pointer; }
     .sq-cell.tgt .sq-chip { outline: 3px dashed #fff; }
-    .sq-x { position: absolute; inset: 0; display: grid; place-items: center; color: #c2382f; font-style: normal; font-size: 1.6em; }
+    .sq-x { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; color: #c2382f; font-style: normal; font-size: 1.6em; }
     .sq-side { display: flex; flex-direction: column; gap: .7rem; min-width: 300px; max-width: 380px; text-align: left; }
     .sq-turn { font: 800 1.8rem/1.1 var(--display); }
     .sq-team { display: flex; align-items: center; gap: .6rem; background: rgba(0,0,0,.25); border-radius: 12px; padding: .5rem .7rem; }

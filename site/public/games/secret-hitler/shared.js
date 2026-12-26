@@ -53,7 +53,7 @@ export function shStyles() {
     .sh-ballots { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .7rem; margin: 1rem 0; perspective: 800px; }
     .sh-ballot { position: relative; aspect-ratio: 3 / 4; transform-style: preserve-3d; transition: transform .6s; }
     .sh-ballot.flipped { transform: rotateY(180deg); }
-    .sh-ballot .face { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: .4rem; text-align: center; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+    .sh-ballot .face { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 12px; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: .4rem; text-align: center; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
     .sh-ballot .front { background: var(--felt-deep); border: 2px dashed var(--felt-line); color: var(--cream-text); }
     .sh-ballot.voted .front { background: var(--card); border: 0; color: var(--ink); }
     .sh-ballot .back { transform: rotateY(180deg); color: #fff; }

@@ -16,7 +16,7 @@ function styles() {
     .pw-patch { display: inline-grid; gap: 0; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
     .pw-patch i { width: var(--u, 18px); height: var(--u, 18px); }
     .pw-patch i.on { background: var(--fab) center / calc(var(--u, 18px) * 3); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); border-radius: 2px; position: relative; }
-    .pw-patch i.bt::after, .pw-quilt i.bt::after { content: ''; position: absolute; inset: 18%; background: url(${art('button')}) center / contain no-repeat; }
+    .pw-patch i.bt::after, .pw-quilt i.bt::after { content: ''; position: absolute; top: 18%; right: 18%; bottom: 18%; left: 18%; background: url(${art('button')}) center / contain no-repeat; }
     .pw-offer { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .5rem .6rem; border-radius: 12px; background: rgba(246,238,219,.92); color: #3b2a1a; min-width: 6rem; }
     .pw-offer .tags { font: 800 .9rem var(--body); display: flex; gap: .5rem; }
     .pw-offer.pick { cursor: pointer; } .pw-offer.sel { box-shadow: 0 0 0 4px var(--gold), 0 0 16px var(--gold); }
@@ -51,8 +51,8 @@ function styles() {
     .pw-next { display: flex; gap: .35rem; align-items: center; --u: 8px; opacity: .85; flex-wrap: nowrap; overflow: hidden; max-width: 100%; }
     .pw-track { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; width: min(100%, 30rem); }
     .pw-track b { position: relative; aspect-ratio: 1; border-radius: 6px; background: rgba(246,238,219,.82); display: grid; place-items: center; font: 700 .6rem var(--body); color: #7a6648; }
-    .pw-track b.inc::before { content: ''; position: absolute; inset: 15%; background: url(${art('button')}) center / contain no-repeat; opacity: .8; }
-    .pw-track b.lea::before { content: ''; position: absolute; inset: 15%; background: url(${art('leather')}) center / contain no-repeat; }
+    .pw-track b.inc::before { content: ''; position: absolute; top: 15%; right: 15%; bottom: 15%; left: 15%; background: url(${art('button')}) center / contain no-repeat; opacity: .8; }
+    .pw-track b.lea::before { content: ''; position: absolute; top: 15%; right: 15%; bottom: 15%; left: 15%; background: url(${art('leather')}) center / contain no-repeat; }
     .pw-track b.end { background: #e9c46a; }
     .pw-track .sp { position: absolute; width: 70%; height: 110%; bottom: 10%; background: center / contain no-repeat; z-index: 2; filter: drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
     .pw-track .sp.s1 { left: -10%; } .pw-track .sp.s2 { right: -10%; }
@@ -110,7 +110,7 @@ function styles() {
     .pw-card .sub { font: 600 .78rem var(--body); opacity: .9; }
     .pw-card .pw-quilt { --qw: 92px; padding: 3px; gap: 0; margin: .3rem auto 0; box-shadow: 0 0 0 2px #b68f55; border-radius: 6px; }
     .pw-card .pw-quilt i.f { border-width: 1px !important; }
-    .pw-card .pw-quilt i.bt::after { inset: 8%; }
+    .pw-card .pw-quilt i.bt::after { top: 8%; right: 8%; bottom: 8%; left: 8%; }
     .pw-float { position: absolute; left: 50%; top: -.4rem; z-index: 5; transform: translateX(-50%); font: 800 1.4rem var(--display); pointer-events: none; animation: pw-float 1.6s ease-out forwards; text-shadow: 0 2px 4px #000; }
     .pw-float.up { color: #8fe39f; } .pw-float.down { color: #ffb37a; }
     @keyframes pw-float { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }

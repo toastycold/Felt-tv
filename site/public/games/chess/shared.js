@@ -111,12 +111,12 @@ export function chessStyles() {
     .ch-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; border-radius: 3px; overflow: hidden;
       box-shadow: 0 0 0 2px #1a0d05, 0 0 0 4px rgba(214,178,106,.55); }
     .ch-sq { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
-    .ch-sq > .ch-piece { position: absolute; inset: 4%; width: 92%; height: 92%; }
+    .ch-sq > .ch-piece { position: absolute; top: 4%; right: 4%; bottom: 4%; left: 4%; width: 92%; height: 92%; }
     .ch-sq.light { background: repeating-linear-gradient(98deg, rgba(160,110,50,.07) 0 2px, transparent 2px 9px), linear-gradient(160deg, #f0dcb2, #e0c48f); }
     .ch-sq.dark { background: repeating-linear-gradient(98deg, rgba(40,15,0,.13) 0 2px, transparent 2px 8px), linear-gradient(160deg, #94603a, #7a4a2a); }
-    .ch-sq.last::before { content: ''; position: absolute; inset: 0; background: rgba(240,186,70,.38); }
-    .ch-sq.check::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,60,40,.85), rgba(200,20,10,.35) 55%, transparent 75%); }
-    .ch-sq.sel::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 .3em rgba(255,214,120,.95); background: rgba(255,214,120,.25); }
+    .ch-sq.last::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(240,186,70,.38); }
+    .ch-sq.check::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: radial-gradient(circle, rgba(255,60,40,.85), rgba(200,20,10,.35) 55%, transparent 75%); }
+    .ch-sq.sel::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; box-shadow: inset 0 0 0 .3em rgba(255,214,120,.95); background: rgba(255,214,120,.25); }
     .ch-sq.tgt::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f6dc98, #a87d2e);
       box-shadow: 0 1px 3px rgba(0,0,0,.5); z-index: 2; pointer-events: none; }
     .ch-sq.tgt.cap::after { width: 86%; height: 86%; background: none; border: .28em solid rgba(240,200,110,.9); box-shadow: none; }
@@ -165,9 +165,9 @@ export function chessStyles() {
     .ch-flourish small { display: block; font: italic 600 clamp(.85rem, 2.4vmin, 1.5rem) var(--serif); color: var(--brass); margin-top: .1em; white-space: normal; }
     .ch-phone .ch-flourish { top: 22%; }
     .ch-sheet h4 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ch-sq.hint-from::before, .ch-sq.hint-to::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; z-index: 2; pointer-events: none;
+    .ch-sq.hint-from::before, .ch-sq.hint-to::before { content: ''; position: absolute; top: 6%; right: 6%; bottom: 6%; left: 6%; border-radius: 50%; z-index: 2; pointer-events: none;
       box-shadow: 0 0 0 .22em rgba(120,220,255,.9), 0 0 1em rgba(120,220,255,.8); animation: ch-glow 1.4s ease-in-out infinite; }
-    .ch-sq.hint-to::before { inset: 30%; background: rgba(120,220,255,.45); }
+    .ch-sq.hint-to::before { top: 30%; right: 30%; bottom: 30%; left: 30%; background: rgba(120,220,255,.45); }
     @keyframes ch-glow { 50% { opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { .ch-sq.hint-from::before, .ch-sq.hint-to::before { animation: none; } }
     .ch-lesson { background: linear-gradient(#f5ecd6, #e9dcbc); color: #3a2a1a; border-radius: 8px; padding: .45rem .7rem .5rem; box-shadow: 0 8px 20px rgba(0,0,0,.45); font: 400 .92rem/1.35 Georgia, var(--serif); }
@@ -205,7 +205,7 @@ export function chessStyles() {
     .ch-clocks { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
     .ch-clocks button { font: 700 1rem var(--type); padding: .55rem .9rem; border-radius: 10px; border: 2px solid rgba(214,178,106,.4); background: rgba(0,0,0,.3); color: var(--cream); cursor: pointer; }
     .ch-clocks button.on { border-color: var(--brass); background: linear-gradient(#d9b46a, #a77d34); color: var(--ink); }
-    .ch-promo { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(10,6,3,.65); border-radius: 12px; }
+    .ch-promo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; place-items: center; background: rgba(10,6,3,.65); border-radius: 12px; }
     .ch-promo > div { display: flex; gap: .4rem; padding: .6rem; border-radius: 12px; background: linear-gradient(#5a361d, #2b170b); box-shadow: 0 0 0 2px var(--brass); }
     .ch-promo button { width: 4.4rem; height: 4.4rem; border: 0; border-radius: 10px; background: #e8d1a4; cursor: pointer; display: grid; place-items: center; }
     .ch-promo button:nth-child(2n) { background: #8a5532; }

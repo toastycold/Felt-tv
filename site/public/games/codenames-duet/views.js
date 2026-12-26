@@ -26,7 +26,7 @@ function styles() {
     .du-tv .du-card { height: calc((100vh - 15rem) / 5); }
     .du-card .w { position: relative; z-index: 2; }
     .du-card.found { background: var(--g) center 22% / cover; color: #fff; box-shadow: 0 3px 0 var(--g2); }
-    .du-card.found::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.75)); z-index: 1; }
+    .du-card.found::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.75)); z-index: 1; }
     .du-card.found .w { align-self: end; text-shadow: 0 2px 4px #000; }
     .du-card.found.pop { animation: du-pop .6s cubic-bezier(.2,.9,.3,1.3); }
     @keyframes du-pop { from { transform: scale(.6) rotate(-6deg); } }
@@ -34,14 +34,14 @@ function styles() {
     .du-card .bys { position: absolute; bottom: 4px; z-index: 3; width: 32%; max-width: 46px; aspect-ratio: 1; border-radius: 50%; background: #f2ead3 center / cover; box-shadow: 0 0 0 3px var(--c); }
     .du-card .bys.A { left: 4px; } .du-card .bys.B { right: 4px; }
     .du-card.x { background: #111 center / cover; color: #fff; }
-    .du-key { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; z-index: 0; opacity: .9; }
+    .du-key { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1fr 1fr; z-index: 0; opacity: .9; }
     .du-key i.G { background: #4fa85e; } .du-key i.X { background: #111; } .du-key i.N { background: #d8ceb0; }
     .du-over .du-card .w { background: rgba(255,255,255,.8); color: #111; padding: 0 .3rem; border-radius: 6px; }
     .du-log { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; color: var(--cream); font: 600 .9rem var(--body); }
     .du-log li { background: rgba(0,0,0,.35); padding: .25rem .6rem; border-radius: 8px; }
     .du-sides { display: flex; gap: .8rem; justify-content: center; margin-top: .4rem; font: 700 .95rem var(--body); }
     .du-sides span { padding: .15rem .6rem; border-radius: 999px; color: #1f231c; }
-    .du-banner { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: rgba(0,0,0,.6); color: var(--cream); text-align: center; pointer-events: none; }
+    .du-banner { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; z-index: 30; background: rgba(0,0,0,.6); color: var(--cream); text-align: center; pointer-events: none; }
     .du-banner > div { pointer-events: auto; }
 
     /* phone */

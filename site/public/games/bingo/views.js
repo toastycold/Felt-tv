@@ -22,7 +22,7 @@ function styles() {
     .bg-root.tv:fullscreen { border-radius: 0; width: 100vw; height: 100vh; padding: 2vh 2vw; }
     .bg-root.christmas.tv { background: radial-gradient(ellipse at 30% 15%, #1f6b3c, #0c2f1b 70%); }
     /* Falling snow (Christmas only). */
-    .bg-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .bg-snow { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; overflow: hidden; }
     .bg-snow i { position: absolute; top: -5%; color: #fff; opacity: .7; animation: bg-fall linear infinite; font-style: normal; }
     @keyframes bg-fall { to { transform: translateY(115vh) rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .bg-snow { display: none; } }
@@ -57,7 +57,7 @@ function styles() {
       font: 800 min(3.6vh, 2.1vw) var(--display); }
     .bg-boardnums .n.on { background: #fff; color: var(--ink2); box-shadow: inset 0 0 0 .35vh var(--a); }
     .bg-boardnums .n.cur { background: var(--hi); color: var(--ink2); box-shadow: 0 0 2vh var(--hi); }
-    .bg-over { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(0,0,0,.55); }
+    .bg-over { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: grid; place-items: center; background: rgba(0,0,0,.55); }
     .bg-panel { background: color-mix(in srgb, var(--b) 60%, #000); border: .4vh solid var(--hi); border-radius: 2vh; padding: 2.5vh 3vw; text-align: center; max-width: 94%; }
     .bg-panel h2 { margin: 0 0 1.5vh; font: 800 min(7vh, 5vw)/1.05 var(--display); color: var(--hi); }
     .bg-cards { display: flex; gap: 3vw; justify-content: center; flex-wrap: wrap; margin-bottom: 2vh; }

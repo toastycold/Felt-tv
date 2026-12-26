@@ -1,6 +1,8 @@
 // TV view for Telestrations.
 import { esc, nameOf, countdown } from '../../js/ui.js';
-import { drawStyles, paintAll } from './draw.js';
+import { drawStyles, paintAll, timesMenu, timesLabel } from './draw.js';
+
+let latest = {};
 
 function entryHtml(book, index, players, dim = false) {
   if (index === 0) {
@@ -16,20 +18,22 @@ function entryHtml(book, index, players, dim = false) {
 
 export function renderBoard(el, { state: s, players, sendAction, media }) {
   drawStyles();
+  latest = s;
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
   let body;
+  const timerBtn = `<button class="btn btn-ghost" id="ts-times">⏱ ${timesLabel(s.times)}</button>`;
 
   if (s.phase === 'choose') {
     body = `<div class="display-xl center">Pick your secret word</div>
       <p class="lede center">Choose one of the two words on your phone. Don't let anyone see!</p>
       <div class="ts-chips">${s.seats.map((id) => `<span class="${s.done[id] ? 'in' : ''}">${esc(nameOf(id, players))}</span>`).join('')}</div>
-      <div class="row-center"><button class="btn btn-ghost" id="ts-skip">Stop waiting</button></div>`;
+      <div class="row-center"><button class="btn btn-ghost" id="ts-skip">Stop waiting</button>${timerBtn}</div>`;
   } else if (s.phase === 'play') {
     body = `<div class="row-center">${countdown(s.deadline)}</div>
       <div class="display-xl center">${s.task === 'draw' ? 'Draw!' : 'Guess the drawing!'}</div>
       <p class="lede center">Page ${s.step + 1} of ${s.steps}. ${s.task === 'draw' ? 'Draw what your phone shows you.' : 'Type what you think it is.'}</p>
       <div class="ts-chips">${s.seats.map((id) => `<span class="${s.done[id] ? 'in' : ''}">${esc(nameOf(id, players))}</span>`).join('')}</div>
-      <div class="row-center">${s.hurry ? '<span class="muted">Making sure we don\'t lose anybody…</span>' : '<button class="btn btn-ghost" id="ts-skip">Stop waiting</button>'}</div>`;
+      <div class="row-center">${s.hurry ? '<span class="muted">Making sure we don\'t lose anybody…</span>' : '<button class="btn btn-ghost" id="ts-skip">Stop waiting</button>'}${timerBtn}</div>`;
   } else if (s.phase === 'reveal') {
     const book = s.books[s.revealBook];
     body = `<div class="center muted">Sketchbook ${s.revealBook + 1} of ${s.books.length}: ${esc(nameOf(book.owner, players))}'s</div>
@@ -54,10 +58,14 @@ export function renderBoard(el, { state: s, players, sendAction, media }) {
   } else {
     body = `<div class="display-xl center">That's every sketchbook!</div>
       <p class="lede center">Everyone can scroll through all of them on their phones too.</p>
-      <div class="row-center"><button class="btn btn-primary btn-big" id="ts-gallery">View all sketchbooks</button><button class="btn btn-ghost" id="ts-again">Play again</button></div>`;
+      <div class="row-center"><button class="btn btn-primary btn-big" id="ts-gallery">View all sketchbooks</button><button class="btn btn-ghost" id="ts-again">Play again</button>${timerBtn}</div>`;
   }
 
+  // Keep the TV remote's place: re-rendering every second would otherwise drop focus.
+  const focusId = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
   el.innerHTML = body;
+  if (focusId) el.querySelector(`#${focusId}`)?.focus();
+  el.querySelector('#ts-times')?.addEventListener('click', () => timesMenu(document.body, () => latest.times, (t) => sendAction('game:times', t)));
   paintAll(el, media);
   el.querySelector('#ts-skip')?.addEventListener('click', () => sendAction('game:skip-wait'));
   el.querySelector('#ts-next')?.addEventListener('click', () => sendAction('game:reveal-next'));

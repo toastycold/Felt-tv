@@ -33,7 +33,7 @@ function styles() {
   .tk-arena { position: relative; flex: 1; min-height: 0; display: flex; }
   .tk-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   .tk-canvas { display: block; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); touch-action: none; }
-  .tk-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .tk-over { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
   .tk-over[hidden] { display: none; }
   .tk-giveup { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); z-index: 6; background: rgba(247,240,220,.95); color: var(--ink); font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   .tk-giveup[hidden] { display: none; }
@@ -107,11 +107,11 @@ function styles() {
   .tk-mine small { display: block; font-size: .65rem; margin-top: .15rem; }
   .tk-mine:active { transform: scale(.94); }
   /* Story mode / nearby: the arena fills the whole screen; thumbs go anywhere on the left or right half. */
-  .tk-solo { position: fixed; inset: 0; z-index: 70; height: auto; display: block; background: var(--felt-deep, #173b2c);
+  .tk-solo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 70; height: auto; display: block; background: var(--felt-deep, #173b2c);
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  .tk-solo .tk-arena { position: absolute; inset: 0; }
+  .tk-solo .tk-arena { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
   .tk-solo .tk-canvas { border-radius: 6px; }
-  .tk-solo .tk-sticks { position: absolute; inset: 0; display: flex; z-index: 2; min-height: 0; gap: 0; }
+  .tk-solo .tk-sticks { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; z-index: 2; min-height: 0; gap: 0; }
   .tk-solo .tk-pad { flex: 1; border: 0; border-radius: 0; background: none; }
   .tk-solo .tk-hint { bottom: 2.6rem; font-weight: 700; opacity: .4; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   .tk-solo .tk-mine { position: absolute; right: calc(.8rem + env(safe-area-inset-right)); bottom: calc(.8rem + env(safe-area-inset-bottom)); width: 66px; height: 66px; z-index: 4; font-size: 1.35rem; opacity: .9; }
@@ -136,7 +136,7 @@ function styles() {
   .tk-phone .tk-me { position: relative; z-index: 3; pointer-events: none; }
   .tk-phone .tk-msg { position: relative; z-index: 6; margin-top: .5rem; }
   .tk-phone .tk-msg:empty { display: none; }
-  .tk-phone .tk-sticks { position: absolute; inset: 0; display: flex; z-index: 2; gap: 0; min-height: 0; }
+  .tk-phone .tk-sticks { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; z-index: 2; gap: 0; min-height: 0; }
   .tk-phone .tk-pad { flex: 1; border: 0; border-radius: 0; background: none; }
   .tk-phone .tk-pad[data-side="move"] { border-right: 1px dashed rgba(255,255,255,.12); }
   .tk-phone .tk-hint { bottom: 1.2rem; font-weight: 700; opacity: .45; }

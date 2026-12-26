@@ -68,7 +68,7 @@ export function heartsStyles() {
     .hs-seat.now b { background: var(--gold); color: #1d2a24; }
     .hs-seat small { font-size: .65rem; opacity: .9; }
     .hs-backs { position: relative; --cw: 24px; display: inline-block; }
-    .hs-backs i { position: absolute; inset: 0; display: grid; place-items: center; font: 800 .8rem var(--display); color: #fff; text-shadow: 0 1px 3px #000; font-style: normal; }
+    .hs-backs i { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font: 800 .8rem var(--display); color: #fff; text-shadow: 0 1px 3px #000; font-style: normal; }
     .hs-play { position: absolute; transform: translate(-50%, -50%); --cw: min(13vw, 56px); z-index: 1; animation: hs-in .3s ease-out; }
     .hs-play.win .ht-card { box-shadow: 0 0 0 3px var(--gold); border-radius: 5px; }
     @keyframes hs-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
@@ -76,7 +76,7 @@ export function heartsStyles() {
     .ht-phone.hs .ht-hint { margin: .1rem 0; }
     .ht-phone.hs .ht-acts { margin: .2rem 0; }
     .ht-phone.hs .ht-err:empty { display: none; }
-    .hs-board { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 1rem; }
+    .hs-board { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 70; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 1rem; }
     .hs-board-card { background: var(--card); color: var(--ink); border-radius: 16px; padding: 1rem; width: min(100%, 420px); max-height: 90vh; overflow: auto; text-align: center; }
     .hs-board-card h3 { margin: 0 0 .5rem; }
     .hs-board-card table { width: 100%; border-collapse: collapse; font-size: .95rem; }

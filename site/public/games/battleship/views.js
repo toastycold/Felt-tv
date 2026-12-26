@@ -74,7 +74,7 @@ function styles() {
     .bs-msg { font: 700 clamp(1rem, 3vh, 1.3rem) var(--body); margin: .3rem 0; }
     .bs-msg .hit { color: #ff9a92; } .bs-msg .miss { color: #cfe3ff; }
     .bs-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: .6rem; }
-    .bs-big { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; pointer-events: none; background: rgba(0,0,0,.3);
+    .bs-big { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; place-items: center; pointer-events: none; background: rgba(0,0,0,.3);
       animation: bs-out 1.5s ease forwards; }
     .bs-big span { font: 900 min(22vh, 14vw)/1 var(--display); color: #fff; text-shadow: 0 .05em 0 rgba(0,0,0,.4); animation: bs-in .25s ease-out; text-align: center; }
     .bs-big.hit span { color: #ff5a4a; } .bs-big.miss span { color: #cfe3ff; } .bs-big.sunk span { color: var(--gold); font-size: min(14vh, 9vw); }

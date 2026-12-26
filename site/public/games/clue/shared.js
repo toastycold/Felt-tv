@@ -69,7 +69,7 @@ export function clueStyles() {
     .cl-mapwrap { flex: 1; min-height: 0; display: flex; padding: 4px; }
     .cl-map { position: relative; height: 100%; width: 100%; background: rgba(20,12,6,.55); border-radius: 18px; box-shadow: 0 0 0 4px #7a5531, 0 18px 40px rgba(0,0,0,.5); }
     .cl-room { position: absolute; border-radius: 10px; overflow: hidden; background: #2b1d14 center / cover; box-shadow: inset 0 0 0 2px rgba(255,255,255,.15), 0 4px 10px rgba(0,0,0,.4); }
-    .cl-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.05), rgba(0,0,0,.55)); }
+    .cl-room::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(to bottom, rgba(0,0,0,.05), rgba(0,0,0,.55)); }
     .cl-room.here { box-shadow: inset 0 0 0 4px var(--gold), 0 4px 10px rgba(0,0,0,.4); }
     .cl-room.reach { box-shadow: inset 0 0 0 4px #8fe39f, 0 0 22px rgba(143,227,159,.6); }
     .cl-room .nm { position: absolute; left: .5rem; top: .35rem; z-index: 1; font: 800 clamp(.8rem, 2vh, 1.15rem) var(--display); text-shadow: 0 2px 4px #000; }
@@ -89,7 +89,7 @@ export function clueStyles() {
     .cl-env3 .cl-card { margin-left: calc(var(--cw) * -.45); transform: rotate(var(--t)); } .cl-env3 .cl-card:first-child { margin-left: 0; --t: -10deg; }
     .cl-env3 .cl-card:nth-child(2) { --t: 0deg; z-index: 1; } .cl-env3 .cl-card:nth-child(3) { --t: 10deg; }
     .cl-envlbl { font: 800 .9rem var(--display); }
-    .cl-pop { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(10,6,3,.88); border-radius: 18px; animation: cl-popin .35s ease-out both; --cw: clamp(110px, 24vh, 210px); }
+    .cl-pop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; place-items: center; background: rgba(10,6,3,.88); border-radius: 18px; animation: cl-popin .35s ease-out both; --cw: clamp(110px, 24vh, 210px); }
     .cl-pop.closing { animation: cl-popin .35s ease-out both, cl-popout .5s ease-in 3.7s forwards; }
     @keyframes cl-popin { from { opacity: 0; transform: scale(.94); } }
     @keyframes cl-popout { to { opacity: 0; visibility: hidden; } }
@@ -98,7 +98,7 @@ export function clueStyles() {
     .cl-pop .row { display: flex; gap: 1.2rem; justify-content: center; margin: 1rem 0 .6rem; }
     .cl-pop .row .cl-card { animation: cl-flip .6s both; } .cl-pop .row .cl-card:nth-child(2) { animation-delay: .15s; } .cl-pop .row .cl-card:nth-child(3) { animation-delay: .3s; }
     .cl-pop p { font: 700 clamp(1rem, 2.6vh, 1.4rem) var(--body); margin: 0; }
-    .cl-reveal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,6,3,.82); z-index: 30; text-align: center; color: #f3ead3; --cw: clamp(120px, 24vh, 210px); }
+    .cl-reveal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: rgba(10,6,3,.82); z-index: 30; text-align: center; color: #f3ead3; --cw: clamp(120px, 24vh, 210px); }
     .cl-reveal .row { display: flex; gap: 1.2rem; justify-content: center; margin: 1rem 0; }
     .cl-reveal .cl-card { animation: cl-flip .7s both; } .cl-reveal .cl-card:nth-child(2) { animation-delay: .25s; } .cl-reveal .cl-card:nth-child(3) { animation-delay: .5s; }
     @keyframes cl-flip { from { transform: rotateY(90deg) scale(.7); opacity: 0; } }
@@ -114,7 +114,7 @@ export function clueStyles() {
     .cl-roomsel { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
     .cl-roomsel button { all: unset; position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1.6; background: #2b1d14 center / cover; color: #fff; font: 800 .85rem var(--display);
       display: flex; flex-direction: column; justify-content: flex-end; padding: .3rem; text-shadow: 0 2px 4px #000; box-shadow: inset 0 0 0 2px rgba(255,255,255,.2); cursor: pointer; }
-    .cl-roomsel button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,.7)); }
+    .cl-roomsel button::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,.7)); }
     .cl-roomsel button > * { position: relative; }
     .cl-roomsel button.in { box-shadow: inset 0 0 0 3px #8fe39f; }
     .cl-roomsel button small { font: 700 .72rem var(--body); }

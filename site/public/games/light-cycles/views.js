@@ -23,7 +23,7 @@ function styles() {
   .lc-dot { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
   .lc-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
   .lc-canvas { display: block; border-radius: 10px; box-shadow: 0 0 0 3px #1d3b5c, 0 12px 40px rgba(0,0,0,.5); }
-  .lc-over { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .lc-over { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; pointer-events: none; }
   .lc-over > * { pointer-events: auto; }
   .lc-banner { background: rgba(6, 14, 30, .88); color: #e8f6ff; border: 2px solid #2ee6ff; border-radius: 18px; padding: 1rem 1.6rem; text-align: center;
     box-shadow: 0 0 30px rgba(46, 230, 255, .35); max-width: 92%; }

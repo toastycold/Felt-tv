@@ -52,8 +52,8 @@ export function cyStyles() {
     .cy-top .cy-card { --w: 4rem; margin-left: -1.7rem; transform: rotate(calc((var(--i) - 1) * 6deg)); }
     .cy-top .cy-card:first-child { margin-left: 0; }
     .cy-under { position: relative; width: 3.2rem; height: 4.6rem; }
-    .cy-under i { position: absolute; inset: 0; border-radius: 6px; background: #f1e6cf; box-shadow: inset 0 0 0 2px #b9a37a; transform: translate(calc(var(--k) * 2px), calc(var(--k) * -2px)) rotate(90deg) scale(.8); }
-    .cy-under b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 1.1rem var(--display); color: #3b2a00; }
+    .cy-under i { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 6px; background: #f1e6cf; box-shadow: inset 0 0 0 2px #b9a37a; transform: translate(calc(var(--k) * 2px), calc(var(--k) * -2px)) rotate(90deg) scale(.8); }
+    .cy-under b { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font: 800 1.1rem var(--display); color: #3b2a00; }
     .cy-setval { position: absolute; bottom: -1.2rem; right: 0; font-size: .75rem; opacity: .8; }
     .cy-stack.sm .cy-top .cy-card { --w: 2.8rem; margin-left: -1.6rem; }
     .cy-stack.sm .cy-under { width: 2.2rem; height: 3.2rem; }

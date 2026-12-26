@@ -22,7 +22,7 @@ function styles() {
     .tt-stat { font: 700 .85rem var(--body); opacity: .85; }
     .tt-place { font: 800 .95rem var(--display); color: var(--gold); min-height: 1.2rem; }
     .tt-log { min-height: 1.4rem; font: 700 clamp(.9rem, 2.6vh, 1.15rem) var(--body); color: #ffb37a; margin: .3rem 0; }
-    .tt-count { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 900;
+    .tt-count { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; pointer-events: none; z-index: 900;
       font: 900 30vh/1 var(--display); color: var(--gold); text-shadow: 0 .04em 0 rgba(0,0,0,.4); }
     .tt-actions { display: flex; justify-content: center; gap: .6rem; margin-top: .6rem; }
     .tt-match { font: 800 clamp(.9rem, 2.4vh, 1.2rem) var(--display); opacity: .85; }
@@ -85,7 +85,7 @@ function styles() {
       45% { transform: translate(-4px, 2px) } 60% { transform: translate(4px,-1px) } 80% { transform: translate(-2px, 1px) } }
     .tt-glow { animation: tt-glow 1200ms ease-out; }
     @keyframes tt-glow { 0% { box-shadow: 0 0 0 6px #fff, 0 0 40px 12px #ffe14d } 100% { box-shadow: 0 0 0 3px rgba(255,255,255,.1) } }
-    .tt-banner { position: fixed; inset: 0; z-index: 1000; pointer-events: none; display: grid; place-items: center; overflow: hidden;
+    .tt-banner { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; pointer-events: none; display: grid; place-items: center; overflow: hidden;
       animation: tt-fade 2.2s ease forwards; background: radial-gradient(circle, rgba(255,255,255,.18), rgba(0,0,0,.35) 70%); }
     .tt-banner div { display: grid; place-items: center; animation: tt-slam .5s cubic-bezier(.2,1.6,.4,1); }
     .tt-banner b { font: 900 min(26vh, 17vw)/1 var(--display); letter-spacing: .02em;

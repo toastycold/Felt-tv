@@ -58,11 +58,49 @@ export function drawStyles() {
     .ts-entry .by { margin-top: .6rem; font-weight: 700; opacity: .85; }
     .ts-entry .words { font: 800 clamp(2rem, 4.5vw, 3.4rem)/1.1 var(--display); background: var(--card); color: var(--ink); border-radius: 18px; padding: 2rem 1rem; box-shadow: 0 6px 0 var(--card-edge); }
     .ts-entry.dim { opacity: .55; transform: scale(.9); }
+    .ts-times-menu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3000; display: grid; place-items: center; background: rgba(0,0,0,.55); }
+    .ts-times-card { background: var(--felt-deep, #123); border-radius: 18px; padding: 1rem 1.2rem; max-width: min(92vw, 640px); text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+    .ts-times-card h2 { margin: 0 0 .6rem; }
+    .ts-times-row { display: grid; gap: .35rem; margin: .5rem 0; font-weight: 800; }
+    .ts-times-row div { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
+    .ts-times-card .ts-size { font-size: 1rem; padding: .35rem .8rem; }
+    .ts-times-card .ts-size:focus-visible, .ts-times-card .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .ts-note { font-size: .8rem; margin: .3rem 0 0; }
+    .game-head [data-times] { font-size: .8rem; padding: .15rem .55rem; }
     .ts-chips { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: 1rem 0; }
     .ts-chips span { padding: .35rem .85rem; border-radius: 99px; background: var(--felt-deep); font-weight: 700; }
     .ts-chips span.in { background: var(--gold); color: var(--ink); }
     @media (max-width: 800px) { .ts-reveal { grid-template-columns: 1fr; } }
   `);
+}
+
+export const TIME_CHOICES = { draw: [30, 45, 55, 75, 90, 120], guess: [15, 20, 25, 35, 45, 60] };
+export const timesLabel = (t) => `${t?.draw ?? 55}s draw · ${t?.guess ?? 25}s guess`;
+
+/** The timer menu (TV and the VIP's phone): seconds per drawing page and per guessing page. Works mid-game. */
+export function timesMenu(host, getTimes, onPick) {
+  host.querySelector('.ts-times-menu')?.remove();
+  const box = document.createElement('div');
+  box.className = 'ts-times-menu';
+  const draw = () => {
+    const t = getTimes() || {};
+    box.innerHTML = `<div class="ts-times-card"><h2>Timer</h2>
+      ${['draw', 'guess'].map((k) => `<div class="ts-times-row"><span>${k === 'draw' ? 'Drawing' : 'Guessing'}</span>
+        <div>${TIME_CHOICES[k].map((v) => `<button class="ts-size ${t[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}">${v}s</button>`).join('')}</div></div>`).join('')}
+      <p class="muted">Changes the page everyone is on right now, too.</p>
+      <button class="btn btn-primary" data-close>Done</button></div>`;
+    box.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => {
+      const k = b.dataset.k, v = Number(b.dataset.v);
+      onPick({ [k]: v });
+      box.querySelectorAll(`[data-k="${k}"]`).forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    box.querySelector('[data-close]').onclick = () => box.remove();
+  };
+  draw();
+  box.addEventListener('click', (e) => { if (e.target === box) box.remove(); });
+  host.appendChild(box);
+  (box.querySelector('.ts-size.on') || box.querySelector('button'))?.focus();
+  return box;
 }
 
 /** A drawing pad. Keeps its strokes in `store.strokes` so a re-render doesn't lose the drawing. */

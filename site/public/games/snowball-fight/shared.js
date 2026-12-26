@@ -34,7 +34,7 @@ export function sfStyles() {
     .sf-stage canvas { border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
     .sf-banner { position: absolute; left: 50%; top: 10%; transform: translateX(-50%); background: rgba(10,16,32,.82); color: #fff; padding: .6rem 1.4rem; border-radius: 16px; font: 800 1.6rem var(--display); text-align: center; pointer-events: none; }
     .sf-banner small { display: block; font: 600 1rem var(--body, system-ui); opacity: .85; }
-    .sf-over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5,10,20,.55); }
+    .sf-over { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: rgba(5,10,20,.55); }
     .sf-card { background: rgba(10,16,32,.92); color: #fff; border-radius: 20px; padding: 1.2rem 1.8rem; text-align: center; display: flex; flex-direction: column; gap: .6rem; align-items: center; max-width: 90%; }
     .sf-card h2 { margin: 0; font: 800 2.2rem var(--display); }
     .sf-setup { display: flex; flex-direction: column; gap: .7rem; align-items: center; text-align: center; color: #fff; }
@@ -46,19 +46,19 @@ export function sfStyles() {
     .sf-setup.small h2 { font-size: 1.2rem; } .sf-setup.small .sf-opt { padding: .3rem .6rem; font-size: .8rem; } .sf-setup.small { gap: .4rem; } .sf-setup.small .sf-blurb { font-size: .8rem; }
     /* Phone */
     body.phone .page:has(.sf-phone) { max-width: none; }
-    .sf-phone { position: fixed; inset: 0; z-index: 40; background: #0b1020; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
-    .sf-phone canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    .sf-phone { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: #0b1020; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+    .sf-phone canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; touch-action: none; }
     .sf-top { position: absolute; top: .4rem; left: .5rem; right: .5rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; pointer-events: none; font-weight: 800; font-size: .9rem; }
     .sf-top > * { pointer-events: auto; }
     .sf-top .t { padding: .1rem .6rem; border-radius: 99px; }
     .sf-say { position: absolute; left: 50%; bottom: .5rem; transform: translateX(-50%); background: rgba(0,0,0,.55); padding: .25rem .8rem; border-radius: 99px; font-size: .85rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
     .sf-say.fight { background: #c0392b; }
     .sf-x { border: 0; background: rgba(0,0,0,.45); color: #fff; border-radius: 99px; padding: .2rem .6rem; font-weight: 800; }
-    .sf-msg { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5,10,20,.8); overflow: auto; padding: .6rem; }
+    .sf-msg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: rgba(5,10,20,.8); overflow: auto; padding: .6rem; }
     .sf-turn { display: none; }
     @media (orientation: portrait) {
       .sf-phone > :not(.sf-turn) { visibility: hidden; }
-      .sf-turn { display: grid; place-content: center; text-align: center; gap: .6rem; position: absolute; inset: 0; background: #0b1020; font-size: 1.3rem; padding: 2rem; }
+      .sf-turn { display: grid; place-content: center; text-align: center; gap: .6rem; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #0b1020; font-size: 1.3rem; padding: 2rem; }
       .sf-turn div { font-size: 4rem; }
     }
   `);

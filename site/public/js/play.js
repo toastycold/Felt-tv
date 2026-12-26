@@ -177,10 +177,15 @@ async function join(user, code, name) {
   const media = (id) => {
     if (id in mediaCache) return mediaCache[id];
     mediaCache[id] = null;
-    get(ref(db, `${roomPath}/media/${id}`)).then((snap) => { mediaCache[id] = snap.val(); render(); });
+    // Not there yet (the TV is still saving it): try again shortly instead of remembering "nothing".
+    get(ref(db, `${roomPath}/media/${id}`)).then((snap) => {
+      const v = snap.val();
+      if (v != null) { mediaCache[id] = v; render(); }
+      else setTimeout(() => { if (mediaCache[id] == null) { delete mediaCache[id]; render(); } }, 900);
+    }).catch(() => setTimeout(() => { delete mediaCache[id]; render(); }, 1500));
     return null;
   };
-  let removed = false;
+  let removed = false, playersLoaded = false;
   let greeted = false;
   let lastScreen = '', coolTimer = 0;
   let botHandle = null, liveOn = false, liveAll = {};
@@ -203,6 +208,7 @@ async function join(user, code, name) {
     if (roomMeta.gameId && roomMeta.gameId !== meta.gameId && roomMeta.status !== 'closed' && !BOT) {
       const el = $('#controller');
       if (el) el.innerHTML = '<div class="sheet center"><h2>Switching games…</h2><p class="muted">Hang on, you stay in the room.</p></div>';
+      if (!SOLO) localStorage.setItem('tt-room', JSON.stringify({ code, name, at: Date.now() }));
       setTimeout(() => location.reload(), 600);
       return;
     }
@@ -220,13 +226,13 @@ async function join(user, code, name) {
   };
   const applyRoster = () => {
     players = buildRoster(rawPlayers, aliases);
-    removed = !rawPlayers[user.uid];
+    removed = playersLoaded && !rawPlayers[user.uid];   // the list may not have loaded yet
     const seat = aliases[user.uid] || user.uid;
     if (seat !== me) { me = seat; watchPrivate(); }
     render();
   };
   onValue(ref(db, `${roomPath}/aliases`), (snap) => { aliases = snap.val() || {}; applyRoster(); });
-  onValue(ref(db, `${roomPath}/players`), (snap) => { rawPlayers = snap.val() || {}; applyRoster(); });
+  onValue(ref(db, `${roomPath}/players`), (snap) => { rawPlayers = snap.val() || {}; playersLoaded = true; applyRoster(); });
   onValue(ref(db, `${roomPath}/state`), (snap) => {
     const v = snap.val();
     state = v ? JSON.parse(v.json) : {};
@@ -278,7 +284,7 @@ async function join(user, code, name) {
     const sl = $('#app > .suggest-link');
     if (sl) sl.hidden = !(!state?.phase || /^(lobby|over|gameover|game-over|end|ended|final|results?)$/i.test(state.phase));
     if (!BOT && state?.phase && state.phase !== 'lobby') autoFullscreen();   // the phone's own bars go away on the next tap
-    game.renderPlayer(el, { state, priv, me, players, sendAction, media, setLive, onTvLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
+    game.renderPlayer(el, { state, priv, me, players, code, sendAction, media, setLive, onTvLive, peek: roomMeta.phoneHost ? () => liveAll : undefined });
     // Test bots: games that know how to play well get to decide the bot's moves.
     if (BOT) window.__feltBot = { game, ctx: { state, priv, me, players, sendAction } };
     // A new screen (round over, next phase): the suggest link ignores taps for a moment, so a

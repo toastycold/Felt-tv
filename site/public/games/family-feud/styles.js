@@ -30,7 +30,7 @@ export function feudStyles() {
     .ff-x { font: 900 clamp(2.2rem, 8vh, 3.6rem)/1 var(--display); color: #ff4b3e; text-shadow: 0 3px 0 #6b0f0a; }
     .ff-x.new { animation: ff-x .5s ease; }
     @keyframes ff-x { from { transform: scale(2.6); opacity: 0; } to { transform: none; opacity: 1; } }
-    .ff-bigx { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; gap: 2vw;
+    .ff-bigx { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; gap: 2vw;
       background: rgba(0,0,0,.35); pointer-events: none; animation: ff-bigx-out 1.6s ease forwards; }
     .ff-bigx span { font: 900 min(42vh, 26vw)/1 var(--display); color: #ff2a1a;
       text-shadow: 0 0 .06em #fff, 0 .04em 0 #7a0c05, 0 0 .3em rgba(255,40,20,.6); animation: ff-bigx-in .25s ease-out; }

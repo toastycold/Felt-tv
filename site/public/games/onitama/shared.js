@@ -47,7 +47,7 @@ export function onitamaStyles() {
     /* The painted board: its 5x5 squares sit inside the frame (measured from the art). */
     .on-board { position: relative; display: grid; grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); aspect-ratio: 1; border-radius: 10px;
       padding: 5.1% 8.3% 8.1% 8.1%; box-shadow: 0 20px 40px rgba(0,0,0,.45); }
-    .on-board::before { content: ''; position: absolute; inset: 0; background: #d9c9a3 url(${art('board')}) center / 100% 100%; border-radius: inherit; }
+    .on-board::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #d9c9a3 url(${art('board')}) center / 100% 100%; border-radius: inherit; }
     .on-board.flipped { padding: 8.1% 8.1% 5.1% 8.3%; }
     .on-board.flipped::before { transform: rotate(180deg); }
     .on-sq { position: relative; display: grid; place-items: center; margin: 2px; border-radius: 4px; }
@@ -58,11 +58,11 @@ export function onitamaStyles() {
     .on-sq.hit.cap::after { width: 86%; background: transparent; border: 4px solid var(--tint, #f2c230); }
     .on-sq.hit.both::after { background: conic-gradient(var(--ta) 0 50%, var(--tb) 0); }
     .on-sq.mine { cursor: pointer; } .on-sq.chosen { background: rgba(240,190,60,.5); box-shadow: inset 0 0 0 3px #c98a14; }
-    .on-piece { position: absolute; inset: 3% 4%; display: grid; place-items: center; z-index: 1; pointer-events: none; }
-    .on-piece.student { inset: 12% 8% 3%; }
-    .on-piece img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 4px rgba(0,0,0,.5)); }
-    .on-piece:not(:has(img)) { inset: 12%; border-radius: 50%; background: var(--pc); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 4px 8px rgba(0,0,0,.4); }
-    .on-piece.student:not(:has(img)) { inset: 24%; }
+    .on-piece { position: absolute; top: 3%; right: 4%; bottom: 3%; left: 4%; display: grid; place-items: center; z-index: 1; pointer-events: none; }
+    .on-piece.student { top: 12%; right: 8%; bottom: 3%; left: 8%; }
+    .on-piece img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 4px rgba(0,0,0,.5)); }
+    .on-piece:not(:has(img)) { top: 12%; right: 12%; bottom: 12%; left: 12%; border-radius: 50%; background: var(--pc); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 4px 8px rgba(0,0,0,.4); }
+    .on-piece.student:not(:has(img)) { top: 24%; right: 24%; bottom: 24%; left: 24%; }
     .on-piece.red { --pc: ${COLOR.red}; } .on-piece.blue { --pc: ${COLOR.blue}; }
     .on-piece.land { animation: on-land .45s cubic-bezier(.2,.9,.3,1.3); }
     @keyframes on-land { from { transform: translateY(-18px) scale(1.15); } }
@@ -91,7 +91,7 @@ export function onitamaStyles() {
     .on-phone .hint { text-align: center; font: 600 .95rem var(--body); margin: .3rem 0; min-height: 1.3rem; }
     .on-phone .err { color: #ffb37a; text-align: center; font-weight: 800; min-height: 1.2rem; }
     .on-phone .banner { text-align: center; font: 800 1.3rem var(--display); }
-    .on-pickcard { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 30; }
+    .on-pickcard { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 30; }
     .on-pickcard > div { background: var(--card, #fff); color: var(--ink); padding: 1rem; border-radius: 16px; text-align: center; }
   `);
 }
