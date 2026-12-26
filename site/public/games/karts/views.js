@@ -237,7 +237,12 @@ function styles() {
   .kt-b b { display: block; font: 900 clamp(.95rem, 3.1vh, 1.7rem)/1.1 var(--display, system-ui); }
   .kt-b small { display: block; font-size: clamp(.65rem, 1.9vh, 1rem); opacity: .7; line-height: 1.2; }
   .kt-b.on { background: linear-gradient(180deg, #fff7cf, #ffd54a); border-color: #ffe27a; box-shadow: 0 0 0 3px #f5b800, 0 4px 0 #a67c00, 0 8px 18px rgba(0,0,0,.35); }
-  .kt-b:not([disabled]):hover, .kt-b:not([disabled]):focus-visible { transform: translateX(8px); outline: none; }
+  .kt-b:not([disabled]):hover { transform: translateX(8px); outline: none; }
+  /* The TV remote's place: the button you're on lights up gold (the remembered pick just keeps a gold edge). */
+  .kt-b:not([disabled]):focus { transform: translateX(10px) scale(1.02); outline: none; background: linear-gradient(180deg, #fff7cf, #ffd54a); border-color: #ffe27a; box-shadow: 0 0 0 4px #f5b800, 0 0 22px rgba(255,213,74,.7), 0 4px 0 #a67c00; }
+  .kt-m-list:focus-within .kt-b.on:not(:focus) { background: linear-gradient(180deg, #ffffff, #dbe4ee); box-shadow: 0 0 0 3px #f5b800, 0 4px 0 #7f90a6; }
+  .kt-tv button:focus, .kt-m button:focus, .kt-solo button:focus { outline: 4px solid #ffd54a; outline-offset: 3px; }
+  .kt-tv .kt-b:focus, .kt-m .kt-b:focus { outline: none; }
   .kt-b:not([disabled]):active { transform: translate(8px, 3px); box-shadow: 0 1px 0 #7f90a6; }
   .kt-b[disabled] { cursor: default; }
   .kt-m-foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
@@ -756,7 +761,7 @@ const CC_INFO = { 50: ['Relaxed', 'Slower karts, easy robots'], 100: ['Racing', 
 function setupHtml(s, players, { buttons, solo, who, wifi, me }) {
   const dis = buttons ? '' : ' disabled';
   const set = (o) => ` data-set='${JSON.stringify(o)}'${dis}`;
-  const btn = (attrs, img, label, sub, on = false) => `<button class="kt-b${on ? ' on' : ''}"${attrs}>${img ? `<img src="${artUrl(img)}" alt="">` : ''}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  const btn = (attrs, img, label, sub, on = false) => `<button class="kt-b${on ? ' on' : ''}"${on ? ' data-tv-primary' : ''}${attrs}>${img ? `<img src="${artUrl(img)}" alt="">` : ''}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const vip = esc(players.find((p) => p.isVip)?.name || 'The host');
   const wait = buttons ? '' : `<div class="kt-m-wait">${vip} is choosing…</div>`;
   const humans = players.filter((p) => !p.bot).length;
