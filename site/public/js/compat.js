@@ -1,5 +1,20 @@
 // Fills in a few newer browser features that older TV browsers (Samsung's Tizen, older Android TV
 // web views) don't have yet, so games run the same everywhere. Loaded first, as a plain script.
+// Samsung TVs lay pages out at the full 1920 pixels, so everything looked tiny ("way zoomed out").
+// Lay out at 1280 like the other TV apps, scaled up to fill the screen. If the TV ignores that,
+// zoom the page instead.
+(function () {
+  if (!/Tizen|SMART-TV/i.test(navigator.userAgent)) return;
+  var W = 1280, m = document.querySelector('meta[name=viewport]');
+  if (!m) { m = document.createElement('meta'); m.name = 'viewport'; (document.head || document.documentElement).appendChild(m); }
+  m.content = 'width=' + W + ', user-scalable=no';
+  var fit = function () {
+    var w = window.innerWidth;
+    if (w > W * 1.15) { document.documentElement.style.zoom = (w / W).toFixed(3); document.documentElement.classList.add('tv-zoomed'); }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fit); else fit();
+})();
+
 (function () {
   var def = function (obj, name, fn) { if (obj && !obj[name]) Object.defineProperty(obj, name, { value: fn, writable: true, configurable: true }); };
   // Canvas rounded rectangles (Chrome 99). Supports one radius or [radius] like most of our games use.
