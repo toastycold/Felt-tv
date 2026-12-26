@@ -2,7 +2,7 @@
 // runs right here, your phone view sits at the bottom, and the TV view (the table) is drawn in a
 // frame above it (or opens full screen from a button, for games where your phone view already
 // shows everything). Bots are robots, picked at random, and play at the difficulty you choose.
-import { loadGame, escapeHtml } from './catalog.js';
+import { loadGame, escapeHtml, markPlayed } from './catalog.js';
 import { hasHowTo, openHowTo } from './howto.js';
 import { autoFullscreen, resetFullscreen, stopFullscreen } from './fullscreen.js';
 import { spriteHtml, matchPerson, pickRobots, personName } from './people.js';
@@ -156,6 +156,7 @@ const clone = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)
 const pace = params.has('fast') ? { easy: [5, 10], medium: [5, 10], hard: [5, 10] } : { easy: [900, 1500], medium: [700, 1200], hard: [550, 950] };   // ?fast=1 for tests
 
 function play({ name, person, robots, level }) {
+  markPlayed(gameId);
   const cfg = game.config;
   const players = [
     { id: 'me', name, person, isVip: true, connected: true, joinedAt: 1 },

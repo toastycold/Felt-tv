@@ -5,8 +5,11 @@ let wanted = false, optedOut = false, ours = false;
 
 // iPads and iPhones: Safari's full screen gets in the way of touch (drags stop, taps get eaten), so never there.
 const apple = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+// Installed from the home screen, Felt already opens full screen with no browser bars, and asking
+// again would only bring back Chrome's "swipe to exit full screen" notice.
+const installed = typeof matchMedia !== 'undefined' && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches);
 export function autoFullscreen() {
-  if (apple) return;
+  if (apple || installed) return;
   wanted = true; optedOut = false;
   const el = document.documentElement;
   if (!el.requestFullscreen || window.__feltFs) return;

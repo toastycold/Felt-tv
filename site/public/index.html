@@ -75,6 +75,7 @@
         </div>
       </div>
       <div class="phone-head"><h2>Play on your phone <button type="button" class="linkish" id="browse2">All games</button></h2><p class="sub">No TV needed. Play solo, or with someone nearby.</p></div>
+      <div class="cats" id="cats" role="tablist" aria-label="Kinds of games"></div>
       <div id="games" class="flow-home"></div>
     </section>
 
@@ -85,7 +86,7 @@
   </main>
 
   <script type="module">
-    import { loadCatalog, escapeHtml } from './js/catalog.js';
+    import { loadCatalog, escapeHtml, CATS, recentFirst } from './js/catalog.js';
     import { wireTileInput, tileInputHtml } from './js/ui.js';
     import { startTvKeys } from './js/tv-keys.js';
     startTvKeys();
@@ -118,16 +119,23 @@
     const games = await loadCatalog();
     let first = true;
     let count = null;
+    let cat = 'all';
+    try { cat = sessionStorage.getItem('felt-cat') || 'all'; } catch { /* private mode */ }
     const counts = [2, 3, 4, 5, 6, 8];
 
     const isPhone = document.documentElement.classList.contains('is-phone');
     // Every game, with what it needs. Most games need a host screen (a TV or computer everyone can see).
-    document.querySelector('#all-games').innerHTML = games.map((g) => `<li>
+    const gameLi = (g) => `<li>
       <img src="${g.coverUrl.replace(/cover\.webp$/, 'cover-sm.webp')}" onerror="this.onerror=null;this.src='${g.coverUrl}'" alt="" loading="lazy">
       <div class="ag-info"><b>${escapeHtml(g.name)}</b><small>${g.soloOnly ? '1 player' : `${g.players.min}–${g.players.max} players`} · ${g.averageDurationMinutes} min</small>
         <span class="ag-tags">${g.solo ? '<span class="tag solo">📱 Solo on your phone</span>' : ''}${g.party ? '<span class="tag solo">👥 Play nearby, no TV</span>' : ''}${g.party || g.soloOnly ? '' : `<span class="tag host">📺 Needs a host screen${g.solo ? ' for group play' : ''}</span>`}</span></div>
       <div class="ag-acts">${g.solo?.direct ? `<a class="btn btn-primary ag-btn" href="solo.html?game=${encodeURIComponent(g.id)}">▶ Play</a>` : `${g.solo ? `<a class="btn btn-primary ag-btn" href="solo.html?game=${encodeURIComponent(g.id)}">📱 Solo</a>` : ''}${g.party ? `<a class="btn btn-primary ag-btn" href="host.html?game=${encodeURIComponent(g.id)}&phone=1">👥 Nearby</a>` : ''}`}
-        ${g.soloOnly ? '' : `<a class="ag-host" href="host.html?game=${encodeURIComponent(g.id)}">Host it here</a>`}</div></li>`).join('');
+        ${g.soloOnly ? '' : `<a class="ag-host" href="host.html?game=${encodeURIComponent(g.id)}">Host it here</a>`}</div></li>`;
+    // Grouped by kind, recently played first in each group.
+    document.querySelector('#all-games').innerHTML = CATS.filter((c) => c.id !== 'all').map((c) => {
+      const inCat = recentFirst(games.filter((g) => g.category === c.id));
+      return inCat.length ? `<li class="ag-head">${c.label}</li>${inCat.map(gameLi).join('')}` : '';
+    }).join('');
     // Phones: a small "All games" link by the heading opens the same list (keeps the page short).
     document.querySelector('#browse2').onclick = () => {
       const b = document.querySelector('#browse');
@@ -142,11 +150,13 @@
 
     function render() {
       const q = document.querySelector('#search').value.trim().toLowerCase();
-      const list = isPhone ? games.filter((g) => g.solo || g.party) : games.filter((g) =>
+      const inCat = recentFirst(games.filter((g) => cat === 'all' || g.category === cat));
+      const list = isPhone ? inCat.filter((g) => g.solo || g.party) : inCat.filter((g) =>
         !(isTV && g.soloOnly) &&   // solo-only games stay off the TV
         (!q || (g.name + ' ' + (g.tags || []).join(' ')).toLowerCase().includes(q)) &&
         (!count || (g.players.min <= count && g.players.max >= count)));
 
+      document.querySelector('#cats').innerHTML = CATS.map((c) => `<button type="button" class="token ${c.id === cat ? 'active' : ''}" role="tab" data-cat="${c.id}" aria-selected="${c.id === cat}">${c.label}</button>`).join('');
       document.querySelector('#counts').innerHTML = '<span>Players</span>' + counts
         .map((n) => `<button class="token ${n === count ? 'active' : ''}" data-n="${n}" aria-pressed="${n === count}">${n === 8 ? '8+' : n}</button>`).join('');
 
@@ -154,13 +164,11 @@
       // room code above never spins the shelf.
       const flowEl = document.querySelector('#games');
       import('./js/coverflow.js').then(({ coverFlow }) => {
-        let start = 0;
-        try { start = Math.max(0, list.findIndex((g) => g.id === localStorage.getItem('felt-picker-game'))); } catch { /* private mode */ }
         coverFlow(flowEl, list, {
-          start,
+          start: 0,   // recently played games come first
           // On a TV the remote starts on the games; elsewhere nothing grabs the keys.
           autoFocus: isTV && first,
-          keysWhen: () => (isTV ? !document.activeElement?.closest('.filters, [data-refresh]') : flowEl.contains(document.activeElement)),
+          keysWhen: () => (isTV ? !document.activeElement?.closest('.filters, .cats, [data-refresh]') : flowEl.contains(document.activeElement)),
           onChoose: (g) => { location.href = isPhone || g.soloOnly ? `solo.html?game=${encodeURIComponent(g.id)}` : `host.html?game=${encodeURIComponent(g.id)}`; },
           // Some games also play on one phone against bots, no TV needed.
           solo: isTV || isPhone ? undefined : (g) => (g.solo ? `solo.html?game=${encodeURIComponent(g.id)}` : ''),
@@ -171,6 +179,14 @@
     }
 
     document.querySelector('#search').oninput = render;
+    document.querySelector('#cats').onclick = (e) => {
+      const c = e.target.closest('[data-cat]')?.dataset.cat;
+      if (!c || c === cat) return;
+      cat = c;
+      try { sessionStorage.setItem('felt-cat', c); } catch { /* private mode */ }
+      render();
+      if (isTV) document.querySelector(`#cats [data-cat="${c}"]`)?.focus();
+    };
     document.querySelector('#counts').onclick = (e) => {
       const n = Number(e.target.dataset.n);
       if (n) { count = count === n ? null : n; render(); if (isTV) document.querySelector(`#counts [data-n="${n}"]`)?.focus(); }
@@ -197,15 +213,20 @@
 
     // TV remote: Up from the games goes to the search box and player counts, Left/Right move
     // along that row, Down goes back to the games.
+    // TV remote: Up from the games goes to the kinds of games, Up again to the search box and
+    // player counts. Left/Right move along a row, Down goes back toward the games.
     if (isTV) addEventListener('keydown', (e) => {
-      const row = [document.querySelector('#search'), ...document.querySelectorAll('#counts .token'), document.querySelector('[data-refresh]')].filter(Boolean);
-      const at = row.indexOf(document.activeElement);
+      const top = [document.querySelector('#search'), ...document.querySelectorAll('#counts .token'), document.querySelector('[data-refresh]')].filter(Boolean);
+      const mid = [...document.querySelectorAll('#cats .token')];
+      const inTop = top.indexOf(document.activeElement), inMid = mid.indexOf(document.activeElement);
       const play = document.querySelector('.cf-play');
-      if (e.key === 'ArrowUp' && at === -1) { e.preventDefault(); (document.querySelector('#counts .token.active') || row[0]).focus(); }
-      else if (e.key === 'ArrowDown' && at !== -1) { e.preventDefault(); play?.focus({ preventScroll: true }); }
-      else if (at !== -1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        const input = row[0];
-        if (at === 0 && (e.key === 'ArrowLeft' || input.selectionStart < input.value.length)) return;   // moving the cursor in the search box
+      if (e.key === 'ArrowUp' && inTop === -1 && inMid === -1) { e.preventDefault(); (document.querySelector('#cats .token.active') || mid[0]).focus(); }
+      else if (e.key === 'ArrowUp' && inMid !== -1) { e.preventDefault(); (document.querySelector('#counts .token.active') || top[0]).focus(); }
+      else if (e.key === 'ArrowDown' && inTop !== -1) { e.preventDefault(); (document.querySelector('#cats .token.active') || mid[0]).focus(); }
+      else if (e.key === 'ArrowDown' && inMid !== -1) { e.preventDefault(); play?.focus({ preventScroll: true }); }
+      else if ((inTop !== -1 || inMid !== -1) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const row = inTop !== -1 ? top : mid, at = inTop !== -1 ? inTop : inMid;
+        if (row === top && at === 0 && (e.key === 'ArrowLeft' || row[0].selectionStart < row[0].value.length)) return;   // moving the cursor in the search box
         e.preventDefault();
         row[Math.max(0, Math.min(row.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1)))].focus();
       }

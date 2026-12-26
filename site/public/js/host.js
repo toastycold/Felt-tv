@@ -6,7 +6,7 @@ import {
 import { buildRoster, seatToReclaim } from './roster.js';
 import { guardBack } from './nav-guard.js';
 import { keepAwake } from './wake.js';
-import { loadCatalog, loadGame, escapeHtml } from './catalog.js';
+import { loadCatalog, loadGame, escapeHtml, markPlayed, recentFirst } from './catalog.js';
 import { hasHowTo, openHowTo } from './howto.js';
 import { groupApproved } from './suggestions.js';
 import { spriteHtml, castHtml, pickRobots } from './people.js';
@@ -60,6 +60,7 @@ async function main() {
   if (!gameId) return showPicker();
 
   const game = await loadGame(gameId);
+  markPlayed(gameId);
   if (!resume) {
     code = await createRoom(gameId, user.uid);
     history.replaceState(history.state, '', `?room=${code}${PHONE ? '&phone=1' : ''}`);
@@ -76,10 +77,8 @@ async function showPicker() {
       <p class="lede" style="margin-left:0">This screen becomes the game board. Players join on their phones.</p>
       <div id="flow"></div>
     </div>`;
-  let last = 0;
-  try { last = Math.max(0, games.findIndex((g) => g.id === localStorage.getItem('felt-picker-game'))); } catch { /* private mode */ }
   const { coverFlow } = await import('./coverflow.js');
-  coverFlow($('#flow'), games, { start: last, onChoose: (g) => { location.href = `host.html?game=${encodeURIComponent(g.id)}`; } });
+  coverFlow($('#flow'), recentFirst(games), { start: 0, onChoose: (g) => { location.href = `host.html?game=${encodeURIComponent(g.id)}`; } });
 }
 
 async function createRoom(gameId, hostUid) {
@@ -322,7 +321,7 @@ function runRoom({ code, game, user, resume }) {
       <div id="next-flow"></div><button class="btn btn-ghost" id="next-no">Never mind</button></div>`;
     document.body.appendChild(ask);
     ask.querySelector('#next-no').onclick = () => ask.remove();
-    const games = (await loadCatalog()).filter((g) => g.id !== game.config.id && !g.soloOnly);
+    const games = recentFirst((await loadCatalog()).filter((g) => g.id !== game.config.id && !g.soloOnly));
     const { coverFlow } = await import('./coverflow.js');
     coverFlow(ask.querySelector('#next-flow'), games, { start: 0, autoFocus: true, onChoose: (g) => switchTo(g.id) });
   }
@@ -331,6 +330,7 @@ function runRoom({ code, game, user, resume }) {
     // Test robots leave (their hidden phones go away with this page).
     for (const p of players) if (botHolder.querySelector(`[data-bot="${CSS.escape(p.name)}"]`)) await remove(ref(db, `${roomPath}/players/${p.id}`)).catch(() => {});
     await Promise.all(['state', 'secret', 'private', 'actions', 'media', 'aliases'].map((k) => remove(ref(db, `${roomPath}/${k}`)).catch(() => {})));
+    markPlayed(nextId);
     await update(ref(db, `${roomPath}/meta`), { gameId: nextId, status: 'lobby' });
     location.replace(`host.html?room=${code}${PHONE ? '&phone=1' : ''}`);
   }

@@ -78,7 +78,7 @@ export async function coverFlow(el, games, { onChoose, start = 0, autoFocus = tr
     boxes.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', String(k === i)); });
     const name = el.querySelector('.cf-name');
     name.innerHTML = g.name.split(/\s+/).map((word) => `<span>${escapeHtml(word)}</span>`).join(' ');
-    el.querySelector('.cf-meta').textContent = `${g.players.min}–${g.players.max} players · about ${g.averageDurationMinutes} min`;
+    el.querySelector('.cf-meta').textContent = `${g.recent ? 'Played recently · ' : ''}${g.players.min}–${g.players.max} players · about ${g.averageDurationMinutes} min`;
     el.querySelector('.cf-blurb').textContent = g.description || '';
     play.textContent = `Play ${g.name}`;
     const so = el.querySelector('.cf-solo');
