@@ -297,11 +297,13 @@ function runRoom({ code, game, user, resume }) {
     const ask = document.createElement('div');
     ask.className = 'end-ask';
     ask.innerHTML = `<div class="end-card"><h2>End this game?</h2>
-      <p class="muted">Pick another game and everyone stays in room ${code}, no new code to type.</p>
-      <div class="row-center"><button class="btn btn-ghost" id="end-no">Keep playing</button><button class="btn btn-primary" id="end-switch">Pick another game</button><button class="btn btn-ghost" id="end-yes">End for everyone</button></div></div>`;
+      <p class="muted">Pick another game, or start ${game.config.name} over with more people. Everyone stays in room ${code}, no new code to type.</p>
+      <div class="row-center"><button class="btn btn-ghost" id="end-no">Keep playing</button><button class="btn btn-primary" id="end-switch">Pick another game</button><button class="btn btn-ghost" id="end-add">Add players</button><button class="btn btn-ghost" id="end-yes">End for everyone</button></div></div>`;
     document.body.appendChild(ask);
     ask.querySelector('#end-no').onclick = () => ask.remove();
     ask.querySelector('#end-switch').onclick = () => { ask.remove(); pickNext(); };
+    // Same game, back to its lobby: everyone stays, new people scan the code, then start again.
+    ask.querySelector('#end-add').onclick = () => { ask.remove(); switchTo(game.config.id); };
     ask.querySelector('#end-yes').onclick = async () => {
       engine.destroy();
       await update(ref(db, `${roomPath}/meta`), { status: 'closed' }).catch(() => {});
