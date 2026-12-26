@@ -1,0 +1,28 @@
+{
+  "id": "rummikub",
+  "name": "Rummikub",
+  "version": "1.0.0",
+  "subtitle": "Runs and sets of numbered tiles. Rearrange the table to fit yours in.",
+  "description": "Everyone starts with 14 tiles. Play runs and sets, and rearrange anything already on the table to make room for your tiles, as long as every group is valid when you finish. First play needs 30 points. Empty your rack first to win.",
+  "tags": ["Tiles", "Family", "Classic"],
+  "players": { "min": 2, "max": 4, "recommended": 4 },
+  "averageDurationMinutes": 40,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "party": true,
+  "solo": { "max": 3, "table": "none", "pace": [1000, 1600] },
+  "howTo": {
+    "goal": "Be the first to play every tile in your rack.",
+    "steps": [
+      "Tiles go 1 to 13 in four colors, two of each, plus 2 jokers. Everyone gets 14.",
+      "A run is 3 or more numbers in a row of one color. A set is 3 or 4 of the same number, all different colors. A joker can stand in for any tile.",
+      "Your first play has to be 30 points or more, using only tiles from your rack.",
+      "After that, you can add tiles to groups on the table and rearrange the table any way you like: split runs, move tiles between groups, add to sets. Every group has to be valid when you're done.",
+      "If you can't or don't want to play, draw a tile instead. That ends your turn.",
+      "The first player to empty their rack wins the round and gets the value of everyone else's leftover tiles. Jokers count 30."
+    ],
+    "phone": "Tap tiles to pick them up (from your rack or the table), then tap a group to drop them in, or New group. Red groups aren't valid yet. When everything's good, tap Play it. Undo all puts the table back.",
+    "tips": ["Hold on to jokers until they help you finish.", "Look for runs you can split in two to fit a tile in the middle."]
+  }
+}
