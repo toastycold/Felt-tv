@@ -93,7 +93,8 @@ function styles() {
     .bg-card .h { display: grid; place-items: center; font: 800 1.9rem var(--display); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
     .bg-card button { position: relative; aspect-ratio: 1; border: 0; border-radius: 10px; background: var(--paper); color: var(--ink2); font: 800 min(8.5vw, 2.3rem) var(--display);
       cursor: pointer; touch-action: manipulation; padding: 0; }
-    .bg-card button.called { box-shadow: inset 0 0 0 3px var(--hi); }
+    .bg-card button.called { box-shadow: inset 0 0 0 4px var(--hi), 0 0 12px var(--hi); background: #fff3b0; animation: bg-glow .6s ease-in-out infinite alternate; }
+    @keyframes bg-glow { to { box-shadow: inset 0 0 0 4px var(--hi), 0 0 2px var(--hi); } }
     .bg-card button.mark { background: radial-gradient(circle, color-mix(in srgb, var(--a) 80%, transparent) 0 58%, transparent 60%), var(--paper); color: #fff;
       text-shadow: 0 1px 2px rgba(0,0,0,.5); animation: bg-dab .18s ease-out; }
     .bg-root.christmas .bg-card button.mark { background: radial-gradient(circle, rgba(31, 122, 67, .9) 0 58%, transparent 60%), var(--paper); }
@@ -112,6 +113,8 @@ function styles() {
     @keyframes bg-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
     .bg-help { position: relative; z-index: 1; display: flex; justify-content: center; gap: .5rem; }
     .bg-help button { border: 0; background: rgba(255,255,255,.15); color: #fff; border-radius: 99px; padding: .35rem .9rem; font: 700 .9rem var(--body); }
+    .bg-body { display: contents; }
+    .bg-help button:disabled { opacity: .5; }
     .bg-help button.on { background: var(--hi); color: var(--ink2); }
   `);
 }
@@ -144,8 +147,9 @@ export function renderBoard(el, ctx0) {
   styles();
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
   if (!tv || !el.contains(tv.root)) {
-    el.innerHTML = '<div class="bg-root tv"></div>';
+    el.innerHTML = '<div class="bg-root tv"><div class="bg-snowbox"></div><div class="bg-body"></div></div>';
     tv = { root: el.querySelector('.bg-root'), last: 0 };
+    tv.snowbox = tv.root.querySelector('.bg-snowbox'); tv.body = tv.root.querySelector('.bg-body');
     tv.el = el;
     const size = () => {
       if (document.fullscreenElement === tv.root) { tv.root.style.height = ''; return; }
@@ -175,6 +179,8 @@ export function renderBoard(el, ctx0) {
   tv.s = s; tv.players = players;
   const root = tv.root;
   root.className = `bg-root tv ${s.theme}`;
+  // The snow is drawn once and keeps falling; it only changes when the look changes.
+  if (tv.snowTheme !== s.theme) { tv.snowTheme = s.theme; tv.snowbox.innerHTML = snow(s.theme === 'christmas'); }
   if (s.current && s.current !== tv.last) { tv.last = s.current; say(s.current); tv.fresh = true; } else tv.fresh = false;
 
   // On the setup screen, changing a choice only moves the highlight, so the remote stays on that button.
@@ -184,10 +190,8 @@ export function renderBoard(el, ctx0) {
     root.querySelectorAll('[data-act="theme"]').forEach((b) => b.classList.toggle('on', b.dataset.v === s.theme));
     const xmas = s.theme === 'christmas';
     root.querySelectorAll('.bg-title, .bg-panel h2').forEach((h) => { h.textContent = xmas ? '🎄 Christmas Bingo' : 'Bingo'; });
-    root.querySelector('.bg-snow')?.toggleAttribute('hidden', !xmas);
     const star = root.querySelector('.bg-big .face b');
     if (star && !s.current) star.textContent = xmas ? '🎅' : '★';
-    if (xmas && !root.querySelector('.bg-snow')) root.insertAdjacentHTML('afterbegin', snow(true));
     root.querySelectorAll('.bg-chip')[0] && (root.querySelectorAll('.bg-chip')[0].textContent = PATTERNS[s.pattern].name);
     return;
   }
@@ -252,7 +256,7 @@ export function renderBoard(el, ctx0) {
     }
     const had = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
     const was = had ? `[data-act="${had.dataset.act}"]${had.dataset.v !== undefined ? `[data-v="${had.dataset.v}"]` : ''}` : '';
-    root.innerHTML = `${snow(xmas)}${top}<div class="bg-main">${left}${board}</div>${over}`;
+    tv.body.innerHTML = `${top}<div class="bg-main">${left}${board}</div>${over}`;
     if (was && had.dataset.act) root.querySelector(`.bg-over ${was}`)?.focus({ preventScroll: true });
     tv.size();
   }
@@ -269,52 +273,107 @@ export function renderBoard(el, ctx0) {
 // ===================================================================================
 // The phone
 // ===================================================================================
-let help = false;
-export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction }) {
+// The card is drawn once per game; after that only the parts that changed get updated, so other
+// people's taps (or someone mashing BINGO) never make your card flash or bounce.
+let ph = null;
+const HINTS = 2, HINT_MS = 3000;
+function hintsFor(key) {
+  try { const h = JSON.parse(localStorage.getItem('bingo-hints') || '{}'); return h.key === key ? h : { key, used: 0 }; } catch { return { key, used: 0 }; }
+}
+function saveHints(h) { try { localStorage.setItem('bingo-hints', JSON.stringify(h)); } catch { /* private mode */ } }
+
+export function renderPlayer(el, ctx) {
+  const { state: s, priv = {}, me, players, sendAction, code } = ctx;
   styles();
-  if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
+  if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; ph = null; return; }
   const xmas = s.theme === 'christmas';
-  const isVip = players[0]?.id === me;
   const card = priv.card;
+  const shape = JSON.stringify([s.phase === 'setup' || !card ? 'wait' : 'card', s.gameNo, card ? card.join(',') : '', s.theme]);
+  if (!ph || ph.el !== el || !el.contains(ph.root) || ph.shape !== shape) {
+    const waiting = s.phase === 'setup' || !card;
+    el.innerHTML = `<div class="bg-root phone ${s.theme}"><div class="bg-snowbox">${snow(xmas)}</div>
+      <div class="bg-ptop"><span class="t"></span><span class="g"></span></div>
+      ${waiting ? `<div class="bg-msg" style="font-size:1.3rem;margin:2rem 0">${xmas ? '🎄 ' : ''}Bingo is about to start!<br><small style="opacity:.8">Your card will show up here.</small></div><div class="vip"></div>`
+        : `<div class="bg-card">${[...LETTERS].map((L) => `<span class="h">${L}</span>`).join('')}
+        ${card.map((n, i) => (n === 0 ? `<button class="free" disabled>${xmas ? '🎄' : '★'}<br>FREE</button>` : `<button data-i="${i}">${n}</button>`)).join('')}</div>
+        <div class="bg-msg"></div>
+        <button class="bg-bingo" data-act="bingo" hidden>BINGO!</button>
+        <div class="bg-help"><button data-act="hint"></button></div>
+        <div class="vip"></div>`}</div>`;
+    ph = { el, shape, root: el.firstElementChild, msg: '', vip: '', badUntil: 0, badSeen: ph?.badSeen ?? s.bad?.n };
+    ph.root.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('[data-i]');
+      if (!b) return;
+      e.preventDefault();
+      b.classList.toggle('mark');   // show it right away
+      navigator.vibrate?.(10);
+      ph.ctx.sendAction('game:mark', { i: Number(b.dataset.i) });
+    });
+    ph.root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const a = b.dataset.act;
+      if (a === 'hint') {
+        const c = ph.ctx;
+        const h = hintsFor(`${c.code || ''}|${c.state.gameNo}`);
+        if (h.used >= HINTS || Date.now() < (ph.hintUntil || 0)) return;
+        h.used += 1; saveHints(h);
+        ph.hintUntil = Date.now() + HINT_MS;
+        clearTimeout(ph.hintT);
+        ph.hintT = setTimeout(() => update(ph.ctx), HINT_MS + 30);
+        return update(c);
+      }
+      if (a === 'bingo') navigator.vibrate?.([40, 30, 40]);
+      ph.ctx.sendAction(`game:${a}`);
+    });
+  }
+  update(ctx);
+}
+
+function update(ctx) {
+  const { state: s, priv = {}, me, players, code } = ctx;
+  ph.ctx = ctx;
+  const root = ph.root, xmas = s.theme === 'christmas';
+  const isVip = players[0]?.id === me;
+  const mine = (s.bingos || {})[me] || 0;
+  const set = (sel, html) => { const n = root.querySelector(sel); if (n && n.innerHTML !== html) n.innerHTML = html; };
+  set('.bg-ptop .t', `${xmas ? '🎄 ' : ''}Bingo · ${PATTERNS[s.pattern].name}`);
+  set('.bg-ptop .g', `${mine ? `🏆 ${mine} bingo${mine > 1 ? 's' : ''} · ` : ''}Game ${s.gameNo || 1}`);
+  const card = priv.card;
+  if (!card || s.phase === 'setup') {
+    set('.vip', isVip && s.phase === 'setup' ? '<button class="btn btn-primary btn-big" data-act="start">Deal the cards</button>' : '');
+    return;
+  }
   const marks = new Set(priv.marks || []);
   const called = new Set(s.calls || []);
   const won = s.winners.find((w) => w.id === me);
-  let body = '';
-  if (s.phase === 'setup' || !card) {
-    body = `<div class="bg-msg" style="font-size:1.3rem;margin:2rem 0">${xmas ? '🎄 ' : ''}Bingo is about to start!<br><small style="opacity:.8">Your card will show up here.</small></div>
-      ${isVip && s.phase === 'setup' ? '<button class="btn btn-primary btn-big" data-act="start">Deal the cards</button>' : ''}`;
-  } else {
-    let msg = '', bad = false;
-    const myLines = (s.lines || []).filter((l) => l.id === me);
-    const newest = myLines[myLines.length - 1];
-    if (s.phase === 'won') msg = won ? `🎉 ${s.pattern === 'line' ? 'BLACKOUT' : 'BINGO'}! You won${xmas ? ' a treat' : ''}!` : `${s.winners.map((w) => esc(nameOf(w.id, players))).join(' & ')} got ${s.pattern === 'line' ? 'a blackout! Game over.' : 'bingo!'}`;
-    else if (newest && s.flash?.id === me && Date.now() - s.flash.at < 6000) msg = `🎉 Line! That's ${myLines.length} for you${xmas ? ' (grab a treat!)' : ''}. Keep going for a blackout.`;
-    else if (s.bad?.id === me && String(s.bad.n) !== el.dataset.badSeen) { msg = 'Not quite! Check your card against the TV.'; bad = true; el.dataset.badSeen = s.bad.n; }
-    else msg = s.pattern === 'line' ? `Tap your numbers. Every line wins${myLines.length ? ` (you have ${myLines.length})` : ''}; a blackout ends it.` : `Watch the TV and tap your numbers. Win with: ${PATTERNS[s.pattern].name.toLowerCase()}.`;
-    body = `<div class="bg-card">${[...LETTERS].map((L) => `<span class="h">${L}</span>`).join('')}
-      ${card.map((n, i) => n === 0
-        ? `<button class="free" disabled>${xmas ? '🎄' : '★'}<br>FREE</button>`
-        : `<button data-i="${i}" class="${marks.has(i) ? 'mark' : ''} ${help && called.has(n) ? 'called' : ''} ${won?.cells.includes(i) || newest?.cells.includes(i) ? 'win' : ''}">${n}</button>`).join('')}</div>
-      <div class="bg-msg ${bad ? 'bad' : ''}">${msg}</div>
-      ${s.phase === 'play' || (s.phase === 'won' && !won) ? '<button class="bg-bingo" data-act="bingo">BINGO!</button>' : ''}
-      <div class="bg-help"><button data-act="help" class="${help ? 'on' : ''}">${help ? '✓ Showing called numbers' : 'Help me find numbers'}</button></div>
-      ${s.phase === 'won' && isVip ? `<div class="bg-row">${s.pattern === 'line' ? '' : '<button class="btn btn-primary" data-act="keep-going">Keep going</button>'}<button class="btn ${s.pattern === 'line' ? 'btn-primary' : 'btn-ghost'}" data-act="new">New game</button></div>` : ''}`;
-  }
-  el.innerHTML = `<div class="bg-root phone ${s.theme}">${snow(xmas)}<div class="bg-ptop"><span>${xmas ? '🎄 ' : ''}Bingo · ${PATTERNS[s.pattern].name}</span><span>Game ${s.gameNo || 1}</span></div>${body}</div>`;
-  const ctx = { state: s, priv, me, players, sendAction };
-  el.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    const i = Number(b.dataset.i);
-    b.classList.toggle('mark');   // show it right away
-    navigator.vibrate?.(10);
-    sendAction('game:mark', { i });
-  }));
-  el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
-    const a = b.dataset.act;
-    if (a === 'help') { help = !help; return renderPlayer(el, ctx); }
-    if (a === 'bingo') navigator.vibrate?.([40, 30, 40]);
-    sendAction(`game:${a}`);
-  }));
+  const myLines = (s.lines || []).filter((l) => l.id === me);
+  const newest = myLines[myLines.length - 1];
+  const hinting = Date.now() < (ph.hintUntil || 0);
+  root.querySelectorAll('[data-i]').forEach((b) => {
+    const i = Number(b.dataset.i), n = card[i];
+    b.classList.toggle('mark', marks.has(i));
+    b.classList.toggle('called', hinting && called.has(n) && !marks.has(i));
+    b.classList.toggle('win', !!(won?.cells.includes(i) || newest?.cells.includes(i)));
+  });
+  // The message under the card.
+  if (s.bad?.id === me && s.bad.n !== ph.badSeen) { ph.badSeen = s.bad.n; ph.badUntil = Date.now() + 3000; clearTimeout(ph.badT); ph.badT = setTimeout(() => update(ph.ctx), 3050); }
+  let msg, bad = false;
+  if (s.phase === 'won') msg = won ? `🎉 ${s.pattern === 'line' ? 'BLACKOUT' : 'BINGO'}! You won${xmas ? ' a treat' : ''}!` : `${s.winners.map((w) => esc(nameOf(w.id, players))).join(' & ')} got ${s.pattern === 'line' ? 'a blackout! Game over.' : 'bingo!'}`;
+  else if (Date.now() < ph.badUntil) { msg = 'Not quite! Check your card against the TV.'; bad = true; }
+  else if (newest && s.flash?.id === me && Date.now() - s.flash.at < 6000) msg = `🎉 Line! That's ${myLines.length} for you${xmas ? ' (grab a treat!)' : ''}. Keep going for a blackout.`;
+  else msg = s.pattern === 'line' ? `Tap your numbers. Every line wins${myLines.length ? ` (you have ${myLines.length})` : ''}; a blackout ends it.` : `Watch the TV and tap your numbers. Win with: ${PATTERNS[s.pattern].name.toLowerCase()}.`;
+  const m = root.querySelector('.bg-msg');
+  if (m && (m.innerHTML !== msg || m.classList.contains('bad') !== bad)) { m.innerHTML = msg; m.classList.toggle('bad', bad); }
+  root.querySelector('.bg-bingo').hidden = !(s.phase === 'play' || (s.phase === 'won' && !won));
+  // Hints: two per game, each one lights up the called numbers you haven't tapped for 3 seconds.
+  const h = hintsFor(`${code || ''}|${s.gameNo}`), left = Math.max(0, HINTS - h.used);
+  const hb = root.querySelector('[data-act="hint"]');
+  const label = hinting ? '💡 Look for the glowing numbers!' : left ? `💡 Hint (${left} left)` : '💡 No hints left';
+  if (hb.textContent !== label) hb.textContent = label;
+  hb.classList.toggle('on', hinting);
+  hb.disabled = !hinting && (!left || s.phase !== 'play');
+  set('.vip', s.phase === 'won' && isVip ? `<div class="bg-row">${s.pattern === 'line' ? '' : '<button class="btn btn-primary" data-act="keep-going">Keep going</button>'}<button class="btn ${s.pattern === 'line' ? 'btn-primary' : 'btn-ghost'}" data-act="new">New game</button></div>` : '');
 }
 
 /** Test robots: mark called numbers and shout bingo when they can. */
