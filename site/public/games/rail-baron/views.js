@@ -16,6 +16,7 @@ function styles() {
     .rb { text-align: left; }
     .rb-tv { display: grid; grid-template-columns: minmax(0, 1fr) clamp(14rem, 24vw, 20rem); gap: .8rem; align-items: start; }
     .rb-side { display: flex; flex-direction: column; gap: .45rem; }
+    .rb-tv .rb-map { max-height: calc(100vh - 7.5rem); }   /* the whole map stays on the TV screen */
     .rb-player { border-radius: 10px; background: rgba(0,0,0,.22); padding: .35rem .6rem; border-left: 6px solid var(--c); font: 600 .82rem/1.3 var(--body); }
     .rb-player.now { box-shadow: 0 0 0 2px var(--gold); background: rgba(242,194,48,.12); }
     .rb-player.out { opacity: .45; }

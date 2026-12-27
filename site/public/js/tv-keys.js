@@ -53,7 +53,22 @@ function move(e) {
 
 export function startTvKeys() {
   if (!/Tizen/i.test(navigator.userAgent)) return;
+  // Samsung's Back button only works for apps that ask for it, and it doesn't go back in the
+  // browser's history the way Android TV's does.
+  try { window.tizen?.tvinputdevice?.registerKey?.('Back'); } catch { /* registered by default */ }
   addEventListener('keydown', (e) => {
+    if (e.keyCode === 10009 || e.key === 'XF86Back') {
+      // The how-to screen and other pop-ups close on 'GoBack'. If nothing took it, go back a page:
+      // in a game that asks before ending; on the home screen it closes the app.
+      Object.defineProperty(e, 'key', { value: 'GoBack' });
+      setTimeout(() => {
+        if (e.defaultPrevented) return;
+        if (history.state?.feltGuard) history.back();
+        else if (/\/(index\.html)?$/.test(location.pathname)) { try { window.tizen.application.getCurrentApplication().exit(); } catch { /* not in the app */ } }
+        else location.replace('index.html');
+      }, 0);
+      return;
+    }
     // Some TVs only fill in the old key number, not the name the rest of Felt looks at.
     const name = ARROWS[e.keyCode];
     if (name && e.key !== name) Object.defineProperty(e, 'key', { value: name });

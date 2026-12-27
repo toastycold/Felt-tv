@@ -480,6 +480,17 @@ function fitToScreen() {
   fitQueued = true;
   requestAnimationFrame(() => {
     fitQueued = false;
+    const lobby = document.querySelector('#lobby');
+    if (lobby && !lobby.hidden && !document.body.classList.contains('phone-host')) {
+      // The lobby: shrink it to fit too (a short TV screen cut off the buttons at the bottom).
+      lobby.style.zoom = 1;
+      const top = lobby.getBoundingClientRect().top + window.scrollY;
+      const lz = Math.max(0.5, Math.min(1, (window.innerHeight - top - 12) / Math.max(1, lobby.scrollHeight)));
+      lobby.style.zoom = lz < 0.999 ? lz : '';
+      const spill = document.scrollingElement.scrollHeight - window.innerHeight;   // page padding below
+      if (spill > 0) lobby.style.zoom = Math.max(0.5, lz - (spill + 4) / Math.max(1, lobby.scrollHeight));
+      return;
+    }
     const game = document.querySelector('#game');
     if (!game || game.hidden) return;
     // Measure at full size (no paint happens in between, so this never shows).
