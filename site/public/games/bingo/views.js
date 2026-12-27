@@ -4,6 +4,15 @@ import { LETTERS, letterOf, PATTERNS, SPEEDS, winningCells } from './engine.js';
 
 const ball = (n, cls = '') => `<span class="bg-ball ${cls}"><b>${letterOf(n)}</b><span>${n}</span></span>`;
 
+/** Any line mode: how many lines each person has so far. */
+function lineTally(s, players, big = false) {
+  if (s.pattern !== 'line' || !s.lines?.length) return '';
+  const n = {};
+  for (const l of s.lines) n[l.id] = (n[l.id] || 0) + 1;
+  const rows = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([id, k]) => `<span><b>${esc(nameOf(id, players))}</b> ${k} line${k > 1 ? 's' : ''}</span>`).join('');
+  return `<div class="bg-tally ${big ? 'big' : ''}">${big ? '<small>Lines this game</small>' : '<small>Lines so far</small>'}${rows}</div>`;
+}
+
 /** A tiny 5×5 picture of a pattern, for the setup screen. */
 function patternPic(key) {
   const ok = Array(25).fill(true);
@@ -95,6 +104,10 @@ function styles() {
       background: var(--hi); box-shadow: 0 6px 0 color-mix(in srgb, var(--hi) 55%, #000); touch-action: manipulation; }
     .bg-bingo:active { transform: translateY(3px); box-shadow: 0 3px 0 color-mix(in srgb, var(--hi) 55%, #000); }
     .bg-msg { position: relative; z-index: 1; text-align: center; font-weight: 700; min-height: 1.4em; }
+    .bg-tally { display: flex; flex-wrap: wrap; gap: .3rem .8rem; justify-content: center; font-size: 1.9vh; margin-top: 1vh; }
+    .bg-tally small { width: 100%; text-align: center; opacity: .8; }
+    .bg-tally.big { font-size: 2.3vh; margin: .5vh 0; }
+    .bg-flash { pointer-events: none; }
     .bg-msg.bad { color: #ffb3a6; animation: bg-shake .4s; }
     @keyframes bg-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
     .bg-help { position: relative; z-index: 1; display: flex; justify-content: center; gap: .5rem; }
@@ -126,12 +139,14 @@ function say(n) {
   } catch { /* no voice on this device */ }
 }
 
-export function renderBoard(el, { state: s, players, sendAction }) {
+export function renderBoard(el, ctx0) {
+  const { state: s, players, sendAction } = ctx0;
   styles();
   if (!s.phase || s.phase === 'lobby') { el.innerHTML = ''; return; }
   if (!tv || !el.contains(tv.root)) {
     el.innerHTML = '<div class="bg-root tv"></div>';
     tv = { root: el.querySelector('.bg-root'), last: 0 };
+    tv.el = el;
     const size = () => {
       if (document.fullscreenElement === tv.root) { tv.root.style.height = ''; return; }
       const top = tv.root.getBoundingClientRect().top + scrollY;
@@ -177,7 +192,8 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     return;
   }
   tv.phase = s.phase;
-  const key = JSON.stringify([s.phase, s.calls.length, s.pattern, s.speed, s.theme, s.paused, s.winners.length, voice, players.length]);
+  tv.ctx = ctx0;
+  const key = JSON.stringify([s.phase, s.calls.length, s.pattern, s.speed, s.theme, s.paused, s.winners.length, (s.lines || []).length, voice, players.length]);
   if (key !== tv.key) {
     tv.key = key;
     const xmas = s.theme === 'christmas';
@@ -199,7 +215,8 @@ export function renderBoard(el, { state: s, players, sendAction }) {
         : `<div class="bg-big"><div class="face"><b>${xmas ? '🎅' : '★'}</b><span style="font-size:min(5vh,3.5vw)">Get ready!</span></div></div>`}
       ${s.speed && s.phase === 'play' && !s.paused ? '<div class="bg-timer"><i></i></div>' : ''}
       ${s.phase === 'play' && !s.speed ? '<button class="btn btn-primary btn-big" data-act="next" style="font-size:3vh;padding:1.4vh 3vw">Next number</button>' : ''}
-      ${recent.length ? `<div class="bg-recent"><small>Before:</small>${recent.map((n) => ball(n)).join('')}</div>` : ''}</div>`;
+      ${recent.length ? `<div class="bg-recent"><small>Before:</small>${recent.map((n) => ball(n)).join('')}</div>` : ''}
+      ${lineTally(s, players)}</div>`;
     let over = '';
     if (s.phase === 'setup') {
       over = `<div class="bg-over"><div class="bg-panel"><h2>${xmas ? '🎄 Christmas Bingo' : 'Bingo'}</h2>
@@ -216,12 +233,22 @@ export function renderBoard(el, { state: s, players, sendAction }) {
         <div class="bg-opts">Call a number: ${speedBtns}</div>
         <div class="bg-opts">Look: <button class="bg-tool ${xmas ? 'on' : ''}" data-act="theme" data-v="christmas">🎄 Christmas</button><button class="bg-tool ${!xmas ? 'on' : ''}" data-act="theme" data-v="classic">★ Classic</button></div>
         <div class="bg-row"><button class="btn btn-primary btn-big" data-act="settings">Back to the game</button><button class="btn btn-ghost btn-big" data-act="new">New game (new cards)</button></div></div></div>`;
+    } else if (s.phase === 'play' && s.pattern === 'line' && s.flash && Date.now() - s.flash.at < 4500) {
+      // Someone got a line: a quick banner over the board, then the calling carries on.
+      const w = s.flash;
+      over = `<div class="bg-over bg-flash"><div class="bg-panel"><h2>${xmas ? '🎁 ' : '🎉 '}${esc(nameOf(w.id, players))} got a line!</h2>
+        <div class="bg-cards"><div><div class="bg-mini">${w.card.map((n, i) => `<span class="${w.cells.includes(i) ? 'win' : ''}">${n || '★'}</span>`).join('')}</div></div></div>
+        <div style="font-weight:700;font-size:2vh;opacity:.85">Keep going: a blackout ends the game.</div></div></div>`;
+      clearTimeout(tv.flashT);
+      tv.flashT = setTimeout(() => { tv.key = ''; renderBoard(tv.el, tv.ctx); }, Math.max(200, 4600 - (Date.now() - s.flash.at)));
     } else if (s.phase === 'won') {
-      over = `<div class="bg-over"><div class="bg-panel"><h2>${xmas ? '🎁 ' : ''}BINGO!</h2>
+      const blackout = s.pattern === 'line';
+      over = `<div class="bg-over"><div class="bg-panel"><h2>${xmas ? '🎁 ' : ''}${blackout ? 'BLACKOUT!' : 'BINGO!'}</h2>
         <div class="bg-cards">${s.winners.map((w) => `<div><div class="bg-mini-name">${esc(nameOf(w.id, players))}</div>
           <div class="bg-mini">${w.card.map((n, i) => `<span class="${w.cells.includes(i) ? 'win' : ''}">${n || '★'}</span>`).join('')}</div></div>`).join('')}</div>
         <div style="font-weight:700;font-size:2vh;opacity:.85">Last number: ${letterOf(s.current)} ${s.current}</div>
-        <div class="bg-row"><button class="btn btn-primary btn-big" data-act="keep-going">Keep going (same cards)</button><button class="btn btn-ghost btn-big" data-act="new">New game</button></div></div></div>`;
+        ${blackout ? lineTally(s, players, true) : ''}
+        <div class="bg-row">${blackout ? '' : '<button class="btn btn-primary btn-big" data-act="keep-going">Keep going (same cards)</button>'}<button class="btn ${blackout ? 'btn-primary' : 'btn-ghost'} btn-big" data-act="new">New game</button></div></div></div>`;
     }
     const had = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
     const was = had ? `[data-act="${had.dataset.act}"]${had.dataset.v !== undefined ? `[data-v="${had.dataset.v}"]` : ''}` : '';
@@ -258,17 +285,20 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
       ${isVip && s.phase === 'setup' ? '<button class="btn btn-primary btn-big" data-act="start">Deal the cards</button>' : ''}`;
   } else {
     let msg = '', bad = false;
-    if (s.phase === 'won') msg = won ? `🎉 BINGO! You won${xmas ? ' a treat' : ''}!` : `${s.winners.map((w) => esc(nameOf(w.id, players))).join(' & ')} got bingo!`;
+    const myLines = (s.lines || []).filter((l) => l.id === me);
+    const newest = myLines[myLines.length - 1];
+    if (s.phase === 'won') msg = won ? `🎉 ${s.pattern === 'line' ? 'BLACKOUT' : 'BINGO'}! You won${xmas ? ' a treat' : ''}!` : `${s.winners.map((w) => esc(nameOf(w.id, players))).join(' & ')} got ${s.pattern === 'line' ? 'a blackout! Game over.' : 'bingo!'}`;
+    else if (newest && s.flash?.id === me && Date.now() - s.flash.at < 6000) msg = `🎉 Line! That's ${myLines.length} for you${xmas ? ' (grab a treat!)' : ''}. Keep going for a blackout.`;
     else if (s.bad?.id === me && String(s.bad.n) !== el.dataset.badSeen) { msg = 'Not quite! Check your card against the TV.'; bad = true; el.dataset.badSeen = s.bad.n; }
-    else msg = `Watch the TV and tap your numbers. Win with: ${PATTERNS[s.pattern].name.toLowerCase()}.`;
+    else msg = s.pattern === 'line' ? `Tap your numbers. Every line wins${myLines.length ? ` (you have ${myLines.length})` : ''}; a blackout ends it.` : `Watch the TV and tap your numbers. Win with: ${PATTERNS[s.pattern].name.toLowerCase()}.`;
     body = `<div class="bg-card">${[...LETTERS].map((L) => `<span class="h">${L}</span>`).join('')}
       ${card.map((n, i) => n === 0
         ? `<button class="free" disabled>${xmas ? '🎄' : '★'}<br>FREE</button>`
-        : `<button data-i="${i}" class="${marks.has(i) ? 'mark' : ''} ${help && called.has(n) ? 'called' : ''} ${won?.cells.includes(i) ? 'win' : ''}">${n}</button>`).join('')}</div>
+        : `<button data-i="${i}" class="${marks.has(i) ? 'mark' : ''} ${help && called.has(n) ? 'called' : ''} ${won?.cells.includes(i) || newest?.cells.includes(i) ? 'win' : ''}">${n}</button>`).join('')}</div>
       <div class="bg-msg ${bad ? 'bad' : ''}">${msg}</div>
       ${s.phase === 'play' || (s.phase === 'won' && !won) ? '<button class="bg-bingo" data-act="bingo">BINGO!</button>' : ''}
       <div class="bg-help"><button data-act="help" class="${help ? 'on' : ''}">${help ? '✓ Showing called numbers' : 'Help me find numbers'}</button></div>
-      ${s.phase === 'won' && isVip ? '<div class="bg-row"><button class="btn btn-primary" data-act="keep-going">Keep going</button><button class="btn btn-ghost" data-act="new">New game</button></div>' : ''}`;
+      ${s.phase === 'won' && isVip ? `<div class="bg-row">${s.pattern === 'line' ? '' : '<button class="btn btn-primary" data-act="keep-going">Keep going</button>'}<button class="btn ${s.pattern === 'line' ? 'btn-primary' : 'btn-ghost'}" data-act="new">New game</button></div>` : ''}`;
   }
   el.innerHTML = `<div class="bg-root phone ${s.theme}">${snow(xmas)}<div class="bg-ptop"><span>${xmas ? '🎄 ' : ''}Bingo · ${PATTERNS[s.pattern].name}</span><span>Game ${s.gameNo || 1}</span></div>${body}</div>`;
   const ctx = { state: s, priv, me, players, sendAction };
@@ -288,13 +318,14 @@ export function renderPlayer(el, { state: s, priv = {}, me, players, sendAction 
 }
 
 /** Test robots: mark called numbers and shout bingo when they can. */
-export function botMove({ state: s, priv = {}, sendAction }) {
+export function botMove({ state: s, priv = {}, me, sendAction }) {
   if (s.phase !== 'play' || !priv.card) return s.phase !== 'setup';
   const called = new Set(s.calls);
   const marks = new Set(priv.marks || []);
   const todo = priv.card.findIndex((n, i) => n && called.has(n) && !marks.has(i));
   if (todo >= 0) { sendAction('game:mark', { i: todo }); return true; }
   const ok = priv.card.map((n, i) => n === 0 || marks.has(i));
-  if (winningCells(s.pattern, ok)) sendAction('game:bingo');
+  const used = (s.lines || []).filter((l) => l.id === me).map((l) => l.cells.join(','));
+  if (s.pattern === 'line' ? winningCells('blackout', ok) || winningCells('line', ok, used) : winningCells(s.pattern, ok)) sendAction('game:bingo');
   return true;
 }

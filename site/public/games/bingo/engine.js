@@ -5,7 +5,7 @@ import { shuffle } from '../../js/ui.js';
 export const LETTERS = 'BINGO';
 export const letterOf = (n) => LETTERS[Math.floor((n - 1) / 15)];
 export const PATTERNS = {
-  line: { name: 'Any line', blurb: 'A full row, column or diagonal' },
+  line: { name: 'Any line', blurb: 'Every new row, column or diagonal wins; a blackout ends the game' },
   corners: { name: 'Four corners', blurb: 'All four corners' },
   x: { name: 'Big X', blurb: 'Both diagonals' },
   frame: { name: 'Picture frame', blurb: 'All the way around the edge' },
@@ -52,6 +52,8 @@ export default class BingoEngine extends BaseGameEngine {
       pattern: 'line', speed: 12, theme: defaultTheme(), paused: false,
       calls: [], current: 0, nextAt: 0, gameNo: 0,
       winners: [],        // { id, cells, card }
+      lines: [],          // Any line mode: every line someone got this game { id, cells, card, n }
+      flash: null,        // the newest line, for the TV's banner
       wonAt: 0, bad: null,
     };
   }
@@ -73,7 +75,7 @@ export default class BingoEngine extends BaseGameEngine {
     this.secret.marks = Object.fromEntries(this.players.map((p) => [p.id, []]));
     this.secret.bag = shuffle(Array.from({ length: 75 }, (_, i) => i + 1));
     this.secret.used = {};
-    Object.assign(s, { phase: 'play', calls: [], current: 0, winners: [], wonAt: 0, bad: null, paused: false });
+    Object.assign(s, { phase: 'play', calls: [], current: 0, winners: [], lines: [], flash: null, wonAt: 0, bad: null, paused: false });
     s.gameNo += 1;
     this.schedule(3000);
   }
@@ -116,6 +118,23 @@ export default class BingoEngine extends BaseGameEngine {
     const marks = new Set(this.secret.marks[id]);
     // A square counts if you marked it and its number has really been called (the free center always counts).
     const ok = card.map((n, i) => n === 0 || (marks.has(i) && called.has(n)));
+    if (s.pattern === 'line') {
+      // Any line: every new line wins (and the calling goes on), until someone blacks out the card.
+      const full = winningCells('blackout', ok, used);
+      if (full) {
+        used.push(full.join(','));
+        s.winners.push({ id, cells: full, card });
+        if (s.phase === 'play') { s.phase = 'won'; s.wonAt = Date.now(); clearTimeout(this.timer); s.nextAt = 0; }
+        return;
+      }
+      if (s.phase !== 'play') return;
+      let got = 0, line;
+      while ((line = winningCells('line', ok, used))) { used.push(line.join(',')); s.lines.push({ id, cells: line, card, n: s.calls.length }); s.flash = { id, cells: line, card, at: Date.now() }; got++; }
+      if (!got) { s.bad = { id, n: (s.bad?.n || 0) + 1 }; return; }
+      // Give everyone a moment to see it on the TV before the next number.
+      if (s.speed && !s.paused) this.schedule(Math.max(5000, s.nextAt - Date.now()));
+      return;
+    }
     const cells = winningCells(s.pattern, ok, used);
     if (!cells) { s.bad = { id, n: (s.bad?.n || 0) + 1 }; return; }
     used.push(cells.join(','));
@@ -176,7 +195,7 @@ export default class BingoEngine extends BaseGameEngine {
         break;
       case 'game:keep-going':
         // Same cards, keep calling for the next winner.
-        if (!boss || s.phase !== 'won') return;
+        if (!boss || s.phase !== 'won' || s.pattern === 'line') return;
         // Winners can win again with a different line; this round's winners list starts fresh.
         s.phase = 'play';
         s.winners = [];
