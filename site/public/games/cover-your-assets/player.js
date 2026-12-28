@@ -1,5 +1,6 @@
 // Phone view for Cover Your Assets: your hand, your stack, and what you can do with the cards you tap.
 import { esc, nameOf } from '../../js/ui.js';
+import { dragCards } from '../../js/drag.js';
 import { cyStyles, cardHtml, stackHtml, lastLine } from './shared.js';
 import { TYPES, money, moneyLong, pairType, fits, canBeStolen } from './rules.js';
 
@@ -52,7 +53,7 @@ export function renderPlayer(el, ctx) {
     hint = `They're fighting over ${TYPES[ch.type].name}. ${name(ch.to)} has to answer.`;
   } else if (mine) {
     status = '<div class="cy-status mine">Your turn</div>';
-    if (!sel.length) hint = 'Tap one or two cards.';
+    if (!sel.length) hint = 'Drag a card onto a matching card, the discard, or someone\'s stack. Or tap one or two cards.';
     else if (sel.length === 2) {
       const t = pairType(hand[sel[0]], hand[sel[1]]);
       if (t) acts.push(`<button class="btn btn-primary" data-pair>Lay down a pair of ${esc(TYPES[t].name)}</button>`);
@@ -77,7 +78,7 @@ export function renderPlayer(el, ctx) {
   }
   const fitsNow = answering ? new Set(hand.map((c, i) => (fits(c, ch.type) ? i : -1))) : null;
   const handHtml = `<div class="cy-hand">${hand.map((c, i) => cardHtml(c, { cls: `${sel.includes(i) ? 'on' : ''} ${fitsNow && !fitsNow.has(i) ? 'dim' : ''}`, attrs: `data-card="${i}"` })).join('')}</div>`;
-  const others = s.seats.filter((id) => id !== me).map((id) => `<div class="cy-o ${id === s.current ? 'now' : ''}"><b>${name(id)}</b> ${money(s.values?.[id] || 0)}${stackHtml(s.stacks[id], { small: true })}</div>`).join('');
+  const others = s.seats.filter((id) => id !== me).map((id) => `<div class="cy-o ${id === s.current ? 'now' : ''}" data-who="${esc(id)}"><b>${name(id)}</b> ${money(s.values?.[id] || 0)}${stackHtml(s.stacks[id], { small: true })}</div>`).join('');
   el.innerHTML = `<div class="cy-phone">${status}
     <div class="cy-others">${others}</div>
     <div class="cy-mine"><div><small>Your assets</small><br><b>${money(s.values?.[me] || 0)}</b></div>${stackHtml(s.stacks[me], { small: true })}
@@ -96,6 +97,34 @@ export function renderPlayer(el, ctx) {
   el.querySelectorAll('[data-steal]').forEach((b) => (b.onclick = () => sendAction('game:steal', { a: sel[0], target: b.dataset.steal })));
   el.querySelectorAll('[data-fight]').forEach((b) => (b.onclick = () => sendAction('game:fight', { card: Number(b.dataset.fight) })));
   el.querySelector('[data-fold]')?.addEventListener('click', () => sendAction('game:fold', {}));
+  // Dragging: a card onto another card in your hand makes a pair; onto the discard pile pairs it with the
+  // discard (or throws it away if it doesn't match); onto someone's stack steals it. When someone is
+  // stealing from you (or you're fighting), drag a matching card to the top to play it.
+  const canSteal = (c, id) => s.stacks[me]?.length && id !== me && canBeStolen(s.stacks, id) && fits(c, s.stacks[id][s.stacks[id].length - 1].type);
+  dragCards(el, {
+    from: '[data-card]',
+    what: (b) => {
+      const i = Number(b.dataset.card);
+      if (answering) return fits(hand[i], ch.type) ? i : null;
+      return mine && !ch ? i : null;
+    },
+    targets: (i) => {
+      const c = hand[i];
+      if (answering) return [el.querySelector('.cy-status')];
+      const t = [el.querySelector('.cy-disc')];
+      el.querySelectorAll('[data-card]').forEach((b) => { const j = Number(b.dataset.card); if (j !== i && pairType(c, hand[j])) t.push(b); });
+      el.querySelectorAll('[data-who]').forEach((o) => { if (canSteal(c, o.dataset.who)) t.push(o); });
+      return t;
+    },
+    drop: (i, t) => {
+      if (answering) return sendAction('game:fight', { card: i });
+      ui.sel = [];
+      if (t.dataset.card != null) return sendAction('game:pair', { a: i, b: Number(t.dataset.card) });
+      if (t.dataset.who) return sendAction('game:steal', { a: i, target: t.dataset.who });
+      if (pairType(hand[i], top)) return sendAction('game:match', { a: i });
+      sendAction('game:discard', { a: i });
+    },
+  });
 }
 
 export { soloMove } from './solo.js';
