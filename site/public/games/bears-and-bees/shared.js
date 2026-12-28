@@ -24,9 +24,9 @@ const ART = 'games/bears-and-bees/art/';
 export function cardCenter(id) {
   const c = DECK[id];
   const art = c.kind === 'flower' ? `flower-${COLOR_NAMES[c.sides[0]]}` : c.kind;
-  const big = c.kind === 'comb' ? 0.3 : 0.47;
+  const big = c.kind === 'comb' ? 0.42 : 0.6;
   return `<circle r="${big}" fill="${c.kind === 'bear' ? '#f3e2c4' : c.kind === 'comb' ? 'rgba(255,244,214,.75)' : '#fff6dc'}" stroke="#3b2a12" stroke-width=".05"/>
-    <image href="${ART}${art}.webp" x="${-big * 0.92}" y="${-big * 0.92}" width="${big * 1.84}" height="${big * 1.84}" preserveAspectRatio="xMidYMid meet"/>`;
+    <image href="${ART}${art}.webp" x="${-big * 1.02}" y="${-big * 1.02}" width="${big * 2.04}" height="${big * 2.04}" preserveAspectRatio="xMidYMid meet"/>`;
 }
 
 export const DEFS = `<defs><pattern id="bb-honey" width=".3" height=".52" patternUnits="userSpaceOnUse"><rect width=".3" height=".52" fill="#e5951c"/>
