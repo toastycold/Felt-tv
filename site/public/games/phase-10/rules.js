@@ -88,3 +88,16 @@ export function missing(hand, phase) {
   }
   return 10;
 }
+
+/** A laid-down group in reading order: runs low to high with Wilds in the gaps they fill, sets and
+ *  color groups with the real cards first (by number) and Wilds last. */
+export function orderGroup(cards, t) {
+  const wild = cards.filter(isWild), nat = cards.filter((i) => !isWild(i)).sort((a, b) => DECK[a].v - DECK[b].v || DECK[a].c - DECK[b].c);
+  if (t !== 'run' || !nat.length) return [...nat, ...wild];
+  const lo = DECK[nat[0]].v, hi = DECK[nat[nat.length - 1]].v;
+  const top = Math.min(12, hi + (cards.length - (hi - lo + 1)));
+  const start = top - cards.length + 1;
+  const out = [], w = [...wild];
+  for (let v = start; v <= top; v++) { const n = nat.find((i) => DECK[i].v === v && !out.includes(i)); out.push(n !== undefined ? n : w.shift()); }
+  return out.filter((x) => x !== undefined).concat(w);
+}

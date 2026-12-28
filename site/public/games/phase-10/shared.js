@@ -1,6 +1,6 @@
 // Phase 10 drawing: cards, laid-down groups, the phase list.
 import { injectStyles, esc } from '../../js/ui.js';
-import { DECK, COLORS, PHASES, phaseName, groupName } from './rules.js';
+import { DECK, COLORS, PHASES, phaseName, groupName, orderGroup } from './rules.js';
 
 export function pcard(id, { attr = '', cls = '' } = {}) {
   if (id == null) return `<button class="p10-card back ${cls}" ${attr}><b>PHASE<br>10</b></button>`;
@@ -16,7 +16,7 @@ export function sortHand(hand) {
 }
 export function groupsHtml(s, name, { tap = false, hot = -1 } = {}) {
   if (!s.groups.length) return '<p class="p10-note">Nobody has laid down a phase yet.</p>';
-  return `<div class="p10-groups">${s.groups.map((g, k) => `<div class="p10-group ${tap ? 'target' : ''} ${hot === k ? 'hot' : ''}" ${tap ? `data-group="${k}"` : ''}><small>${name(g.owner)} · ${groupName([g.t, g.n])}</small><div class="p10-row">${g.cards.map((id) => pcard(id)).join('')}</div></div>`).join('')}</div>`;
+  return `<div class="p10-groups">${s.groups.map((g, k) => `<div class="p10-group ${tap ? 'target' : ''} ${hot === k ? 'hot' : ''}" ${tap ? `data-group="${k}"` : ''}><small>${name(g.owner)} · ${groupName([g.t, g.n])}</small><div class="p10-row">${orderGroup(g.cards, g.t).map((id) => pcard(id)).join('')}</div></div>`).join('')}</div>`;
 }
 export const PHASE_LIST = PHASES.map((_, i) => `${i + 1}. ${phaseName(i)}`);
 export { esc, phaseName };
