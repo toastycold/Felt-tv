@@ -4,8 +4,8 @@ import { BaseGameEngine } from '../../js/engine-base.js';
 import { shuffle } from '../../js/ui.js';
 import { DECK, ROOK, points, legal, trickWinner, teamOf } from './rules.js';
 import { soloMove } from './solo.js';
+import { pickRobots } from '../../js/people.js';
 
-const BOT_NAMES = ['Robo Rita', 'Robo Rex', 'Robo Ruth'];
 export default class RookEngine extends BaseGameEngine {
   onInit() {
     this.state = { phase: 'lobby', seats: [], bots: {}, dealer: 0, turn: 0, bids: {}, high: null, bidder: '', trump: -1, trick: [], trickDone: false, lastTrick: null, taken: [0, 0], tricks: [0, 0], handCounts: {}, scores: [0, 0], handPts: [0, 0], target: 500, minBid: 70, moveN: 0, winnerTeam: -1, made: false, nestShown: [] };
@@ -14,8 +14,10 @@ export default class RookEngine extends BaseGameEngine {
     super.onGameStart();
     const s = this.state;
     const humans = this.players.map((p) => p.id).slice(0, 4);
+    // Empty seats get robots from Felt's robot cast (never one with the same name as a player).
     const seats = [...humans]; const bots = {};
-    for (let k = 0; seats.length < 4; k++) { const id = `rookbot${k}`; seats.push(id); bots[id] = BOT_NAMES[k]; }
+    const cast = pickRobots(4 - seats.length, this.players.map((p) => p.name));
+    for (let k = 0; seats.length < 4; k++) { const id = `rookbot${k}`; seats.push(id); bots[id] = cast[k]?.name || `Robot ${k + 1}`; }
     // Spread humans so partners mix: with 2 humans, put them on the same team? Keep join order; seats 0/2 vs 1/3.
     Object.assign(s, { phase: 'setup', seats, bots, scores: [0, 0], winnerTeam: -1, dealer: 0 });
     this.sync();
@@ -133,7 +135,7 @@ export default class RookEngine extends BaseGameEngine {
     const s = this.state, i = s.seats.indexOf(id);
     if (i < 0 || s.phase === 'lobby') return;
     // A robot takes over the empty seat.
-    s.bots[id] = 'Robo ' + ['Rudy', 'Rosa', 'Ray', 'Rue'][i];
+    s.bots[id] = pickRobots(1, [...this.players.map((p) => p.name), ...Object.values(s.bots)])[0]?.name || 'Robot';
     this.sync();
   }
 }
