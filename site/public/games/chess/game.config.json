@@ -4,8 +4,16 @@
   "version": "1.0.0",
   "subtitle": "The classic, on a walnut board under the lamp. Play a friend, or a robot.",
   "description": "Two players, White and Black. Checkmate the other king to win. Pick a chess clock (or none), and colors swap every game. Play on the TV with two phones, on one phone against a robot, or with two phones and no TV.",
-  "tags": ["Strategy", "Classic", "2 player"],
-  "players": { "min": 2, "max": 2, "recommended": 2 },
+  "tags": [
+    "Strategy",
+    "Classic",
+    "2 player"
+  ],
+  "players": {
+    "min": 2,
+    "max": 2,
+    "recommended": 2
+  },
   "averageDurationMinutes": 30,
   "difficultyToLearn": "Medium",
   "cover": "cover.webp",
@@ -13,7 +21,10 @@
   "cast": false,
   "party": true,
   "steadyZoom": true,
-  "solo": { "max": 2, "table": "none" },
+  "solo": {
+    "max": 2,
+    "table": "none"
+  },
   "howTo": {
     "goal": "Checkmate the other king: put it in check (under attack) so it has no way to escape.",
     "steps": [
@@ -31,5 +42,6 @@
       "Castle to keep your king safe.",
       "Before every move, check what your opponent's last move is threatening."
     ]
-  }
+  },
+  "tutorial": true
 }

@@ -4,8 +4,16 @@
   "version": "1.0.0",
   "subtitle": "Claim the board, one corner at a time.",
   "description": "Each color has 21 pieces. Start in your corner, then every new piece has to touch your own color at a corner but never along a side. Squeeze into the gaps, block everyone else, and place as many squares as you can. 2 to 4 players (with 2, you each play two colors); play alone against robots too.",
-  "tags": ["Strategy", "Abstract", "Family"],
-  "players": { "min": 2, "max": 4, "recommended": 4 },
+  "tags": [
+    "Strategy",
+    "Abstract",
+    "Family"
+  ],
+  "players": {
+    "min": 2,
+    "max": 4,
+    "recommended": 4
+  },
   "averageDurationMinutes": 25,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
@@ -22,8 +30,16 @@
       "Score −1 for every square you didn't place. Placing all 21 pieces is +15, or +20 if the single square went last."
     ],
     "phone": "Tap a piece, then tap the board where it goes. Tap the piece again (or ⟳ Turn) to turn it, ⇋ Flip to mirror it, then Place. Dots show your open corners.",
-    "tips": ["Play your big five-square pieces early while there's room.", "Head for the middle fast, then block the corners other colors need."]
+    "tips": [
+      "Play your big five-square pieces early while there's room.",
+      "Head for the middle fast, then block the corners other colors need."
+    ]
   },
-  "solo": { "max": 4, "table": "none", "soloText": "You against one to three robots, on this phone." },
-  "party": true
+  "solo": {
+    "max": 4,
+    "table": "none",
+    "soloText": "You against one to three robots, on this phone."
+  },
+  "party": true,
+  "tutorial": true
 }

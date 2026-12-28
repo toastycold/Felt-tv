@@ -38,5 +38,6 @@
   "solo": {
     "max": 2,
     "table": "button"
-  }
+  },
+  "tutorial": true
 }
