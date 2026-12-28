@@ -1,6 +1,7 @@
 // Phase 10. Turn-based: draw (deck, or the discard unless it's a Skip), lay down your phase once per
 // hand (all of it at once), hit (add cards to laid-down groups) once your phase is down, then discard.
-// A Skip discard makes someone lose their next turn. Go out to end the hand; whoever made their phase
+// A Skip discard makes someone lose their next turn. Family rule: once your phase is down you can also
+// lay down new sets (3+) and runs (4+), and anyone whose phase is down can add to them. Go out to end the hand; whoever made their phase
 // moves up. Cards left count against you. First to finish phase 10 wins (lowest score breaks ties).
 import { BaseGameEngine } from '../../js/engine-base.js';
 import { shuffle } from '../../js/ui.js';
@@ -106,6 +107,17 @@ export default class Phase10Engine extends BaseGameEngine {
       g.cards.push(...ids);
       this.secret.hands[me] = hand.filter((i) => !ids.includes(i));
       s.last = { by: me, kind: 'hit', group: Number(p.group), n: s.moveN }; s.moveN += 1;
+      if (!this.secret.hands[me].length) { this.endHand(me); return this.sync(); }
+    } else if (type === 'game:meld') {
+      // House rule: once your phase is down, you can also lay down new sets (3+) and runs (4+).
+      if (!s.drew || !s.made[me]) return;
+      const ids = take(p.cards || []);
+      if (!ids) return;
+      const kind = [['set', 3], ['run', 4]].find(([t, n]) => validGroup(ids, t, n));
+      if (!kind) return;
+      this.secret.hands[me] = hand.filter((i) => !ids.includes(i));
+      s.groups.push({ owner: me, t: kind[0], n: kind[1], cards: ids });
+      s.last = { by: me, kind: 'meld', n: s.moveN }; s.moveN += 1;
       if (!this.secret.hands[me].length) { this.endHand(me); return this.sync(); }
     } else if (type === 'game:discard') {
       if (!s.drew) return;

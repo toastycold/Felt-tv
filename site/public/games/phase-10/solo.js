@@ -1,6 +1,6 @@
 // Phase 10 robots. Take the discard if it brings them closer to their phase, lay down as soon as they
 // can, hit wherever cards fit, Skip whoever's furthest ahead, and throw away what helps least.
-import { DECK, PHASES, isSkip, isWild, findPhase, missing, validGroup } from './rules.js';
+import { DECK, PHASES, isSkip, isWild, findPhase, missing, validGroup, candidates } from './rules.js';
 
 export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
   if (s.phase !== 'play' || s.current !== me) return null;
@@ -12,6 +12,10 @@ export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
   }
   if (!s.made[me]) { const g = findPhase(hand, ph); if (g) return ['game:laydown', { groups: g }]; }
   if (s.made[me]) {
+    for (const spec of [['set', 3], ['run', 4]]) {
+      const g = candidates(hand, spec).find((c) => validGroup(c, spec[0], spec[1]) && c.filter(isWild).length < c.length - 1);
+      if (g && g.length < hand.length) return ['game:meld', { cards: g }];
+    }
     for (const id of hand) {
       if (isSkip(id)) continue;
       for (let k = 0; k < s.groups.length; k++) { const g = s.groups[k]; if (validGroup([...g.cards, id], g.t, g.n)) return ['game:hit', { group: k, cards: [id] }]; }

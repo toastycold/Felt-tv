@@ -43,7 +43,11 @@ export function renderPlayer(el, ctx) {
       if (spec.length === 1) btns += `<button class="btn btn-primary" data-lay ${selOk ? '' : 'disabled'}>Lay down phase</button>`;
       else if (!laying) btns += `<button class="btn btn-primary" data-g1 ${selOk ? '' : 'disabled'}>That's my ${groupName(spec[0])} →</button>`;
       else btns += `<button class="btn btn-primary" data-lay ${selOk ? '' : 'disabled'}>Lay down phase</button><button class="btn btn-ghost" data-back>Back</button>`;
-    } else say = sel.length ? 'Tap a group on the table to add these, or Discard' : 'Tap cards to add to groups on the table, or one card to discard';
+    } else {
+      const newKind = sel.length >= 3 && [['set', 3], ['run', 4]].find(([t, n]) => validGroup(sel, t, n));
+      say = newKind ? `That's a new ${newKind[0]}! Lay it down, or tap a group to add these` : sel.length ? 'Tap a group on the table to add these, or Discard' : 'Tap cards to add to groups, lay down a new set or run, or discard one';
+      if (newKind) btns += `<button class="btn btn-primary" data-meld>Lay down this ${newKind[0]}</button>`;
+    }
     if (sel.length === 1 && !laying) {
       btns += `<button class="btn btn-ghost" data-discard>Discard</button>`;
       if (isSkip(sel[0])) extra = `<div class="p10-pick">Skip who? ${s.seats.filter((x) => x !== me && !s.skipped?.[x]).map((x) => `<button class="btn btn-ghost ${ui.target === x ? 'on' : ''}" data-target="${x}">${name(x)}</button>`).join('')}</div>`;
@@ -61,6 +65,7 @@ export function renderPlayer(el, ctx) {
   el.querySelector('[data-g1]')?.addEventListener('click', () => { ui.g1 = [...sel]; ui.sel = []; redraw(); });
   el.querySelector('[data-back]')?.addEventListener('click', () => { ui.sel = ui.g1; ui.g1 = null; redraw(); });
   el.querySelector('[data-lay]')?.addEventListener('click', () => sendAction('game:laydown', { groups: spec.length === 1 ? [sel] : [ui.g1, sel] }));
+  el.querySelector('[data-meld]')?.addEventListener('click', () => sendAction('game:meld', { cards: sel }));
   el.querySelectorAll('[data-group]').forEach((b) => (b.onclick = () => sendAction('game:hit', { group: Number(b.dataset.group), cards: sel })));
   el.querySelectorAll('[data-target]').forEach((b) => (b.onclick = () => { ui.target = b.dataset.target; redraw(); }));
   el.querySelector('[data-discard]')?.addEventListener('click', () => sendAction('game:discard', { card: sel[0], target: ui.target }));
