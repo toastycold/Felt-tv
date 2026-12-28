@@ -3,6 +3,7 @@
 // frame above it (or opens full screen from a button, for games where your phone view already
 // shows everything). Bots are robots, picked at random, and play at the difficulty you choose.
 import { loadGame, escapeHtml, markPlayed } from './catalog.js';
+import { morphable } from './morph.js';
 import { hasHowTo, openHowTo } from './howto.js';
 import { autoFullscreen, resetFullscreen, stopFullscreen } from './fullscreen.js';
 import { spriteHtml, matchPerson, pickRobots, personName } from './people.js';
@@ -275,6 +276,7 @@ function play({ name, person, robots, level }) {
       diff.hidden = ARCADE || state.phase !== 'over';
       diff.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === level)));
     }
+    morphable(el);
     game.renderPlayer(el, {
       state, priv: clone(engine.private.me) || {}, me: 'me', players, sendAction: mine, media,
       setLive: (d) => { live.me = d; pushLive(); },

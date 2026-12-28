@@ -4,6 +4,7 @@ import {
   ensureUser, warnIfNotConfigured,
 } from './firebase.js';
 import { buildRoster, seatToReclaim } from './roster.js';
+import { morphable } from './morph.js';
 import { guardBack } from './nav-guard.js';
 import { keepAwake } from './wake.js';
 import { loadCatalog, loadGame, escapeHtml, markPlayed, recentFirst } from './catalog.js';
@@ -402,7 +403,7 @@ function runRoom({ code, game, user, resume }) {
       }
     } else {
       motion?.breathe($('#start'), false);
-      game.renderBoard($('#board'), { state: engine.state, players, sendAction: boardSendAction, media, onLive, sendLive });
+      game.renderBoard(morphable($('#board')), { state: engine.state, players, sendAction: boardSendAction, media, onLive, sendLive });
       motion?.scan($('#board'), { state: engine.state });
       const cast = game.config.cast === false ? '' : castHtml(players, engine.state);
       if ($('#cast').dataset.html !== cast) { $('#cast').innerHTML = cast; $('#cast').dataset.html = cast; motion?.scan($('#cast')); }

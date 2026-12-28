@@ -1,8 +1,10 @@
-// Phone view for Skip-Bo: tap a card (hand, stockpile top or a discard top), then tap a building pile.
+// Phone view for Skip-Bo: drag a card (hand, stockpile top or a discard top) onto a building pile,
+// or tap it and then tap the pile.
 // To end your turn, tap a hand card and then one of your discard piles.
 import { nameOf } from '../../js/ui.js';
 import { skStyles, card, buildHtml, areaHtml, setupHtml, wireSetup, esc } from './shared.js';
 import { fits } from './rules.js';
+import { dragCards } from '../../js/drag.js';
 
 let ui = { k: '', sel: null };
 export function renderPlayer(el, ctx) {
@@ -25,7 +27,7 @@ export function renderPlayer(el, ctx) {
   const okPiles = sel ? s.build.map((p, b) => fits(selV, p.length) ? b : -1).filter((b) => b >= 0) : [];
   let say;
   if (!mine) say = `${name(s.current)}'s turn`;
-  else if (!sel) say = 'Your turn: tap a card to play';
+  else if (!sel) say = 'Your turn: drag a card onto a pile (or tap it)';
   else if (sel.from === 'hand') say = okPiles.length ? 'Tap a building pile, or one of your discard piles to end your turn' : 'Tap one of your discard piles to end your turn';
   else say = okPiles.length ? 'Tap a building pile' : 'That can\'t go anywhere yet';
   el.innerHTML = `<div class="sk-phone"><div class="sk-big">${say}</div>
@@ -39,6 +41,24 @@ export function renderPlayer(el, ctx) {
   el.querySelectorAll('[data-src]').forEach((b) => (b.onclick = () => (b.dataset.src === 'stock' ? pick({ from: 'stock' }) : pick({ from: 'disc', i: Number(b.dataset.i) }))));
   el.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { if (!ui.sel) return; navigator.vibrate?.(10); sendAction('game:play', { ...ui.sel, to: Number(b.dataset.to) }); }));
   el.querySelectorAll('[data-pile]').forEach((b) => (b.onclick = () => { if (ui.sel?.from !== 'hand') return; sendAction('game:discard', { i: ui.sel.i, pile: Number(b.dataset.pile) }); }));
+  // Dragging: pick up a card and drop it on a building pile (or, from your hand, a discard pile).
+  const valueOf = (p) => (p.from === 'hand' ? hand[p.i] : p.from === 'stock' ? s.stock[me].top : s.discards[me][p.i].at(-1));
+  dragCards(el, {
+    from: '[data-h], [data-src]',
+    what: (b) => (!mine ? null : b.dataset.h != null ? { from: 'hand', i: Number(b.dataset.h) } : b.dataset.src === 'stock' ? { from: 'stock' } : { from: 'disc', i: Number(b.dataset.i) }),
+    targets: (p) => {
+      const v = valueOf(p), slots = [...el.querySelectorAll('.sk-build .sk-slot')];
+      const t = s.build.map((pile, b) => (fits(v, pile.length) ? slots[b] : null));
+      if (p.from === 'hand') t.push(...el.querySelectorAll('.sk-discs .sk-disc'));
+      return t;
+    },
+    drop: (p, t) => {
+      const slot = [...el.querySelectorAll('.sk-build .sk-slot')].indexOf(t);
+      if (slot >= 0) return sendAction('game:play', { ...p, to: slot });
+      const pile = [...el.querySelectorAll('.sk-discs .sk-disc')].indexOf(t);
+      if (pile >= 0 && p.from === 'hand') sendAction('game:discard', { i: p.i, pile });
+    },
+  });
 }
 
 export { soloMove } from './solo.js';

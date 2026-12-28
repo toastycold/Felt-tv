@@ -1,6 +1,7 @@
 // The "TV" for solo games: the game's normal big-screen view, drawn inside a frame on the phone.
 // solo.js owns the game and calls render() here whenever something changes.
 import { loadGame } from './catalog.js';
+import { morphable } from './morph.js';
 import { castHtml } from './people.js';
 
 const $ = (s) => document.querySelector(s);
@@ -25,7 +26,7 @@ window.__soloTable = {
   async load(id) { game = await loadGame(id); await motionReady; },
   render({ state, players, sendAction, media, onLive }) {
     if (!game) return;
-    game.renderBoard($('#board'), { state, players, sendAction, media, onLive });
+    game.renderBoard(morphable($('#board')), { state, players, sendAction, media, onLive });
     motion?.scan($('#board'), { state });
     const cast = game.config.cast === false ? '' : castHtml(players, state);
     if ($('#cast').dataset.html !== cast) { $('#cast').innerHTML = cast; $('#cast').dataset.html = cast; motion?.scan($('#cast')); }
