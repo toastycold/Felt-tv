@@ -39,7 +39,18 @@ const keyOf = (n) => (n.nodeType === 1 ? (n.id || n.getAttribute('data-key') || 
 const same = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.tagName === b.tagName && a.namespaceURI === b.namespaceURI));
 const isField = (n) => n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT';
 
+const roleOf = (n) => [...n.attributes].map((a) => a.name).filter((x) => x !== 'class' && x !== 'style').sort().join(' ');
+function dropListeners(n) {
+  for (const x of n.__felt_ls || []) n.removeEventListener(x.type, x.fn, x.cap);
+  n.__felt_ls = [];
+}
 function patchAttrs(to, from) {
+  // A button that now does something else (other data-* attributes) loses the old button's listeners,
+  // so a tap never runs the old job too.
+  if (to.nodeType === 1 && roleOf(to) !== roleOf(from)) {
+    if (to.__felt_ls?.length) dropListeners(to);
+    for (const h of ['onclick', 'onpointerdown', 'onpointerup', 'oninput', 'onchange', 'onkeydown']) if (to[h]) to[h] = null;
+  }
   for (const { name } of [...to.attributes]) if (!from.hasAttribute(name)) to.removeAttribute(name);
   for (const { name, value } of [...from.attributes]) if (to.getAttribute(name) !== value) to.setAttribute(name, value);
   if (isField(to) && to !== document.activeElement) {
