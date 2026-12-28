@@ -40,5 +40,6 @@
     "table": "none",
     "soloText": "You against 1 to 3 robots on this phone. With 4, you and a robot partner team up."
   },
-  "party": true
+  "party": true,
+  "tutorial": true
 }

@@ -54,6 +54,7 @@ export function sizeStages(root) {
     for (const v of ['--cw', '--tw', '--az', '--ps', '--ds']) st.style.setProperty(v, `${w}px`);
     st.style.setProperty('--fs', `${w * 0.36}px`);
     st.style.fontSize = `${Math.max(12, st.clientWidth / 26)}px`;
+    st.style.setProperty('--k', String(st.clientWidth / 400));
   });
 }
 /** Something sitting at (x%, y%). */
@@ -72,3 +73,6 @@ export const tap = ([x1, y1], [x2, y2], d = 0) => `<div class="tut-hand" style="
 export const label = (x, y, text, small = false) => `<div class="tut-label ${small ? 'small' : ''}" style="left:${pct(x)};top:${pct(y)}">${text}</div>`;
 export const row = (items, gap = 3) => `<span style="display:inline-flex;gap:${gap}px;align-items:center">${items.join('')}</span>`;
 export const X = '<span class="tut-x">✕</span>', CHECK = '<span class="tut-check">✓</span>';
+
+/** Pieces with fixed (rem) sizes, scaled with the stage. f = size at a 400px-wide stage. */
+export const sz = (html, f = 1) => `<div style="transform:scale(calc(var(--k, 1) * ${f}))">${html}</div>`;

@@ -7,7 +7,7 @@ export const cardHtml = (c, cls = '', attrs = '') => `<span class="sp-card ${'HD
 const SOLO_PAGE = /solo\.html$/.test(location.pathname);
 const spoon = (cls = '') => `<span class="sp-spoon ${cls}">🥄</span>`;
 
-function styles() {
+export function styles() {
   injectStyles('spoons', `
     .sp-card { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 4.2rem; height: 5.9rem; border-radius: 10px;
       background: #f7f0dc; color: #22201b; box-shadow: 0 4px 0 #cfc3a3; font: 800 1.6rem/1 var(--display); user-select: none; flex: none; }

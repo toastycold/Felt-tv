@@ -22,5 +22,6 @@
   "solo": {
     "max": 4,
     "table": "none"
-  }
+  },
+  "tutorial": true
 }
