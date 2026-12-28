@@ -1,6 +1,7 @@
 // Phone view for Phase 10. Draw (deck or discard), then: tap cards for your phase (group 1, then group 2)
 // and lay it down; once it's down, tap cards and then a group on the table to hit; tap one card to discard.
 import { nameOf } from '../../js/ui.js';
+import { dragCards } from '../../js/drag.js';
 import { p10Styles, pcard, groupsHtml, sortHand, PHASE_LIST, esc, phaseName } from './shared.js';
 import { PHASES, isSkip, validGroup, groupName } from './rules.js';
 
@@ -61,6 +62,30 @@ export function renderPlayer(el, ctx) {
   el.querySelectorAll('[data-group]').forEach((b) => (b.onclick = () => sendAction('game:hit', { group: Number(b.dataset.group), cards: sel })));
   el.querySelectorAll('[data-target]').forEach((b) => (b.onclick = () => { ui.target = b.dataset.target; redraw(); }));
   el.querySelector('[data-discard]')?.addEventListener('click', () => sendAction('game:discard', { card: sel[0], target: ui.target }));
+  // Drag: the discard into your hand to take it; a card onto the discard pile to end your turn, or onto
+  // a phase on the table to add it (once your phase is down).
+  const cardsFor = (c) => (sel.includes(c) && sel.length > 1 ? sel : [c]);
+  dragCards(el, {
+    from: '.p10-piles > div:first-child .p10-card, [data-c]',
+    what: (b) => {
+      if (b.dataset.c == null) return step === 'draw' && top != null && !isSkip(top) ? 'pile' : null;
+      return step === 'act' && !laying ? Number(b.dataset.c) : null;
+    },
+    targets: (p) => {
+      if (p === 'pile') return [el.querySelector('.p10-hand')];
+      const groups = [...el.querySelectorAll('.p10-groups .p10-group')];
+      const t = [cardsFor(p).length === 1 ? el.querySelector('.p10-piles > div:first-child') : null];
+      if (s.made[me]) s.groups.forEach((g, k) => { if (validGroup([...g.cards, ...cardsFor(p)], g.t, g.n)) t.push(groups[k]); });
+      return t;
+    },
+    drop: (p, t) => {
+      if (p === 'pile') return sendAction('game:draw', { from: 'discard' });
+      const k = [...el.querySelectorAll('.p10-groups .p10-group')].indexOf(t);
+      if (k >= 0) return sendAction('game:hit', { group: k, cards: cardsFor(p) });
+      const others = s.seats.filter((x) => x !== me && !s.skipped?.[x]);
+      sendAction('game:discard', { card: p, target: isSkip(p) ? (ui.target || others[0]) : null });
+    },
+  });
 }
 
 export { soloMove } from './solo.js';

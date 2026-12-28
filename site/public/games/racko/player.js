@@ -1,6 +1,7 @@
 // Phone view for Racko: take the discard or draw from the deck, then tap the slot to put it in
 // (or throw a deck card away).
 import { nameOf } from '../../js/ui.js';
+import { dragCards } from '../../js/drag.js';
 import { rkStyles, rcard, rackHtml, setupHtml, wireSetup, lastLine, esc } from './shared.js';
 import { inOrder } from './rules.js';
 
@@ -31,6 +32,18 @@ export function renderPlayer(el, ctx) {
     <p class="rk-note">${esc(lastLine(s, (x) => (x === me ? 'You' : nameOf(x, players))))}</p><div class="rk-scores">${scores}</div></div>`;
   el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => { navigator.vibrate?.(10); sendAction(`game:${b.dataset.act}`, {}); }));
   el.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => sendAction('game:swap', { slot: Number(b.dataset.slot) })));
+  // Drag the discard (or the card you drew) straight into a slot of your rack.
+  dragCards(el, {
+    from: '.rk-piles [data-act="take"], .rk-piles .sel',
+    what: (b) => (!mine ? null : b.dataset.act === 'take' ? 'take' : s.from ? 'held' : null),
+    targets: (k) => [...el.querySelectorAll('.rk-rack [data-si]'), k === 'held' && s.from === 'deck' ? el.querySelector('[data-act="toss"]') : null],
+    drop: (k, t) => {
+      if (t.dataset.act === 'toss') return sendAction('game:toss', {});
+      const slot = Number(t.dataset.si);
+      if (k === 'take') sendAction('game:take', {});
+      sendAction('game:swap', { slot });
+    },
+  });
 }
 
 export { soloMove } from './solo.js';

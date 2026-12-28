@@ -87,6 +87,7 @@ function patchChildren(to, from, top = false) {
 
 const tpl = document.createElement('template');
 export function morph(el, html) {
+  el.__felt_gen = (el.__felt_gen || 0) + 1;   // a new drawing (drag.js checks this)
   if (!el.firstChild || !html) { desc.set.call(el, html); return; }
   tpl.innerHTML = String(html);
   patchChildren(el, tpl.content, true);

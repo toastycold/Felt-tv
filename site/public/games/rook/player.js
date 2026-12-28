@@ -1,6 +1,7 @@
 // Phone view for Rook: bid, bury the nest and name trump, then tap a card and Play it.
 import { rkStyles, rcard, nameFor, trumpTag, sortHand, COLORS, COLOR_NAMES } from './shared.js';
 import { legal, teamOf } from './rules.js';
+import { dragCards } from '../../js/drag.js';
 
 let ui = { k: '', sel: null, bury: [], trump: -1, amt: 0 };
 export function renderPlayer(el, ctx) {
@@ -70,6 +71,13 @@ export function renderPlayer(el, ctx) {
     redraw();
   }));
   el.querySelector('[data-play]')?.addEventListener('click', () => sendAction('game:play', { card: ui.sel }));
+  // Drag a card into the middle to play it.
+  dragCards(el, {
+    from: '[data-c]',
+    what: (b) => (s.phase === 'play' && mine && !s.trickDone ? Number(b.dataset.c) : null),
+    targets: () => [el.querySelector('.rk-mini')],
+    drop: (c) => sendAction('game:play', { card: c }),
+  });
 }
 
 export { soloMove } from './solo.js';

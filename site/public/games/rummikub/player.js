@@ -2,6 +2,7 @@
 // to pick them up, then tap a group to drop them there, or New group. Red groups aren't valid yet.
 // Play it when everything's valid, or Draw a tile.
 import { nameOf } from '../../js/ui.js';
+import { dragCards } from '../../js/drag.js';
 import { rmStyles, groupHtml, tile, esc } from './shared.js';
 import { TILES, groupInfo, isJ } from './rules.js';
 
@@ -68,6 +69,24 @@ export function renderPlayer(el, ctx) {
   }));
   el.querySelector('[data-newg]')?.addEventListener('click', () => { const got = take(); ui.table.push(got); redraw(); });
   el.querySelector('[data-back]')?.addEventListener('click', () => { const got = take(); ui.rack.push(...got); redraw(); });
+  // Drag a tile (or the tiles you picked up, if it's one of them) onto a group, onto open table to start
+  // a new group, or back to your rack.
+  dragCards(el, {
+    from: '[data-t]',
+    what: (b) => (mine ? Number(b.dataset.t) : null),
+    targets: (t) => [...el.querySelectorAll('.rm-table .rm-group'), el.querySelector('.rm-table'), fromRack.has(t) ? el.querySelector('.rm-rack') : null],
+    drop: (t, target) => {
+      ui.sel = ui.sel.includes(t) ? ui.sel : [t];
+      if (target.classList.contains('rm-rack')) { if (!ui.sel.every((x) => fromRack.has(x))) ui.sel = [t]; const got = take(); ui.rack.push(...got); return redraw(); }
+      const k = [...el.querySelectorAll('.rm-table .rm-group')].indexOf(target);
+      const into = k >= 0 ? ui.table[k] : null;
+      const got = take();
+      const idx = into ? ui.table.indexOf(into) : -1;
+      if (idx >= 0) ui.table[idx] = [...into, ...got]; else ui.table.push(got);
+      ui.table = ui.table.map((x) => (groupInfo(x).ok ? groupInfo(x).order : x));
+      redraw();
+    },
+  });
   el.querySelector('[data-reset]')?.addEventListener('click', () => { ui.k = ''; redraw(); });
   el.querySelector('[data-sort]')?.addEventListener('click', () => { ui.sort = ui.sort === 'color' ? 'number' : 'color'; redraw(); });
   el.querySelector('[data-draw]')?.addEventListener('click', () => sendAction('game:draw', {}));

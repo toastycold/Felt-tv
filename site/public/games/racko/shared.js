@@ -7,7 +7,7 @@ export const rcard = (v, max, { attr = '', cls = '' } = {}) => v == null ? `<but
 
 /** Your rack: slot 10 at the top (the back), slot 1 at the bottom (the front), like the real tray. */
 export function rackHtml(rack, max, { tap = false, good = 0, pop = -1 } = {}) {
-  return `<div class="rk-rack">${rack.map((v, i) => ({ v, i })).reverse().map(({ v, i }) => `<button class="rk-slot ${i < good ? 'good' : ''} ${pop === i ? 'pop' : ''}" ${tap ? `data-slot="${i}"` : ''}>
+  return `<div class="rk-rack">${rack.map((v, i) => ({ v, i })).reverse().map(({ v, i }) => `<button class="rk-slot ${i < good ? 'good' : ''} ${pop === i ? 'pop' : ''}" data-si="${i}" ${tap ? `data-slot="${i}"` : ''}>
     <span class="rk-label">${(i + 1) * 5}</span><span class="rk-bar" style="--w:${(v / max) * 100}%;--h:${hue(v, max)}"><b>${v}</b></span></button>`).join('')}</div>`;
 }
 export function setupHtml(s, boss) {

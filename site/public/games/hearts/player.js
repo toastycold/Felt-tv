@@ -1,5 +1,6 @@
 // Phone view for Hearts: your hand. Tap a card to pick it, tap it again to play it.
 import { esc, nameOf } from '../../js/ui.js';
+import { dragCards } from '../../js/drag.js';
 import { cardImg, backImg, heartsStyles, cardName } from './shared.js';
 import { spriteHtml } from '../../js/people.js';
 import { legalPlays, passWord, TARGETS, sortHand } from './engine.js';
@@ -135,6 +136,13 @@ export function renderPlayer(el, ctx) {
     ui.sel = [c]; rerender();
   }));
   el.querySelector('#ht-pass')?.addEventListener('click', () => { if (ui.sel.length === 3) sendAction('game:pass', { cards: ui.sel }); });
+  // Drag a card onto the table to play it.
+  dragCards(el, {
+    from: '[data-card]',
+    what: (b) => (myTurn && !passing && legal.includes(b.dataset.card) ? b.dataset.card : null),
+    targets: () => [el.querySelector('.ht-trick, .hs-table')],
+    drop: (c) => { ui.sel = []; sendAction('game:play', { card: c }); },
+  });
   el.querySelector('#ht-next')?.addEventListener('click', () => sendAction('game:next'));
   el.querySelectorAll('[data-target]').forEach((b) => (b.onclick = () => sendAction('game:target', { target: Number(b.dataset.target) })));
 }

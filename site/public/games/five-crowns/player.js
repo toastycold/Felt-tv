@@ -1,6 +1,7 @@
 // Phone view for Five Crowns. Draw from the deck or the discard, then tap a card to throw away.
 // The phone sorts your hand into books and runs for you and tells you when you can go out.
 import { nameOf } from '../../js/ui.js';
+import { dragCards } from '../../js/drag.js';
 import { fcStyles, fcard, laidHtml, sortHand, esc, rankName } from './shared.js';
 import { arrange, goOutCard } from './rules.js';
 
@@ -48,6 +49,17 @@ export function renderPlayer(el, ctx) {
     <p class="fc-note" style="font-size:.8rem">${a.melds.length ? `${a.melds.length} group${a.melds.length > 1 ? 's' : ''} ready` : 'No books or runs yet'} · ${a.dead.length} card${a.dead.length === 1 ? '' : 's'} left over (${a.pts} pts)</p>
     <div class="fc-piles"><div>${top != null ? fcard(top, { wr }) : ''}<span>Discard</span></div><div class="fc-note">Deck · ${s.deckLeft}</div></div>${seats}</div>`;
   el.querySelectorAll('[data-draw]').forEach((b) => (b.onclick = () => sendAction('game:draw', { from: b.dataset.draw })));
+  // Drag: the discard into your hand to take it; a card from your hand onto the discard to throw it away.
+  dragCards(el, {
+    from: '.fc-piles > div:first-child .fc-card, [data-c]',
+    what: (b) => (!mine ? null : b.dataset.c != null ? (s.drew ? Number(b.dataset.c) : null) : (!s.drew && top != null ? 'pile' : null)),
+    targets: (p) => [p === 'pile' ? el.querySelector('.fc-hand') : el.querySelector('.fc-piles > div:first-child')],
+    drop: (p) => {
+      if (p === 'pile') return sendAction('game:draw', { from: 'discard' });
+      const out = !s.outBy && arrange(hand.filter((i) => i !== p), wr).pts === 0;
+      sendAction('game:discard', { card: p, out });
+    },
+  });
   el.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { const id = Number(b.dataset.c); ui.sel = ui.sel === id ? null : id; renderPlayer(el, ctx); }));
   el.querySelector('[data-discard]')?.addEventListener('click', () => sendAction('game:discard', { card: ui.sel }));
   el.querySelector('[data-out]')?.addEventListener('click', () => sendAction('game:discard', { card: ui.sel, out: true }));

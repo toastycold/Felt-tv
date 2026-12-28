@@ -25,6 +25,7 @@ function styles() {
 export function dragCards(root, opts) {
   styles();
   root.querySelectorAll(opts.from).forEach((n) => n.classList.add('fd-src'));
+  opts.gen = root.__felt_gen;   // only for this drawing: the next screen (or next game) sets its own
   if (root.__fdOpts) { root.__fdOpts = opts; return; }   // already listening; just use the newest rules
   root.__fdOpts = opts;
   let d = null;
@@ -37,6 +38,7 @@ export function dragCards(root, opts) {
   };
   root.addEventListener('pointerdown', (e) => {
     const o = root.__fdOpts;
+    if (o.gen !== root.__felt_gen) return;
     const src = e.target.closest(o.from);
     if (!src || !root.contains(src) || e.button > 0) return;
     const payload = o.what(src);
