@@ -54,9 +54,15 @@ export function dragCards(root, opts) {
       d.ok = (o.targets(d.payload) || []).filter(Boolean);
       d.ok.forEach((t) => t.classList.add('fd-ok'));
       const r = d.src.getBoundingClientRect();
-      d.ghost = d.src.cloneNode(true);
-      d.ghost.classList.add('fd-ghost'); d.ghost.classList.remove('sel', 'fd-src');
-      d.ghost.style.width = `${r.width}px`; d.ghost.style.height = `${r.height}px`;
+      const custom = o.ghost?.(d.payload, d.src);
+      if (custom) {   // e.g. a pair of cards dragged together
+        d.ghost = document.createElement('div');
+        d.ghost.className = 'fd-ghost'; d.ghost.style.display = 'flex'; d.ghost.innerHTML = custom;
+      } else {
+        d.ghost = d.src.cloneNode(true);
+        d.ghost.classList.add('fd-ghost'); d.ghost.classList.remove('sel', 'fd-src');
+        d.ghost.style.width = `${r.width}px`; d.ghost.style.height = `${r.height}px`;
+      }
       document.body.appendChild(d.ghost);
       d.src.classList.add('fd-lift');
       navigator.vibrate?.(8);

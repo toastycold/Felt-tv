@@ -53,7 +53,7 @@ export function renderPlayer(el, ctx) {
     hint = `They're fighting over ${TYPES[ch.type].name}. ${name(ch.to)} has to answer.`;
   } else if (mine) {
     status = '<div class="cy-status mine">Your turn</div>';
-    if (!sel.length) hint = 'Drag a card onto a matching card, the discard, or someone\'s stack. Or tap one or two cards.';
+    if (!sel.length) hint = 'Tap two cards that match and drag them onto your stack. Drag one card onto the discard, or onto someone\'s stack to steal.';
     else if (sel.length === 2) {
       const t = pairType(hand[sel[0]], hand[sel[1]]);
       if (t) acts.push(`<button class="btn btn-primary" data-pair>Lay down a pair of ${esc(TYPES[t].name)}</button>`);
@@ -66,7 +66,7 @@ export function renderPlayer(el, ctx) {
         for (const id of s.seats) {
           if (id === me || !canBeStolen(s.stacks, id)) continue;
           const set = s.stacks[id][s.stacks[id].length - 1];
-          if (fits(c, set.type)) acts.push(`<button class="btn btn-primary" data-steal="${id}">Steal ${name(id)}'s ${esc(TYPES[set.type].name)} (${money(set.cards.reduce((a, x) => a + TYPES[x].value, 0))})</button>`);
+          if (fits(c, set.type)) acts.push(`<button class="btn btn-primary" data-steal="${id}">Steal ${name(id)}'s ${esc(TYPES[set.type].name)}</button>`);
         }
       }
       acts.push(`<button class="btn btn-ghost" data-discard>Throw it away</button>`);
@@ -78,10 +78,10 @@ export function renderPlayer(el, ctx) {
   }
   const fitsNow = answering ? new Set(hand.map((c, i) => (fits(c, ch.type) ? i : -1))) : null;
   const handHtml = `<div class="cy-hand">${hand.map((c, i) => cardHtml(c, { cls: `${sel.includes(i) ? 'on' : ''} ${fitsNow && !fitsNow.has(i) ? 'dim' : ''}`, attrs: `data-card="${i}"` })).join('')}</div>`;
-  const others = s.seats.filter((id) => id !== me).map((id) => `<div class="cy-o ${id === s.current ? 'now' : ''}" data-who="${esc(id)}"><b>${name(id)}</b> ${money(s.values?.[id] || 0)}${stackHtml(s.stacks[id], { small: true })}</div>`).join('');
+  const others = s.seats.filter((id) => id !== me).map((id) => `<div class="cy-o ${id === s.current ? 'now' : ''}" data-who="${esc(id)}"><b>${name(id)}</b>${stackHtml(s.stacks[id], { small: true })}</div>`).join('');
   el.innerHTML = `<div class="cy-phone">${status}
     <div class="cy-others">${others}</div>
-    <div class="cy-mine"><div><small>Your assets</small><br><b>${money(s.values?.[me] || 0)}</b></div>${stackHtml(s.stacks[me], { small: true })}
+    <div class="cy-mine" data-mine>${stackHtml(s.stacks[me], { val: money(s.values?.[me] || 0) })}
       <div class="cy-disc">${top ? cardHtml(top) : ''}<small>Discard<br>${s.deckLeft} left</small></div></div>
     <div class="cy-hint">${esc(hint)}</div>${handHtml}<div class="cy-acts">${acts.join('')}</div></div>`;
 
@@ -101,28 +101,37 @@ export function renderPlayer(el, ctx) {
   // discard (or throws it away if it doesn't match); onto someone's stack steals it. When someone is
   // stealing from you (or you're fighting), drag a matching card to the top to play it.
   const canSteal = (c, id) => s.stacks[me]?.length && id !== me && canBeStolen(s.stacks, id) && fits(c, s.stacks[id][s.stacks[id].length - 1].type);
+  // A selected pair moves together: drag either card onto your stack to lay it down.
+  const pairSel = () => (sel.length === 2 && pairType(hand[sel[0]], hand[sel[1]]) ? sel : null);
   dragCards(el, {
     from: '[data-card]',
     what: (b) => {
       const i = Number(b.dataset.card);
-      if (answering) return fits(hand[i], ch.type) ? i : null;
-      return mine && !ch ? i : null;
+      if (answering) return fits(hand[i], ch.type) ? { i } : null;
+      if (!mine || ch) return null;
+      const pr = pairSel();
+      return pr && pr.includes(i) ? { i, pair: pr } : { i };
     },
-    targets: (i) => {
-      const c = hand[i];
-      if (answering) return [el.querySelector('.cy-status')];
+    ghost: (p) => (p.pair ? p.pair.map((j) => cardHtml(hand[j])).join('') : ''),
+    targets: (p) => {
+      if (answering) return [el.querySelector('.cy-status'), el.querySelector('.cy-mine')];
+      const pile = el.querySelector('.cy-mine .cy-pile');
+      if (p.pair) return [pile];
+      const c = hand[p.i];
       const t = [el.querySelector('.cy-disc')];
-      el.querySelectorAll('[data-card]').forEach((b) => { const j = Number(b.dataset.card); if (j !== i && pairType(c, hand[j])) t.push(b); });
+      if (pairType(c, top)) t.push(pile);
+      el.querySelectorAll('[data-card]').forEach((b) => { const j = Number(b.dataset.card); if (j !== p.i && pairType(c, hand[j])) t.push(b); });
       el.querySelectorAll('[data-who]').forEach((o) => { if (canSteal(c, o.dataset.who)) t.push(o); });
       return t;
     },
-    drop: (i, t) => {
-      if (answering) return sendAction('game:fight', { card: i });
+    drop: (p, t) => {
+      if (answering) return sendAction('game:fight', { card: p.i });
       ui.sel = [];
-      if (t.dataset.card != null) return sendAction('game:pair', { a: i, b: Number(t.dataset.card) });
-      if (t.dataset.who) return sendAction('game:steal', { a: i, target: t.dataset.who });
-      if (pairType(hand[i], top)) return sendAction('game:match', { a: i });
-      sendAction('game:discard', { a: i });
+      if (p.pair) return sendAction('game:pair', { a: p.pair[0], b: p.pair[1] });
+      if (t.dataset.card != null) return sendAction('game:pair', { a: p.i, b: Number(t.dataset.card) });
+      if (t.dataset.who) return sendAction('game:steal', { a: p.i, target: t.dataset.who });
+      if (pairType(hand[p.i], top)) return sendAction('game:match', { a: p.i });
+      sendAction('game:discard', { a: p.i });
     },
   });
 }

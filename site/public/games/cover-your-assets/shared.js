@@ -9,15 +9,14 @@ export function cardHtml(c, { cls = '', attrs = '' } = {}) {
     <span class="cy-val">${money(t.value)}</span><img class="cy-ico" src="games/cover-your-assets/art/${c}.webp" alt="" draggable="false"><span class="cy-name">${esc(t.name)}</span></div>`;
 }
 
-/** A player's stack: the top set fanned out, the sets under it as a pile. */
-export function stackHtml(stack = [], { small = false } = {}) {
-  if (!stack.length) return `<div class="cy-stack empty ${small ? 'sm' : ''}"><span>No assets yet</span></div>`;
-  const top = stack[stack.length - 1];
-  const under = stack.length - 1;
-  return `<div class="cy-stack ${small ? 'sm' : ''}">
-    ${under ? `<div class="cy-under">${Array.from({ length: Math.min(under, 5) }, (_, i) => `<i style="--k:${i}"></i>`).join('')}<b>+${under}</b></div>` : ''}
-    <div class="cy-top">${top.cards.map((c, i) => cardHtml(c, { attrs: `style="--cc:${TYPES[c].color};--i:${i}"` })).join('')}</div>
-    <div class="cy-setval">${money(setValue(top))} on top</div></div>`;
+/** A player's stack, face down except the top pair, and that pair shows only its top card: a Gold or Silver
+ *  hidden under a Home looks just like two Homes. */
+export const faceOf = (set) => set.cards.find((c) => !TYPES[c].wild) || set.cards[0];
+export function stackHtml(stack = [], { small = false, val = '' } = {}) {
+  if (!stack.length) return `<div class="cy-stack empty ${small ? 'sm' : ''}"><div class="cy-pile"><i class="slot"></i></div></div>`;
+  const under = Math.min(stack.length - 1, 4);
+  return `<div class="cy-stack ${small ? 'sm' : ''}"><div class="cy-pile">${Array.from({ length: under }, (_, i) => `<i style="--k:${under - i}"></i>`).join('')}${cardHtml(faceOf(stack[stack.length - 1]), { cls: 'cy-face' })}</div>
+    <span class="cy-count">${stack.length} set${stack.length > 1 ? 's' : ''}${val ? `<br><b>${val}</b>` : ''}</span></div>`;
 }
 
 export function lastLine(s, name) {
@@ -29,8 +28,8 @@ export function lastLine(s, name) {
     case 'match': return `${name(l.by)} paired the discard: ${t}.`;
     case 'discard': return `${name(l.by)} threw away ${TYPES[l.card]?.name}.`;
     case 'steal': return `${name(l.by)} is trying to steal ${name(l.target)}'s ${t}!`;
-    case 'stole': return `${name(l.by)} stole ${name(l.target)}'s ${t} (${money(l.value)})!`;
-    case 'defended': return `${name(l.target)} held on to their ${t} (${money(l.value)})!`;
+    case 'stole': return `${name(l.by)} stole ${name(l.target)}'s ${t}!`;
+    case 'defended': return `${name(l.target)} held on to their ${t}!`;
     default: return '';
   }
 }
@@ -46,19 +45,18 @@ export function cyStyles() {
     .cy-card.wild .cy-val { color: #3b2a00; filter: none; }
     .cy-ico { flex: 1; min-height: 0; width: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); pointer-events: none; }
     .cy-name { font: 700 calc(var(--w) * .13)/1.05 var(--body, system-ui); text-align: center; }
-    .cy-stack { position: relative; display: flex; align-items: flex-end; gap: .5rem; min-height: 7rem; }
-    .cy-stack.empty span { opacity: .6; font-size: .9rem; align-self: center; }
-    .cy-top { display: flex; }
-    .cy-top .cy-card { --w: 4rem; margin-left: -1.7rem; transform: rotate(calc((var(--i) - 1) * 6deg)); }
-    .cy-top .cy-card:first-child { margin-left: 0; }
-    .cy-under { position: relative; width: 3.2rem; height: 4.6rem; }
-    .cy-under i { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 6px; background: #f1e6cf; box-shadow: inset 0 0 0 2px #b9a37a; transform: translate(calc(var(--k) * 2px), calc(var(--k) * -2px)) rotate(90deg) scale(.8); }
-    .cy-under b { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font: 800 1.1rem var(--display); color: #3b2a00; }
-    .cy-setval { position: absolute; bottom: -1.2rem; right: 0; font-size: .75rem; opacity: .8; }
-    .cy-stack.sm .cy-top .cy-card { --w: 2.8rem; margin-left: -1.6rem; }
-    .cy-stack.sm .cy-under { width: 2.2rem; height: 3.2rem; }
-    .cy-stack.sm { min-height: 4.4rem; }
-    .cy-stack.sm .cy-setval { display: none; }
+    .cy-stack { --w: 4rem; display: flex; align-items: center; gap: .5rem; }
+    .cy-pile { position: relative; width: calc(var(--w) + 10px); height: calc(var(--w) / .7 + 10px); flex: none; }
+    .cy-pile > i { position: absolute; left: 0; top: 0; width: var(--w); aspect-ratio: .7; border-radius: calc(var(--w) * .12);
+      background: repeating-linear-gradient(45deg, #2b5f3a 0 6px, #24502f 6px 12px); box-shadow: inset 0 0 0 2px #e9c46a, 0 2px 0 rgba(0,0,0,.35);
+      transform: translate(calc(var(--k) * 2.5px), calc(var(--k) * 2.5px)); }
+    .cy-pile > i.slot { background: none; box-shadow: none; border: 2px dashed rgba(255,255,255,.3); transform: none; }
+    .cy-pile .cy-face { position: absolute; left: 0; top: 0; --w: inherit; }
+    .cy-count { font-size: .8rem; opacity: .85; text-align: left; line-height: 1.2; }
+    .cy-count b { font-size: 1rem; color: var(--gold); opacity: 1; }
+    .cy-stack.sm { --w: 2.5rem; gap: .3rem; }
+    .cy-stack.sm .cy-count { font-size: .7rem; }
+    .cy-stack.sm .cy-face .cy-name { display: none; }
     /* TV */
     .cy { display: grid; grid-template-columns: 1fr 300px; gap: 1rem; height: calc(100vh - 120px); text-align: left; }
     .cy-players { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: .8rem; align-content: start; }
@@ -88,7 +86,7 @@ export function cyStyles() {
     .cy-phone { display: flex; flex-direction: column; gap: .45rem; text-align: center; user-select: none; -webkit-user-select: none; }
     .cy-status { font: 800 1.15rem var(--display); }
     .cy-status.mine { color: var(--gold); }
-    .cy-mine { display: flex; align-items: center; justify-content: center; gap: .8rem; background: rgba(0,0,0,.2); border-radius: 14px; padding: .4rem .6rem 1.3rem; }
+    .cy-mine { display: flex; align-items: center; justify-content: center; gap: .8rem; background: rgba(0,0,0,.2); border-radius: 14px; padding: .4rem .6rem; }
     .cy-mine b { font: 800 1.3rem var(--display); color: var(--gold); }
     .cy-hand { display: flex; gap: .35rem; justify-content: center; }
     .cy-hand .cy-card { --w: min(21vw, 6rem); cursor: pointer; transition: transform .12s; }
@@ -97,7 +95,9 @@ export function cyStyles() {
     .cy-acts { display: flex; flex-direction: column; gap: .35rem; align-items: center; }
     .cy-acts .btn { width: min(92vw, 22rem); }
     .cy-others { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; justify-content: center; flex-wrap: wrap; }
-    .cy-o { background: rgba(0,0,0,.2); border-radius: 12px; padding: .3rem .5rem; font-size: .75rem; min-width: 6.5rem; }
+    .cy-o { background: rgba(0,0,0,.2); border-radius: 12px; padding: .3rem .5rem .4rem; font-size: .75rem; display: flex; flex-direction: column; align-items: center; gap: .2rem; }
+    .cy-o > b { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cy-mine .cy-pile.fd-ok, .cy-o.fd-ok { outline: 3px dashed var(--gold); outline-offset: 2px; border-radius: 10px; }
     .cy-o.now { box-shadow: inset 0 0 0 2px var(--gold); }
     .cy-hint { font-size: .85rem; opacity: .85; }
     .cy-disc { display: flex; align-items: center; justify-content: center; gap: .6rem; font-size: .85rem; }

@@ -21,7 +21,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
   const ch = s.challenge;
   const cols = s.seats.length <= 2 ? 2 : s.seats.length <= 4 ? 2 : 3;
   const players_ = s.seats.map((id) => `<div class="cy-p ${id === s.current ? 'now' : ''} ${ch && (ch.attacker === id || ch.defender === id) ? 'fight' : ''}">
-    <h3>${name(id)} <span>${money(s.values?.[id] || 0)}</span></h3>${stackHtml(s.stacks[id])}<small>${s.handCounts?.[id] ?? 0} cards in hand${s.goal === 'million' ? ` · ${money(s.totals[id] || 0)} banked` : ''}</small></div>`).join('');
+    <h3>${name(id)}${s.phase === 'roundover' || s.phase === 'over' ? ` <span>${money(s.values?.[id] || 0)}</span>` : ''}</h3>${stackHtml(s.stacks[id])}<small>${s.handCounts?.[id] ?? 0} cards in hand${s.goal === 'million' ? ` · ${money(s.totals[id] || 0)} banked` : ''}</small></div>`).join('');
   let side;
   if (s.phase === 'roundover' || s.phase === 'over') {
     const ids = [...s.seats].sort((a, b) => s.totals[b] - s.totals[a]);
