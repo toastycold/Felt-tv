@@ -51,7 +51,8 @@ export const stage = (inner, { size = 0.13, style = '' } = {}) => `<div class="t
 export function sizeStages(root) {
   root.querySelectorAll('.tut-stage').forEach((st) => {
     const w = st.clientWidth * Number(st.dataset.size || 0.13);
-    for (const v of ['--cw', '--tw', '--az', '--ps']) st.style.setProperty(v, `${w}px`);
+    for (const v of ['--cw', '--tw', '--az', '--ps', '--ds']) st.style.setProperty(v, `${w}px`);
+    st.style.setProperty('--fs', `${w * 0.36}px`);
     st.style.fontSize = `${Math.max(12, st.clientWidth / 26)}px`;
   });
 }

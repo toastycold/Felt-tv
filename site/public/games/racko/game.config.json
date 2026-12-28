@@ -4,14 +4,29 @@
   "version": "1.0.0",
   "subtitle": "Get your ten cards in order, lowest at the front. Rack-O!",
   "description": "Everyone has a rack of ten cards in the order they were dealt. On your turn, take the top discard or draw from the deck, and swap it into your rack. The first to get all ten cards in order, lowest at the front, calls Rack-O for 75 points. Everyone else scores 5 points for each card in order from the front. First to 500 wins.",
-  "tags": ["Cards", "Family", "Quick turns"],
-  "players": { "min": 2, "max": 4, "recommended": 3 },
+  "tags": [
+    "Cards",
+    "Family",
+    "Quick turns"
+  ],
+  "players": {
+    "min": 2,
+    "max": 4,
+    "recommended": 3
+  },
   "averageDurationMinutes": 25,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
   "suggestions": [],
   "party": true,
-  "solo": { "max": 3, "table": "none", "pace": [900, 1400] },
+  "solo": {
+    "max": 3,
+    "table": "none",
+    "pace": [
+      900,
+      1400
+    ]
+  },
   "howTo": {
     "goal": "Be first to 500 points by getting your rack in order.",
     "steps": [
@@ -23,6 +38,10 @@
       "First to 500 wins."
     ],
     "phone": "Tap the deck or the discard, then tap the slot to swap it into.",
-    "tips": ["Picture each slot holding a range: with 60 cards, slot 5 wants 1-6, slot 10 wants 7-12, and so on.", "Don't grab a discard just because it's close; it has to go in your rack."]
-  }
+    "tips": [
+      "Picture each slot holding a range: with 60 cards, slot 5 wants 1-6, slot 10 wants 7-12, and so on.",
+      "Don't grab a discard just because it's close; it has to go in your rack."
+    ]
+  },
+  "tutorial": true
 }

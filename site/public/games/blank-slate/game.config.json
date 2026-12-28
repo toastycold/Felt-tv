@@ -4,14 +4,30 @@
   "version": "1.0.0",
   "subtitle": "Finish the word. Think like exactly one other person.",
   "description": "A cue card shows a word with a blank, like ____ CAKE. Everyone secretly writes one word to fill it in. Match exactly one other player for 3 points; match a crowd for 1. Nobody else? Zero. First to 25 wins.",
-  "tags": ["Party", "Words", "Family"],
-  "players": { "min": 3, "max": 10, "recommended": 6 },
+  "tags": [
+    "Party",
+    "Words",
+    "Family"
+  ],
+  "players": {
+    "min": 3,
+    "max": 10,
+    "recommended": 6
+  },
   "averageDurationMinutes": 20,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
   "suggestions": [],
   "party": true,
-  "solo": { "max": 5, "table": "none", "pace": [1500, 5000], "soloText": "Try to match exactly one robot." },
+  "solo": {
+    "max": 5,
+    "table": "none",
+    "pace": [
+      1500,
+      5000
+    ],
+    "soloText": "Try to match exactly one robot."
+  },
   "howTo": {
     "goal": "Be the first to 25 points.",
     "steps": [
@@ -22,6 +38,10 @@
       "First to 25 wins (or 15 / 35)."
     ],
     "phone": "Type one word and tap Lock it in. You can change it until everyone's done.",
-    "tips": ["The most obvious answer usually matches too many people. Go one step less obvious.", "Plurals count as the same word."]
-  }
+    "tips": [
+      "The most obvious answer usually matches too many people. Go one step less obvious.",
+      "Plurals count as the same word."
+    ]
+  },
+  "tutorial": true
 }

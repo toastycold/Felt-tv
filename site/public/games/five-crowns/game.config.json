@@ -4,14 +4,29 @@
   "version": "1.0.0",
   "subtitle": "Five suits, eleven rounds, and the wild card changes every round.",
   "description": "Round 1 deals 3 cards and 3s are wild; every round deals one more card, up to 13 with Kings wild. Make books and runs, and go out when your whole hand fits. Everyone else gets one last turn. Lowest score after 11 rounds wins.",
-  "tags": ["Cards", "Family", "Classic"],
-  "players": { "min": 2, "max": 7, "recommended": 4 },
+  "tags": [
+    "Cards",
+    "Family",
+    "Classic"
+  ],
+  "players": {
+    "min": 2,
+    "max": 7,
+    "recommended": 4
+  },
   "averageDurationMinutes": 45,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
   "suggestions": [],
   "party": true,
-  "solo": { "max": 5, "table": "none", "pace": [900, 1500] },
+  "solo": {
+    "max": 5,
+    "table": "none",
+    "pace": [
+      900,
+      1500
+    ]
+  },
   "howTo": {
     "goal": "Have the lowest score after all 11 rounds.",
     "steps": [
@@ -24,6 +39,10 @@
       "Lowest total after 11 rounds wins. (Short game: 5 rounds.)"
     ],
     "phone": "Draw, then tap a card and throw it away. Your phone sorts your hand into books and runs for you and tells you when you can go out.",
-    "tips": ["Get rid of high cards that don't fit before someone goes out.", "Never throw away a wild unless you're going out with it."]
-  }
+    "tips": [
+      "Get rid of high cards that don't fit before someone goes out.",
+      "Never throw away a wild unless you're going out with it."
+    ]
+  },
+  "tutorial": true
 }

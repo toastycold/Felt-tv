@@ -44,5 +44,6 @@
       "Hold on to Wilds; they're worth 25 if you get caught with one, but they make phases so much easier.",
       "Skip whoever is closest to going out."
     ]
-  }
+  },
+  "tutorial": true
 }

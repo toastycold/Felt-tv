@@ -4,14 +4,26 @@
   "version": "1.0.0",
   "subtitle": "Crack the secret color code before everyone else.",
   "description": "A secret code of colored pegs is hidden. Everyone tries to crack the same code at the same time on their own phone. After each guess you get clues: a black peg for each right color in the right spot, a white peg for each right color in the wrong spot. The TV only shows everyone's clues, never their colors, until the round is over. Fewest guesses wins.",
-  "tags": ["Logic", "Family", "Everyone at once"],
-  "players": { "min": 1, "max": 8, "recommended": 4 },
+  "tags": [
+    "Logic",
+    "Family",
+    "Everyone at once"
+  ],
+  "players": {
+    "min": 1,
+    "max": 8,
+    "recommended": 4
+  },
   "averageDurationMinutes": 15,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
   "suggestions": [],
   "party": true,
-  "solo": { "max": 4, "table": "none", "soloText": "Race robots to crack the code, or just play against the code by yourself." },
+  "solo": {
+    "max": 4,
+    "table": "none",
+    "soloText": "Race robots to crack the code, or just play against the code by yourself."
+  },
   "howTo": {
     "goal": "Crack the secret code in as few guesses as you can. Your guesses are your points; lowest total wins.",
     "steps": [
@@ -23,6 +35,10 @@
       "Your points for the round are how many guesses you used (12 if you didn't crack it). Lowest total wins."
     ],
     "phone": "Tap colors to fill the row; tap a peg in the row to take it out. Then Guess.",
-    "tips": ["Early on, try guesses that test lots of colors at once.", "Every guess should fit all the clues you've seen so far."]
-  }
+    "tips": [
+      "Early on, try guesses that test lots of colors at once.",
+      "Every guess should fit all the clues you've seen so far."
+    ]
+  },
+  "tutorial": true
 }

@@ -4,14 +4,29 @@
   "version": "1.0.0",
   "subtitle": "Draft colored tiles and build the prettiest wall.",
   "description": "Take every tile of one color from a factory, fill your pattern lines, and move tiles onto your wall at the end of each round. Tiles next to each other score more. Too many tiles? They fall on the floor and cost you. A finished row ends the game.",
-  "tags": ["Tiles", "Strategy", "Family"],
-  "players": { "min": 2, "max": 4, "recommended": 3 },
+  "tags": [
+    "Tiles",
+    "Strategy",
+    "Family"
+  ],
+  "players": {
+    "min": 2,
+    "max": 4,
+    "recommended": 3
+  },
   "averageDurationMinutes": 35,
   "difficultyToLearn": "Easy",
   "cover": "cover.webp",
   "suggestions": [],
   "party": true,
-  "solo": { "max": 3, "table": "none", "pace": [900, 1500] },
+  "solo": {
+    "max": 3,
+    "table": "none",
+    "pace": [
+      900,
+      1500
+    ]
+  },
   "howTo": {
     "goal": "Score the most points by tiling your wall.",
     "steps": [
@@ -23,6 +38,10 @@
       "When anyone finishes a whole row across, the game ends after that round. Bonuses: every full row +2, every full column +7, all five of one color +10."
     ],
     "phone": "Tap a color in a factory or the middle, then tap the green pattern line to put it in (or the floor).",
-    "tips": ["Watch what's left in the middle: whoever takes last may get stuck with a pile of tiles for the floor.", "Fill the middle columns of your wall; they connect to the most tiles."]
-  }
+    "tips": [
+      "Watch what's left in the middle: whoever takes last may get stuck with a pile of tiles for the floor.",
+      "Fill the middle columns of your wall; they connect to the most tiles."
+    ]
+  },
+  "tutorial": true
 }

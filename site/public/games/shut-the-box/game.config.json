@@ -43,5 +43,6 @@
       "Shut your big tiles first; small ones are easier to make later.",
       "With only small tiles left, one die is usually safer."
     ]
-  }
+  },
+  "tutorial": true
 }
