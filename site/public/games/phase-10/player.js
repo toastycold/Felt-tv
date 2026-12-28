@@ -1,6 +1,7 @@
 // Phone view for Phase 10. Draw (deck or discard), then: tap cards for your phase (group 1, then group 2)
 // and lay it down; once it's down, tap cards and then a group on the table to hit; tap one card to discard.
 import { nameOf } from '../../js/ui.js';
+import { flyNew } from '../../js/fly.js';
 import { dragCards } from '../../js/drag.js';
 import { p10Styles, pcard, groupsHtml, sortHand, PHASE_LIST, esc, phaseName } from './shared.js';
 import { PHASES, isSkip, validGroup, groupName } from './rules.js';
@@ -53,6 +54,7 @@ export function renderPlayer(el, ctx) {
     <div class="p10-btns">${btns}</div>${extra}<div class="p10-hand">${handHtml}</div>
     ${groupsHtml(s, name, { tap: step === 'act' && s.made[me] && sel.length > 0 })}
     <div class="p10-piles"><div>${top != null ? pcard(top) : ''}<span>Discard</span></div><div class="p10-note">Deck · ${s.deckLeft}</div></div>${seats}</div>`;
+  flyNew(el, 'p10-hand', hand, [...el.querySelectorAll('.p10-hand .p10-card')], el.querySelector(s.last?.kind === 'take' && s.last.by === me ? '.p10-piles > div:first-child' : '.p10-piles .p10-note'));
   const redraw = () => renderPlayer(el, ctx);
   el.querySelectorAll('[data-draw]').forEach((b) => (b.onclick = () => sendAction('game:draw', { from: b.dataset.draw })));
   el.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { const id = Number(b.dataset.c); ui.sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]; redraw(); }));

@@ -2,6 +2,7 @@
 // or tap it and then tap the pile.
 // To end your turn, tap a hand card and then one of your discard piles.
 import { nameOf } from '../../js/ui.js';
+import { flyNew } from '../../js/fly.js';
 import { skStyles, card, buildHtml, areaHtml, setupHtml, wireSetup, esc } from './shared.js';
 import { fits } from './rules.js';
 import { dragCards } from '../../js/drag.js';
@@ -35,6 +36,7 @@ export function renderPlayer(el, ctx) {
     <div class="sk-note">Your stockpile and discard piles</div>${areaHtml(s, me, { tapStock: mine, tapDisc: mine, sel, discTarget: mine && sel?.from === 'hand' })}
     <div class="sk-note">Your hand</div><div class="sk-hand">${hand.map((v, i) => card(v, { attr: mine ? `data-h="${i}"` : '', cls: sel?.from === 'hand' && sel.i === i ? 'sel' : '' })).join('')}</div>
     <div class="sk-others">${s.seats.filter((x) => x !== me).map((x) => `<span class="${x === s.current ? 'now' : ''}">${name(x)}: ${s.stock[x].n} left</span>`).join('')}</div></div>`;
+  flyNew(el, 'sk-hand', hand, [...el.querySelectorAll('.sk-hand .sk-card')], null);
   const redraw = () => renderPlayer(el, ctx);
   const pick = (v) => { ui.sel = ui.sel && JSON.stringify(ui.sel) === JSON.stringify(v) ? null : v; redraw(); };
   el.querySelectorAll('[data-h]').forEach((b) => (b.onclick = () => pick({ from: 'hand', i: Number(b.dataset.h) })));

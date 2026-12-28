@@ -2,10 +2,19 @@
 import { injectStyles, esc } from '../../js/ui.js';
 import { DECK, SUITS, SUIT_COLORS, rankName, isWild } from './rules.js';
 
+// A jester's hat for the Jokers (drawn, so it looks the same on every phone and TV).
+const JESTER = `<svg class="fc-jester" viewBox="0 0 40 40" aria-hidden="true">
+  <path d="M9 27 C9 18 6 13 3 10 C10 11 14 16 16 23 Z" fill="#d93a3a"/>
+  <path d="M15 24 C15 15 17 9 20 4 C23 9 25 15 25 24 Z" fill="#2a63c9"/>
+  <path d="M31 27 C31 18 34 13 37 10 C30 11 26 16 24 23 Z" fill="#2e8b3e"/>
+  <rect x="8" y="24" width="24" height="7" rx="3" fill="#f2c230" stroke="#9a6b00" stroke-width="1"/>
+  <circle cx="3" cy="10" r="2.6" fill="#f2c230"/><circle cx="20" cy="4" r="2.6" fill="#f2c230"/><circle cx="37" cy="10" r="2.6" fill="#f2c230"/>
+  <circle cx="14" cy="27.5" r="1.2" fill="#9a6b00"/><circle cx="20" cy="27.5" r="1.2" fill="#9a6b00"/><circle cx="26" cy="27.5" r="1.2" fill="#9a6b00"/>
+</svg>`;
 export function fcard(id, { wr = 0, attr = '', cls = '' } = {}) {
   if (id == null) return `<button class="fc-card back ${cls}" ${attr}><b>♛</b></button>`;
   const c = DECK[id];
-  if (c.j) return `<button class="fc-card joker wild ${cls}" ${attr}><b>🃏</b><i>JOKER</i></button>`;
+  if (c.j) return `<button class="fc-card joker wild ${cls}" ${attr}>${JESTER}<i>JOKER</i></button>`;
   return `<button class="fc-card ${isWild(id, wr) ? 'wild' : ''} ${cls}" style="--k:${SUIT_COLORS[c.s]}" ${attr}><i>${rankName(c.r)}</i><b>${SUITS[c.s]}</b><u>${rankName(c.r)}</u></button>`;
 }
 export function sortHand(hand, wr) {
@@ -24,7 +33,9 @@ export function fcStyles() {
     .fc-card i, .fc-card u { position: absolute; font: 900 calc(var(--cw, 2.9rem) * .3) var(--display); font-style: normal; text-decoration: none; line-height: 1; }
     .fc-card i { top: 5%; left: 8%; } .fc-card u { bottom: 5%; right: 8%; transform: rotate(180deg); }
     .fc-card.wild { box-shadow: 0 0 0 2px #f2c230, 0 3px 5px rgba(0,0,0,.3); background: #fff4c7; }
-    .fc-card.joker b { font-size: calc(var(--cw, 2.9rem) * .5); } .fc-card.joker i { left: 50%; transform: translateX(-50%); top: auto; bottom: 4%; font-size: calc(var(--cw, 2.9rem) * .15); color: #7a3fbf; }
+    .fc-card.joker { background: radial-gradient(circle at 50% 40%, #fff9e6, #f3e3b8); }
+    .fc-card.joker .fc-jester { width: 96%; height: auto; margin-bottom: 16%; }
+    .fc-card.joker i { left: 50%; transform: translateX(-50%); top: auto; bottom: 5%; font: 900 calc(var(--cw, 2.9rem) * .17) var(--display); letter-spacing: .04em; color: #6b2fa8; }
     .fc-card.back { background: linear-gradient(135deg, #5b2a86, #2a1450); color: #f2c230; } .fc-card.back b { font-size: calc(var(--cw, 2.9rem) * .5); }
     .fc-card[data-c] { cursor: pointer; }
     .fc-card.sel { transform: translateY(-14%); box-shadow: 0 0 0 3px #ffe27a, 0 6px 10px rgba(0,0,0,.4); }

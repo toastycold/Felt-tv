@@ -35,7 +35,7 @@ EventTarget.prototype.addEventListener = function (type, fn, opts) {
   return addL.call(this, type, fn, opts);
 };
 
-const keyOf = (n) => (n.nodeType === 1 ? (n.id || n.getAttribute('data-key') || n.getAttribute('data-c') || n.getAttribute('data-card') || n.getAttribute('data-id') || null) : null);
+const keyOf = (n) => (n.nodeType === 1 ? (n.id || n.getAttribute('data-key') || n.getAttribute('data-c') || n.getAttribute('data-card') || n.getAttribute('data-id') || n.getAttribute('data-tid') || null) : null);
 const same = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.tagName === b.tagName && a.namespaceURI === b.namespaceURI));
 const isField = (n) => n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT';
 
@@ -52,7 +52,12 @@ function patchAttrs(to, from) {
     for (const h of ['onclick', 'onpointerdown', 'onpointerup', 'oninput', 'onchange', 'onkeydown']) if (to[h]) to[h] = null;
   }
   for (const { name } of [...to.attributes]) if (!from.hasAttribute(name)) to.removeAttribute(name);
-  for (const { name, value } of [...from.attributes]) if (to.getAttribute(name) !== value) to.setAttribute(name, value);
+  for (const { name, value } of [...from.attributes]) {
+    let v = value;
+    // Short-lived effect classes added by fly.js / drag.js stay until they finish.
+    if (name === 'class') { const keep = [...to.classList].filter((c) => /^(fly-|fd-)/.test(c) && !` ${v} `.includes(` ${c} `)); if (keep.length) v = `${v} ${keep.join(' ')}`; }
+    if (to.getAttribute(name) !== v) to.setAttribute(name, v);
+  }
   if (isField(to) && to !== document.activeElement) {
     if (to.type === 'checkbox' || to.type === 'radio') to.checked = from.hasAttribute('checked');
     else if (to.tagName === 'TEXTAREA') { if (to.value !== from.value) to.value = from.value; }

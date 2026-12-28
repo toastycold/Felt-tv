@@ -2,6 +2,7 @@
 // to pick them up, then tap a group to drop them there, or New group. Red groups aren't valid yet.
 // Play it when everything's valid, or Draw a tile.
 import { nameOf } from '../../js/ui.js';
+import { flyNew } from '../../js/fly.js';
 import { dragCards } from '../../js/drag.js';
 import { rmStyles, groupHtml, tile, esc } from './shared.js';
 import { TILES, groupInfo, isJ } from './rules.js';
@@ -56,8 +57,9 @@ export function renderPlayer(el, ctx) {
     <div class="rm-table">${ui.table.map((g, i) => groupHtml(g, { attr: mine && ui.sel.length ? `data-g="${i}"` : '', cls: mine && ui.sel.length ? 'target' : '', tileAttr: tAttr, tileCls: tCls })).join('') || '<p class="rm-note">The table is empty.</p>'}</div>
     ${mine ? `<div class="rm-btns">${ui.sel.length ? `<button class="btn btn-ghost" data-newg>New group</button>${ui.sel.every((t) => fromRack.has(t)) ? '<button class="btn btn-ghost" data-back>Back to rack</button>' : ''}` : ''}
       ${changed ? `<button class="btn btn-primary" data-play ${canPlay ? '' : 'disabled'}>Play it</button><button class="btn btn-ghost" data-reset>Undo all</button>` : `<button class="btn btn-primary" data-draw>${s.poolLeft ? 'Draw a tile' : 'Pass'}</button>`}</div>` : ''}
-    <div class="rm-rack">${rackShown.map((id) => tile(id, { attr: mine ? `data-t="${id}"` : '', cls: sel.has(id) ? 'sel' : '' })).join('') || '<span class="rm-note">Rack empty!</span>'}</div>
+    <div class="rm-rack">${rackShown.map((id) => tile(id, { attr: `data-tid="${id}" ${mine ? `data-t="${id}"` : ''}`, cls: sel.has(id) ? 'sel' : '' })).join('') || '<span class="rm-note">Rack empty!</span>'}</div>
     <div class="rm-pick" style="font-size:.8rem"><button class="btn btn-ghost" data-sort style="padding:.2rem .6rem">Sort by ${ui.sort === 'color' ? 'number' : 'color'}</button> ${seats} · pool ${s.poolLeft}</div></div>`;
+  { const real = [...rack].sort((a, b) => sortKey(a) - sortKey(b)); flyNew(el, 'rm-rack', real, real.map((id) => el.querySelector(`.rm-rack [data-tid="${id}"]`)), null); }
   const redraw = () => renderPlayer(el, ctx);
   const take = () => { const t = new Set(ui.sel); ui.table = ui.table.map((g) => g.filter((x) => !t.has(x))).filter((g) => g.length); ui.rack = ui.rack.filter((x) => !t.has(x)); const got = ui.sel; ui.sel = []; return got; };
   el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const id = Number(b.dataset.t); ui.sel = sel.has(id) ? ui.sel.filter((x) => x !== id) : [...ui.sel, id]; redraw(); }));

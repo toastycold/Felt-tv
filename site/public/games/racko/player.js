@@ -1,6 +1,7 @@
 // Phone view for Racko: take the discard or draw from the deck, then tap the slot to put it in
 // (or throw a deck card away).
 import { nameOf } from '../../js/ui.js';
+import { flyNew } from '../../js/fly.js';
 import { dragCards } from '../../js/drag.js';
 import { rkStyles, rcard, rackHtml, setupHtml, wireSetup, lastLine, esc } from './shared.js';
 import { inOrder } from './rules.js';
@@ -30,6 +31,7 @@ export function renderPlayer(el, ctx) {
   el.innerHTML = `<div class="rk-phone"><div class="rk-big">${say}</div><div class="rk-piles">${piles}</div>
     ${rackHtml(rack, s.max, { tap: mine && !!s.from, good: inOrder(rack), pop })}
     <p class="rk-note">${esc(lastLine(s, (x) => (x === me ? 'You' : nameOf(x, players))))}</p><div class="rk-scores">${scores}</div></div>`;
+  flyNew(el, 'rk-drawn', mine && s.from ? [priv.drawn] : [], [el.querySelector('.rk-piles .sel')], null);
   el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => { navigator.vibrate?.(10); sendAction(`game:${b.dataset.act}`, {}); }));
   el.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => sendAction('game:swap', { slot: Number(b.dataset.slot) })));
   // Drag the discard (or the card you drew) straight into a slot of your rack.
