@@ -23,12 +23,13 @@ export function rowHtml(s, id, { pick = [], tap = false, anim = [], cols = 0 } =
 export function setupHtml(s, boss) {
   const b = (attr, on, label, sub) => `<button class="sb-opt ${on ? 'on' : ''}" ${attr} ${boss ? '' : 'disabled'}><b>${label}</b><small>${sub}</small></button>`;
   return `<div class="sb-setup"><h2>🎲 Shut the Box</h2>
-    <div class="sb-optrow">${[1, 3, 5].map((n) => b(`data-rounds="${n}"`, s.rounds === n, `${n} round${n > 1 ? 's' : ''}`, n === 1 ? 'Quick game' : 'Lowest total wins')).join('')}</div>
+    <div class="sb-tally">${b('data-addround', true, `${s.rounds} round${s.rounds > 1 ? 's' : ''}`, 'Tap to add a round')}${s.rounds > 1 ? `<button class="sb-opt sb-reset" data-resetround ${boss ? '' : 'disabled'} aria-label="Back to 1 round">↺</button>` : ''}</div>
     <div class="sb-optrow">${[[9, 'The classic, quickest'], [10, '2 dice'], [12, 'Like the big box'], [15, 'Rolls 3 dice!']].map(([n, sub]) => b(`data-top="${n}"`, s.top === n, `Tiles 1–${n}`, sub)).join('')}</div>
     ${boss ? '<button class="btn btn-primary btn-big" data-begin>Start</button>' : '<p class="sb-note">The host is picking…</p>'}</div>`;
 }
 export function wireSetup(root, send) {
-  root.querySelectorAll('[data-rounds]').forEach((x) => (x.onclick = () => send('game:set', { rounds: Number(x.dataset.rounds) })));
+  root.querySelector('[data-addround]')?.addEventListener('click', () => send('game:set', { rounds: 'add' }));
+  root.querySelector('[data-resetround]')?.addEventListener('click', () => send('game:set', { rounds: 1 }));
   root.querySelectorAll('[data-top]').forEach((x) => (x.onclick = () => send('game:set', { top: Number(x.dataset.top) })));
   root.querySelector('[data-begin]')?.addEventListener('click', () => send('game:begin'));
 }
@@ -36,7 +37,7 @@ export function wireSetup(root, send) {
 export function lastLine(s, name) {
   const l = s.last; if (!l) return '';
   if (l.kind === 'roll') return `${name(l.by)} rolled ${l.dice.join(' + ')}${l.dice.length > 1 ? ` = ${l.dice.reduce((a, b) => a + b, 0)}` : ''}.${s.stuck ? ' No way to make it!' : ''}`;
-  if (l.kind === 'shut-tiles') return `${name(l.by)} shut ${l.tiles.join(' + ')}.`;
+  if (l.kind === 'shut-tiles') return `${name(l.by)} shut ${l.tiles.join(' + ')}.${l.again ? ' Doubles: roll again!' : ''}`;
   if (l.kind === 'shut') return `${name(l.by)} SHUT THE BOX! 🎉 Zero points.`;
   if (l.kind === 'stuck') return `${name(l.by)} is stuck with ${l.pts} point${l.pts === 1 ? '' : 's'}.`;
   return '';
@@ -55,7 +56,12 @@ export function sbStyles() {
     .sb-tile.down span { opacity: 0; }
     .sb-tile.flip { animation: sb-flip .45s ease-in both; }
     @keyframes sb-flip { from { transform: none; filter: none; } }
-    .sb-tile.pick { transform: translateY(-14%); outline: 3px solid #ffe27a; outline-offset: 1px; filter: brightness(1.15); }
+    .sb-tile.pick { transform: perspective(300px) rotateX(78deg); filter: brightness(.7); box-shadow: none; }
+    .sb-tile.pick span { opacity: .25; }
+    .sb-tile.nope { animation: sb-nope .3s; } @keyframes sb-nope { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+    .sb-tally { display: flex; gap: .5rem; justify-content: center; align-items: stretch; }
+    .sb-tally .sb-opt { min-width: 12rem; } .sb-tally .sb-opt b { font-size: 1.5rem; }
+    .sb-tally .sb-reset { min-width: 0; padding: .5rem .8rem; font-size: 1.2rem; }
     .sb-tile:focus-visible { outline: 3px solid #ffe27a; }
     .sb-dice { display: flex; gap: .6em; justify-content: center; min-height: 3.2em; font-size: clamp(14px, 2.4vh, 26px); }
     .sb-die { width: 3em; height: 3em; background: #fffdf6; border-radius: .55em; display: grid; grid-template-columns: repeat(3, 1fr); padding: .38em; gap: .12em; box-shadow: 0 .25em 0 #c9c2ad, 0 .5em 1em rgba(0,0,0,.35); }

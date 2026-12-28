@@ -7,7 +7,7 @@ import { combos, diceChoices, diceFor, sum } from './rules.js';
 
 export default class ShutEngine extends BaseGameEngine {
   onInit() {
-    this.state = { phase: 'lobby', rounds: 3, top: 12, seats: [], open: {}, turn: 0, starter: 0, round: 0, dice: [], rolled: false, stuck: false, totals: {}, roundPts: {}, done: {}, shut: {}, moveN: 0, last: null, winner: [] };
+    this.state = { phase: 'lobby', rounds: 1, top: 12, seats: [], open: {}, turn: 0, starter: 0, round: 0, dice: [], rolled: false, stuck: false, totals: {}, roundPts: {}, done: {}, shut: {}, moveN: 0, last: null, winner: [] };
   }
 
   onGameStart() {
@@ -65,7 +65,8 @@ export default class ShutEngine extends BaseGameEngine {
     const s = this.state, me = meta.playerId, boss = meta.isBoard || meta.isVip;
     if (type === 'game:set') {
       if (s.phase !== 'setup' || !boss) return;
-      if ([1, 3, 5].includes(p.rounds)) s.rounds = p.rounds;
+      if (p.rounds === 'add') s.rounds = s.rounds >= 20 ? 1 : s.rounds + 1;
+      else if (Number.isInteger(p.rounds) && p.rounds >= 1 && p.rounds <= 20) s.rounds = p.rounds;
       if ([9, 10, 12, 15].includes(p.top)) s.top = p.top;
       return this.sync();
     }
@@ -94,10 +95,13 @@ export default class ShutEngine extends BaseGameEngine {
       const pick = [...new Set((p.tiles || []).map(Number))];
       if (!pick.length || !pick.every((t) => open.includes(t)) || sum(pick) !== sum(s.dice)) return;
       s.open[me] = open.filter((t) => !pick.includes(t));
-      s.last = { by: me, kind: 'shut-tiles', tiles: pick, n: s.moveN };
+      // House rule: doubles roll again.
+      const again = s.dice.length > 1 && new Set(s.dice).size < s.dice.length && s.open[me].length > 0;
+      s.last = { by: me, kind: 'shut-tiles', tiles: pick, n: s.moveN, again };
       s.flip = { by: me, tiles: pick, n: s.moveN };   // only these tiles animate
       s.moveN += 1;
       if (!s.open[me].length) this.finishTurn();   // shut the box!
+      else if (again) { s.rolled = false; }         // same player rolls again
       else this.passTurn();                         // one roll per turn
     } else return;
     this.sync();

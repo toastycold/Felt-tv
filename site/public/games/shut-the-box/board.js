@@ -27,7 +27,7 @@ export function renderBoard(el, { state: s, players, sendAction }) {
     side = `<div class="sb-turn">${name(s.current)}'s turn</div>${diceHtml(s.dice, rolling, colorOf(s, s.current))}
       <div class="sb-big">${s.dice.length ? (s.stuck ? 'No way to make it!' : `Shut tiles that add up to ${total}`) : 'Roll the dice'}</div>
       <p class="sb-note">${esc(lastLine(s, (x) => nameOf(x, players)))}</p>
-      <p class="sb-note">Round ${s.round} of ${s.rounds}. One roll each, around the table. Can't make your roll? You're out, and what's still open is your score. Lowest total wins.</p>`;
+      <p class="sb-note">Round ${s.round} of ${s.rounds}. One roll each, around the table (doubles roll again). Can't make your roll? You're out, and what's still open is your score. Lowest total wins.</p>`;
   }
   el.innerHTML = `<div class="sb-tv"><div class="sb-box"><div class="sb-rows" style="--rows:${s.seats.length}">${seats}</div></div><div class="sb-side">${side}</div></div>`;
   el.querySelector('[data-next]')?.addEventListener('click', () => sendAction(s.phase === 'over' ? 'game:play-again' : 'game:next-round'));

@@ -37,7 +37,7 @@ export function renderPlayer(el, ctx) {
   } else if (s.stuck) say = `No way to make ${total}. You're out for this round.`;
   else {
     say = `Shut tiles that add up to ${total}`;
-    btns = `<div class="sb-sum ${picked === total ? 'ok' : picked > total ? 'bad' : ''}">${ui.pick.length ? `${ui.pick.join(' + ')} = ${picked}` : 'Tap your tiles'}</div><button class="btn btn-primary btn-big" data-shut ${picked === total ? '' : 'disabled'}>Shut ${picked === total ? 'them' : ''}</button>`;
+    btns = `<div class="sb-sum">${ui.pick.length ? `${ui.pick.join(' + ')} = ${picked} <small>(tap a tile again to stand it back up)</small>` : 'Tap your tiles'}</div>`;
   }
   const others = s.seats.filter((x) => x !== me).map((x) => `<div class="sb-seat mini ${x === s.current ? 'now' : ''}"><div class="sb-name"><span>${name(x)}</span><small>${s.shut?.[x] ? 'shut the box!' : s.done?.[x] ? `out: ${s.roundPts[x]} pts` : ''} · total ${s.totals[x] || 0}</small></div>${rowHtml(s, x, { anim: flip && flip.by === x ? flip.tiles : [] })}</div>`).join('');
   el.innerHTML = `<div class="sb-phone"><div class="sb-turn ${mine ? 'mine' : ''}">${say}</div>
@@ -50,10 +50,16 @@ export function renderPlayer(el, ctx) {
   el.querySelectorAll('[data-roll]').forEach((b) => (b.onclick = () => { navigator.vibrate?.(20); sendAction('game:roll', { n: Number(b.dataset.roll) }); }));
   el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => {
     const t = Number(b.dataset.t);
-    ui.pick = ui.pick.includes(t) ? ui.pick.filter((x) => x !== t) : [...ui.pick, t].sort((a, c) => a - c);
+    if (ui.pick.includes(t)) ui.pick = ui.pick.filter((x) => x !== t);
+    else {
+      if (picked + t > total) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); navigator.vibrate?.(30); return; }
+      ui.pick = [...ui.pick, t].sort((a, c) => a - c);
+    }
+    navigator.vibrate?.(10);
+    // The tile drops as soon as you tap it; once they add up to the roll, they're shut.
+    if (sum(ui.pick) === total) { sendAction('game:shut', { tiles: ui.pick }); }
     redraw();
   }));
-  el.querySelector('[data-shut]')?.addEventListener('click', () => sendAction('game:shut', { tiles: ui.pick }));
 }
 
 export { soloMove } from './solo.js';
