@@ -1,32 +1,41 @@
-// Racko robots: every slot has a target number (spread evenly from 1 to the top card). A card goes in
-// the slot whose target it's closest to, if it's a better fit than what's there.
+// Racko robots. They judge a rack by how hard it is to finish:
 import { SLOTS } from './rules.js';
-
-function bestSlot(rack, v, max) {
-  const target = (i) => ((i + 0.5) / SLOTS) * max;
-  let best = -1, gain = 0;
-  for (let i = 0; i < SLOTS; i++) {
-    const g = Math.abs(rack[i] - target(i)) - Math.abs(v - target(i));
-    // Keep the order from the front intact when we can.
-    const ok = (i === 0 || v > rack[i - 1] || Math.abs(rack[i - 1] - target(i - 1)) > max / 10) && (i === SLOTS - 1 || v < rack[i + 1] || Math.abs(rack[i + 1] - target(i + 1)) > max / 10);
-    const score = g + (ok ? max / 20 : 0);
-    if (score > gain) { gain = score; best = i; }
+// How hard is this rack to finish? Keep some cards that are already in order, and for every gap between
+// kept cards, count how hard it is to find cards that fit there (a narrow gap needs exact cards).
+// The rack's cost is the cheapest way to choose which cards to keep.
+export function rackCost(r, max) {
+  const n = r.length, val = (i) => (i < 0 ? 0 : i >= n ? max + 1 : r[i]);
+  const dp = new Array(n + 2).fill(Infinity); // dp[j+1]: cheapest with card j kept (j=-1 start, j=n end)
+  dp[0] = 0;
+  for (let j = 0; j <= n; j++) {
+    for (let i = -1; i < j; i++) {
+      if (dp[i + 1] === Infinity) continue;
+      const a = val(i), b = val(j), k = j - i - 1, room = b - a - 1;
+      if (b <= a || room < k) continue;
+      const g = k ? k * k * max / room : 0;
+      if (dp[i + 1] + g < dp[j + 1]) dp[j + 1] = dp[i + 1] + g;
+    }
   }
-  return { slot: best, gain };
+  return dp[n + 1];
 }
-export function soloMove({ state: s, priv = {}, me, level = 'medium' }) {
+function best(rack, v, max) {
+  const base = rackCost(rack, max);
+  let slot = -1, gain = 0;
+  for (let i = 0; i < SLOTS; i++) { const r = rack.slice(); r[i] = v; const g = base - rackCost(r, max); if (g > gain) { gain = g; slot = i; } }
+  return { slot, gain };
+}
+export function soloMove({ state: s, priv = {}, level = 'medium', me }) {
   if (s.phase !== 'play' || s.current !== me) return null;
   const rack = priv.rack || [], max = s.max;
+  // Easier robots sometimes pass up a good card.
+  const miss = level === 'easy' ? 0.45 : level === 'medium' ? 0.18 : 0;
   if (!s.from) {
     const top = s.discard[s.discard.length - 1];
-    const b = top != null ? bestSlot(rack, top, max) : { slot: -1, gain: 0 };
-    const need = level === 'easy' ? max / 4 : level === 'hard' ? max / 12 : max / 8;
-    return [b.slot >= 0 && b.gain > need ? 'game:take' : 'game:draw', {}];
+    const b = top != null ? best(rack, top, max) : { slot: -1, gain: 0 };
+    return [b.slot >= 0 && b.gain > 2 && Math.random() >= miss ? 'game:take' : 'game:draw', {}];
   }
-  const v = priv.drawn;
-  const b = bestSlot(rack, v, max);
+  const b = best(rack, priv.drawn, max);
   if (s.from === 'discard') return ['game:swap', { slot: b.slot >= 0 ? b.slot : 0 }];
-  const need = level === 'easy' ? 0 : max / 30;
-  if (b.slot >= 0 && b.gain > need) return ['game:swap', { slot: b.slot }];
+  if (b.slot >= 0 && b.gain > 0 && Math.random() >= miss) return ['game:swap', { slot: b.slot }];
   return ['game:toss', {}];
 }
