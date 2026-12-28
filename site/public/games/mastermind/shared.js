@@ -67,6 +67,14 @@ export function mmStyles() {
     .mm-pal { display: flex; gap: .45rem; justify-content: center; flex-wrap: wrap; }
     .mm-pal button { border: 0; padding: 0; background: none; cursor: pointer; --ps: 2.5rem; }
     .mm-pal button[disabled] { opacity: .3; }
+    .mm-pal button.full { opacity: .75; }
+    .mm-pal.fd-ok { outline: 2px dashed rgba(255,255,255,.4); outline-offset: 4px; border-radius: 12px; }
+    .mm-build button.fd-ok .mm-peg { box-shadow: 0 0 0 2px rgba(255,226,122,.6), inset 0 2px 4px rgba(0,0,0,.6); }
+    .mm-build button.fd-over .mm-peg { box-shadow: 0 0 0 4px #ffe27a; }
+    .mm-key { display: flex; gap: 1rem; justify-content: center; font-size: .8rem; opacity: .9; }
+    .mm-key span { display: inline-flex; align-items: center; gap: .3rem; }
+    .mm-key i { width: .7rem; height: .7rem; border-radius: 50%; } .mm-key i.b { background: #111; box-shadow: 0 0 0 1px rgba(255,255,255,.5); } .mm-key i.w { background: #fff; }
+    .mm-pal button, .mm-build button { touch-action: none; }
     .mm-btns { display: flex; gap: .5rem; justify-content: center; }
     .mm-big { font: 800 1.15rem var(--display); }
   `);
