@@ -150,25 +150,42 @@ export function bevel(ctx, x, y, w, h, color) {
   ctx.strokeRect(x0, y0, w - 1, h - 1);
 }
 
-/** Draw a 200-char board onto a canvas. */
-export function paint(canvas, cells, { ghost = null, dim = false } = {}) {
+// Each kind of square is drawn once per size, then stamped: drawing five shapes per block on every
+// board was what bogged TVs down with 3+ players.
+const tiles = {};
+function tile(c, w, h) {
+  const key = `${c}|${w}|${h}`;
+  if (tiles[key]) return tiles[key];
+  const t = document.createElement('canvas');
+  t.width = w; t.height = h;
+  const ctx = t.getContext('2d');
+  ctx.fillStyle = '#0f2f24';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,.025)';   // faint column lines
+  ctx.fillRect(0, 0, 1, h); ctx.fillRect(w - 1, 0, 1, h);
+  if (c !== '.') bevel(ctx, 0, 0, w, h, COLORS[c] || '#999');
+  return (tiles[key] = t);
+}
+
+/**
+ * Draw a 200-char board onto a canvas. Only the squares that changed since last time are redrawn,
+ * unless something was drawn on top (a ghost piece).
+ */
+export function paint(canvas, cells, { ghost = null } = {}) {
+  const old = ghost ? '' : canvas._cells || '';
+  if (old === cells) return;
+  canvas._cells = ghost ? '' : cells;
   const ctx = canvas.getContext('2d');
   const cw = canvas.width / W, ch = canvas.height / H;
-  ctx.fillStyle = '#0f2f24';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = 'rgba(255,255,255,.05)';
-  for (let x = 1; x < W; x++) { ctx.beginPath(); ctx.moveTo(x * cw, 0); ctx.lineTo(x * cw, canvas.height); ctx.stroke(); }
+  for (let i = 0; i < W * H; i++) {
+    const c = cells[i] || '.';
+    if (old && old[i] === c) continue;
+    ctx.drawImage(tile(c, cw, ch), (i % W) * cw, Math.floor(i / W) * ch);
+  }
   if (ghost) {
     ctx.fillStyle = 'rgba(255,255,255,.14)';
-    ghost.forEach(([gx, gy]) => gy >= 0 && ctx.fillRect(gx * cw + 1, gy * ch + 1, cw - 2, ch - 2));
+    ghost.forEach(([gx, gy]) => gy >= 0 && cells[gy * W + gx] === '.' && ctx.fillRect(gx * cw + 1, gy * ch + 1, cw - 2, ch - 2));
   }
-  for (let i = 0; i < W * H; i++) {
-    const c = cells[i];
-    if (c === '.' || !c) continue;
-    const x = (i % W) * cw, y = Math.floor(i / W) * ch;
-    bevel(ctx, x, y, cw, ch, COLORS[c] || '#999');
-  }
-  if (dim) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
 }
 
 /** Small preview shapes for the Next and Hold boxes. */

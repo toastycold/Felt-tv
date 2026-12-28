@@ -411,8 +411,9 @@ function runRoom({ code, game, user, resume }) {
       // Games whose screens change size a lot between phases keep one zoom for the whole game
       // (it only ever shrinks), so the TV doesn't keep zooming in and out (config steadyZoom).
       const phaseKey = game.config.steadyZoom ? String(engine.state?.phase === 'over') : `${engine.state?.phase}|${engine.state?.round ?? ''}`;
-      if (phaseKey !== lastPhaseKey) { lastPhaseKey = phaseKey; fitMayGrow = true; }
-      fitToScreen();
+      if (phaseKey !== lastPhaseKey) { lastPhaseKey = phaseKey; fitMayGrow = true; fitToScreen(); }
+      // Fast games whose screen never changes size mid-round skip the re-measuring (config steadyLayout).
+      else if (!game.config.steadyLayout) fitToScreen();
     }
   }
   render();

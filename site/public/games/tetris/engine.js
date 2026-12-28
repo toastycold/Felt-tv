@@ -85,7 +85,7 @@ export default class TetrisEngine extends BaseGameEngine {
         const cells = String(p.cells || '');
         if (cells.length !== W * H) return;
         s.boards[me] = { cells, score: Math.max(0, p.score | 0), lines: Math.max(0, p.lines | 0), level: Math.max(1, p.level | 0) };
-        break;
+        return;   // no sync: the TV already has the live board, and the next landed piece saves this too
       }
       case 'game:placed': {     // every piece that lands: { lines } it cleared (0 for none)
         if (s.phase !== 'play' || !s.boards[me] || s.dead.includes(me)) return;

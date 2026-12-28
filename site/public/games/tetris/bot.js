@@ -63,7 +63,14 @@ export function startBot({ me, level, send, setLive }) {
   let sp = SPEED[level] || SPEED.medium;
   let game = null, round = -1, applied = 0, timer = 0, plan = null, lastFall = 0, cleared = 0, alive = true, lastSnap = 0, s = null;
   const snapData = () => ({ cells: game.snapshot(), score: game.score, lines: game.lines, level: game.level });
-  const live = () => setLive({ ...snapData(), r: round });
+  // Like a phone: about 8 updates a second, not one per move.
+  let lastLive = 0;
+  const live = (force = true) => {
+    const now = performance.now();
+    if (!force && now - lastLive < 120) return;
+    lastLive = now;
+    setLive({ ...snapData(), r: round, t: Date.now() });
+  };
 
   function tick() {
     if (!alive || !game || game.over || s?.phase !== 'play') return;
@@ -82,7 +89,7 @@ export function startBot({ me, level, send, setLive }) {
       else { if (level === 'easy') game.step(); else game.hardDrop(); }
     }
     if (now - lastFall > game.interval) { lastFall = now; game.step(); }
-    live();
+    live(false);
     if (now - lastSnap > 2000) { lastSnap = now; send('game:snap', snapData()); }
     schedule(sp.step);
   }
