@@ -11,7 +11,7 @@ export const PATTERNS = {
   frame: { name: 'Picture frame', blurb: 'All the way around the edge' },
   blackout: { name: 'Blackout', blurb: 'Every square on the card' },
 };
-export const SPEEDS = [0, 8, 12, 20];   // seconds between calls; 0 = the TV/VIP taps Next
+export const SPEEDS = [0, 5, 8, 12, 20];   // seconds between calls; 0 = the TV/VIP taps Next
 const CLAIM_GRACE_MS = 3000;            // others who also had bingo on the same number still win
 
 /** Lines a pattern needs (each line is a list of card cells 0-24, read across). Any one line wins for 'line'. */
