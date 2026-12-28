@@ -65,7 +65,8 @@ export default class ShutEngine extends BaseGameEngine {
     const s = this.state, me = meta.playerId, boss = meta.isBoard || meta.isVip;
     if (type === 'game:set') {
       if (s.phase !== 'setup' || !boss) return;
-      if (p.rounds === 'add') s.rounds = s.rounds >= 20 ? 1 : s.rounds + 1;
+      if (p.rounds === 'add') s.rounds = Math.min(20, s.rounds + 1);
+      else if (p.rounds === 'less') s.rounds = Math.max(1, s.rounds - 1);
       else if (Number.isInteger(p.rounds) && p.rounds >= 1 && p.rounds <= 20) s.rounds = p.rounds;
       if ([9, 10, 12, 15].includes(p.top)) s.top = p.top;
       return this.sync();

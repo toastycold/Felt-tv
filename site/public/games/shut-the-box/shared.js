@@ -23,13 +23,12 @@ export function rowHtml(s, id, { pick = [], tap = false, anim = [], cols = 0 } =
 export function setupHtml(s, boss) {
   const b = (attr, on, label, sub) => `<button class="sb-opt ${on ? 'on' : ''}" ${attr} ${boss ? '' : 'disabled'}><b>${label}</b><small>${sub}</small></button>`;
   return `<div class="sb-setup"><h2>🎲 Shut the Box</h2>
-    <div class="sb-tally">${b('data-addround', true, `${s.rounds} round${s.rounds > 1 ? 's' : ''}`, 'Tap to add a round')}${s.rounds > 1 ? `<button class="sb-opt sb-reset" data-resetround ${boss ? '' : 'disabled'} aria-label="Back to 1 round">↺</button>` : ''}</div>
+    <div class="sb-tally"><button class="sb-opt sb-step" data-round="-1" ${boss && s.rounds > 1 ? '' : 'disabled'} aria-label="One less round">−</button><div class="sb-opt on sb-count"><b>${s.rounds}</b><small>round${s.rounds > 1 ? 's' : ''}</small></div><button class="sb-opt sb-step" data-round="1" ${boss && s.rounds < 20 ? '' : 'disabled'} aria-label="One more round">+</button></div>
     <div class="sb-optrow">${[[9, 'The classic, quickest'], [10, '2 dice'], [12, 'Like the big box'], [15, 'Rolls 3 dice!']].map(([n, sub]) => b(`data-top="${n}"`, s.top === n, `Tiles 1–${n}`, sub)).join('')}</div>
     ${boss ? '<button class="btn btn-primary btn-big" data-begin>Start</button>' : '<p class="sb-note">The host is picking…</p>'}</div>`;
 }
 export function wireSetup(root, send) {
-  root.querySelector('[data-addround]')?.addEventListener('click', () => send('game:set', { rounds: 'add' }));
-  root.querySelector('[data-resetround]')?.addEventListener('click', () => send('game:set', { rounds: 1 }));
+  root.querySelectorAll('[data-round]').forEach((x) => (x.onclick = () => send('game:set', { rounds: Number(x.dataset.round) > 0 ? 'add' : 'less' })));
   root.querySelectorAll('[data-top]').forEach((x) => (x.onclick = () => send('game:set', { top: Number(x.dataset.top) })));
   root.querySelector('[data-begin]')?.addEventListener('click', () => send('game:begin'));
 }
@@ -60,8 +59,9 @@ export function sbStyles() {
     .sb-tile.pick span { opacity: .25; }
     .sb-tile.nope { animation: sb-nope .3s; } @keyframes sb-nope { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
     .sb-tally { display: flex; gap: .5rem; justify-content: center; align-items: stretch; }
-    .sb-tally .sb-opt { min-width: 12rem; } .sb-tally .sb-opt b { font-size: 1.5rem; }
-    .sb-tally .sb-reset { min-width: 0; padding: .5rem .8rem; font-size: 1.2rem; }
+    .sb-tally .sb-count { min-width: 6rem; text-align: center; cursor: default; } .sb-tally .sb-count b { font-size: 1.8rem; line-height: 1; }
+    .sb-tally .sb-step { min-width: 3.4rem; font: 800 2rem/1 var(--display, system-ui); display: grid; place-items: center; }
+    .sb-tally .sb-step:disabled { opacity: .35; cursor: default; }
     .sb-tile:focus-visible { outline: 3px solid #ffe27a; }
     .sb-dice { display: flex; gap: .6em; justify-content: center; min-height: 3.2em; font-size: clamp(14px, 2.4vh, 26px); }
     .sb-die { width: 3em; height: 3em; background: #fffdf6; border-radius: .55em; display: grid; grid-template-columns: repeat(3, 1fr); padding: .38em; gap: .12em; box-shadow: 0 .25em 0 #c9c2ad, 0 .5em 1em rgba(0,0,0,.35); }
