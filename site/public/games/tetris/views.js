@@ -186,8 +186,8 @@ function celebrate(wrap, canvas, n, rows = [], colors = null, tv = false) {
 
 /** Change some text only if it's different (a text change makes the page re-check its layout and animations). */
 function setText(el, v) {
-  if (!el || el._txt === v) return;
-  el._txt = v;
+  // Look at what's really there: a new screen (js/morph.js) reuses this element but empties it.
+  if (!el || el.textContent === v) return;
   // Editing the text in place, not replacing it, keeps the TV from re-measuring the whole screen.
   if (el.firstChild?.nodeType === 3 && !el.firstChild.nextSibling) el.firstChild.data = v; else el.textContent = v;
 }
