@@ -22,9 +22,10 @@ setInterval(check, 60_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 
 // A Refresh button (the TV's top bar and game bar): grab the newest version right now.
-// Firebase serves every file "no-cache", so a reload checks each one; old service-worker copies go first.
+// Firebase serves every file "no-cache", so a reload checks each one. The service worker always asks the
+// network first, so its offline copies never hold an update back and are kept.
 export async function refreshNow() {
-  try { const keys = await caches?.keys?.(); await Promise.all((keys || []).map((k) => caches.delete(k))); } catch { /* none */ }
+  try { const keys = await caches?.keys?.(); await Promise.all((keys || []).filter((k) => !k.startsWith('felt-files')).map((k) => caches.delete(k))); } catch { /* none */ }   // keep the offline copies
   try { const regs = await navigator.serviceWorker?.getRegistrations?.(); await Promise.all((regs || []).map((r) => r.update().catch(() => {}))); } catch { /* none */ }
   try { sessionStorage.setItem('felt-refreshed', '1'); } catch { /* fine */ }
   // A fresh address so nothing in between (the TV app's web view included) hands back an old page.
