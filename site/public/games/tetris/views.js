@@ -349,14 +349,15 @@ function releaseAll() { holds.forEach((t) => clearTimeout(t)); holds.clear(); }
 function stopGame() { cancelAnimationFrame(raf); raf = 0; game = null; releaseAll(); }
 
 let peekFn = null, oppIds = [];
-export function renderPlayer(el, { state: s, me, players, sendAction, setLive, peek }) {
+export function renderPlayer(el, { state: s, me, players, sendAction, setLive, peek, noTv }) {
   styles();
   send = sendAction;
   live = setLive ? (d) => setLive({ ...d, r: s.round, t: Date.now() }) : null;   // t: the TV keeps whichever copy is newer
   peekFn = peek || null;   // solo: the robots' boards, drawn small above yours
   if (!s.boards || s.phase === 'lobby') { el.innerHTML = '<p class="center muted">Stacking blocks…</p>'; return; }
   const mine = s.boards[me];
-  const isVip = players[0]?.id === me;
+  // With no TV (a phone hosting nearby play), anyone can start the next game: there's no other screen to do it.
+  const isVip = players[0]?.id === me || !!noTv;
 
   if (s.phase === 'choose') {
     stopGame();
@@ -378,8 +379,8 @@ export function renderPlayer(el, { state: s, me, players, sendAction, setLive, p
       ${s.matchOver && s.bestOf > 1 && s.champ === me ? '' : `<h2>${s.solo ? 'Game over!' : s.winner === me ? 'You win! 🏆' : `You placed #${place || '?'}`}</h2>`}
       <p>${mine.score.toLocaleString()} points · ${mine.lines} lines</p>
       ${s.bestOf > 1 && !s.solo ? `<p class="tt-wins" style="font-size:1.3rem">Your wins <span style="letter-spacing:.15em">${dots(s, me)}</span></p>` : ''}
-      ${s.phase !== 'over' ? '<p class="muted">Watch the TV to see who wins.</p>' : isVip ? `<div class="tt-actions"><button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button></div>` : `<p class="muted">The VIP or the TV can start the ${s.matchOver || s.solo ? 'next game' : 'next battle'}.</p>`}</div>`;
-    el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again'));
+      ${s.phase !== 'over' ? `<p class="muted">${noTv ? 'Waiting for the others to finish.' : 'Watch the TV to see who wins.'}</p>` : isVip ? `<div class="tt-actions"><button class="btn btn-primary btn-big" id="tt-again">${againLabel(s)}</button></div>` : `<p class="muted">The VIP or the TV can start the ${s.matchOver || s.solo ? 'next game' : 'next battle'}.</p>`}</div>`;
+    el.querySelector('#tt-again')?.addEventListener('click', () => sendAction('game:again', noTv ? { noTv: true } : {}));
     if (peekFn && s.phase === 'over' && !s.solo) finalBoards(el, s, me, players);
     // Winning sounds: you won this game, or the whole match.
     if (s.phase === 'over' && !s.solo && (s.winner === me || s.champ === me) && soundKey !== key) { soundKey = key; sfx('win'); }

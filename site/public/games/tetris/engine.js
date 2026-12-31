@@ -134,7 +134,7 @@ export default class TetrisEngine extends BaseGameEngine {
         break;
       }
       case 'game:again':      // next battle in the match, or a new match once it's decided
-        if (s.phase !== 'over' || !(meta.isBoard || meta.isVip)) return;
+        if (s.phase !== 'over' || !(meta.isBoard || meta.isVip || p?.noTv)) return;   // no TV: any phone can start it
         if (s.solo || !s.matchOver) this.start(); else this.newMatch();
         break;
       default:
