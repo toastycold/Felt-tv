@@ -1,6 +1,6 @@
 // Phone view for poker: your two cards, what it costs to stay in, and Fold / Check / Call / Raise.
 import { esc, nameOf } from '../../js/ui.js';
-import { pokerStyles, cardImg, backImg, slot, chips, money } from './shared.js';
+import { pokerStyles, cardImg, backImg, slot, chips, money, avatar } from './shared.js';
 import { setupHtml, wireSetup, resultLine } from './board.js';
 import { best } from './rules.js';
 import { STREETS } from './engine.js';
@@ -15,12 +15,13 @@ export function renderPlayer(el, ctx) {
   const rerender = () => renderPlayer(el, ctx);
   const name = (id) => (id === me ? 'You' : esc(nameOf(id, players)));
   const isVip = players[0]?.id === me || noTv;
+  const head = (right) => `<div class="pk-head ${location.pathname.includes('solo') ? 'solo' : ''}"><span>${s.phase === 'setup' ? 'Texas Hold’em' : `Hand ${s.hand} · Blinds ${s.blinds[0]}/${s.blinds[1]}`}</span><span>${right}</span></div>`;
   if (!s.seats.includes(me)) {
-    el.innerHTML = '<div class="pk pk-phone"><div class="pk-banner">Watching</div><p class="pk-wait">Poker seats up to 8. Follow along on the TV.</p></div>';
+    el.innerHTML = '<div class="pk pk-phone"><div class="pk-status">Watching</div><p class="pk-wait">Poker seats up to 8. Follow along on the TV.</p></div>';
     return;
   }
   if (s.phase === 'setup') {
-    el.innerHTML = `<div class="pk pk-phone"><div class="pk-banner">Texas Hold’em</div>${setupHtml(s, isVip)}</div>`;
+    el.innerHTML = `<div class="pk pk-phone">${head('')}${setupHtml(s, isVip)}</div>`;
     wireSetup(el, sendAction);
     return;
   }
@@ -32,73 +33,77 @@ export function renderPlayer(el, ctx) {
   const mine = s.bets?.[me] || 0, owe = Math.max(0, top - mine), stack = s.stacks[me] || 0;
   const pot = Object.values(s.committed || {}).reduce((a, b) => a + b, 0);
   const out = s.out.includes(me), folded = s.folded?.includes(me);
-  const minTo = Math.min(top + s.minRaise, mine + stack);
-  const maxTo = mine + stack;
+  const minTo = Math.min(top + s.minRaise, mine + stack), maxTo = mine + stack;
   const key = `${s.hand}|${s.street}|${top}|${myTurn}`;
   if (ui.key !== key) ui = { key, amt: minTo, open: false };
   ui.amt = Math.max(minTo, Math.min(maxTo, ui.amt));
-  const made = hole.length === 2 && s.board?.length >= 3 ? best(hole.concat(s.board)).name : '';
+  const made = hole.length === 2 && s.board?.length >= 3 && !folded && !out ? best(hole.concat(s.board)).name : '';
   const winners = new Set((s.result?.pots || []).flatMap((p) => p.winners));
 
-  let banner;
-  if (s.phase === 'over') banner = s.winner === me ? 'You win the game! 🏆' : `${name(s.winner)} wins the game`;
-  else if (s.phase === 'showdown') banner = winners.has(me) ? 'You win the pot! 🎉' : out ? 'You’re out of chips' : 'Hand over';
-  else if (out) banner = 'You’re out of chips';
-  else if (folded) banner = 'You folded';
-  else if (myTurn) banner = owe ? `${money(owe)} to call` : 'Your turn';
-  else banner = cur ? `${name(cur)}’s turn` : s.runout ? 'All in! Dealing the rest…' : STREETS[s.street];
+  let status;
+  if (s.phase === 'over') status = s.winner === me ? 'You win the game! 🏆' : `${name(s.winner)} wins the game`;
+  else if (s.phase === 'showdown') status = winners.has(me) ? `You win ${money(s.result.pots.filter((p) => p.winners.includes(me)).reduce((a, p) => a + Math.floor(p.amount / p.winners.length), 0))}! 🎉` : resultLine(s, name);
+  else if (out) status = 'You’re out of chips';
+  else if (folded) status = 'You folded this hand';
+  else if (myTurn) status = owe ? `Your turn · ${money(owe)} to call` : 'Your turn';
+  else status = cur ? `${name(cur)} is thinking…` : s.runout ? 'All in! Dealing the rest…' : '';
 
-  // No TV in the room: the table goes on the phone too.
-  const others = noTv ? `<div class="pk-others">${s.seats.filter((id) => id !== me).map((id) => {
+  // No TV in the room: everyone else sits around the top of your screen.
+  const ring = noTv ? `<div class="pk-ring">${s.seats.filter((id) => id !== me).map((id) => {
+    const p = players.find((x) => x.id === id);
     const shown = s.shown?.[id];
-    return `<div class="pk-o ${id === cur ? 'now' : ''} ${s.folded?.includes(id) ? 'fold' : ''} ${s.out.includes(id) ? 'out' : ''}">
-      <b>${name(id)}</b><span>${s.out.includes(id) ? 'out' : money(s.stacks[id])}</span>
-      ${shown ? `<span>${shown.map((c) => cardImg(c)).join('')}</span>` : ''}
-      <span class="mv">${s.bets?.[id] ? `bet ${money(s.bets[id])}` : esc(s.lastMove?.[id] || '')}</span></div>`;
+    const tag = s.out.includes(id) ? '' : s.phase === 'showdown' && s.result?.names?.[id] ? s.result.names[id] : s.bets?.[id] ? `Bet ${money(s.bets[id])}` : s.lastMove?.[id] || '';
+    return `<div class="pk-o ${id === cur ? 'now' : ''} ${s.folded?.includes(id) ? 'fold' : ''} ${s.out.includes(id) ? 'out' : ''}" data-key="o${id}">
+      ${avatar(p?.person, p?.name, winners.has(id) ? 'cheering' : 'idle', 36)}
+      <div class="pk-plate"><span class="nm">${name(id)}</span><span class="stk">${s.out.includes(id) ? 'Out' : money(s.stacks[id])}</span></div>
+      ${shown ? `<div class="shown">${shown.map((c) => cardImg(c)).join('')}</div>` : tag ? `<span class="tag">${esc(tag)}</span>` : ''}
+      ${s.seats.indexOf(id) === s.button ? '<span class="pk-dealer" style="position:absolute;top:0;right:.3rem;font-size:.6rem">D</span>' : ''}</div>`;
   }).join('')}</div>` : '';
-  const felt = noTv || s.board?.length ? `<div class="pk-felt"><div class="pk-boardrow">${Array.from({ length: 5 }, (_, i) => (s.board?.[i] ? cardImg(s.board[i]) : slot())).join('')}</div>
-    <div class="pk-pot">${chips(pot)}<small>pot</small></div>
-    ${s.phase === 'showdown' && noTv ? `<div class="pk-wait">${resultLine(s, name)}</div>` : ''}</div>` : '';
+  const felt = `<div class="pk-felt">${ring}
+    <div class="pk-pot">${chips(pot) || '&nbsp;'}</div>
+    <div class="pk-boardrow">${Array.from({ length: 5 }, (_, i) => (s.board?.[i] ? cardImg(s.board[i]) : slot())).join('')}</div></div>`;
 
-  let acts = '';
-  if (myTurn) {
-    const callLabel = owe ? (owe >= stack ? `All in ${money(stack)}` : `Call ${money(owe)}`) : 'Check';
-    const canRaise = stack > owe;
-    acts = `<div class="pk-acts">
-      <button class="btn btn-ghost btn-big" data-move="fold" ${owe ? '' : 'disabled'}>Fold</button>
-      <button class="btn btn-primary btn-big" data-move="${owe ? 'call' : 'check'}">${callLabel}</button>
-      <button class="btn btn-ghost btn-big" data-open ${canRaise ? '' : 'disabled'}>${top ? 'Raise' : 'Bet'}</button></div>
-      ${ui.open && canRaise ? `<div class="pk-raise">
-        <div class="pk-amt"><button data-step="-1" aria-label="Less">−</button><span>${top ? 'Raise to' : 'Bet'} ${money(ui.amt)}</span><button data-step="1" aria-label="More">+</button></div>
-        <div class="pk-pre">
-          <button data-to="${minTo}">Min</button>
-          <button data-to="${top + Math.round(pot / 2)}">½ pot</button>
-          <button data-to="${top + pot}">Pot</button>
-          <button data-to="${maxTo}">All in</button></div>
-        <button class="btn btn-primary btn-big" data-move="raise">${ui.amt >= maxTo ? 'All in' : `${top ? 'Raise to' : 'Bet'} ${money(ui.amt)}`}</button></div>` : ''}`;
-  } else if ((s.phase === 'showdown' || s.phase === 'over') && isVip) {
-    acts = `<button class="btn btn-primary btn-big" data-next>${s.phase === 'over' ? 'Play again' : 'Next hand'}</button>`;
-  } else if (s.phase === 'showdown') acts = `<p class="pk-wait">Waiting for the next hand…</p>`;
+  let bottom;
+  if (s.phase === 'showdown' || s.phase === 'over') {
+    bottom = isVip ? `<button class="pk-next" data-next>${s.phase === 'over' ? 'Play again' : 'Next hand'}</button>` : '<p class="pk-wait">Waiting for the next hand…</p>';
+  } else {
+    const canRaise = myTurn && stack > owe;
+    const callTxt = owe ? (owe >= stack ? `All in<small>${money(stack)}</small>` : `Call<small>${money(owe)}</small>`) : 'Check';
+    const sheet = ui.open && canRaise ? `<div class="pk-sheet">
+      <div class="amt"><span data-amt>${ui.amt >= maxTo ? 'All in' : money(ui.amt)}</span><small>${top ? 'raise to' : 'bet'}</small></div>
+      <input type="range" min="${minTo}" max="${maxTo}" step="${Math.max(1, s.blinds[0])}" value="${ui.amt}" aria-label="Bet amount" data-slide>
+      <div class="pk-pre">${[['Min', minTo], ['½ pot', top + Math.round(pot / 2)], ['¾ pot', top + Math.round(pot * 0.75)], ['Pot', top + pot], ['All in', maxTo]].map(([t, v]) => `<button data-to="${Math.max(minTo, Math.min(maxTo, v))}">${t}</button>`).join('')}</div>
+      <button class="go" data-move="raise">${top ? 'Raise' : 'Bet'}</button></div>` : '';
+    bottom = `${sheet}<div class="pk-bar">
+      <button class="f" data-move="fold" ${myTurn && owe ? '' : 'disabled'}>Fold</button>
+      <button class="c" data-move="${owe ? 'call' : 'check'}" ${myTurn ? '' : 'disabled'}>${callTxt}</button>
+      <button class="r" data-open ${canRaise ? '' : 'disabled'}>${ui.open ? 'Close' : top ? 'Raise' : 'Bet'}</button></div>`;
+  }
 
   el.innerHTML = `<div class="pk pk-phone">
-    <div class="pk-top ${location.pathname.includes('solo') ? 'solo' : ''}"><span>Hand ${s.hand} · ${s.blinds[0]}/${s.blinds[1]}</span><span>Chips <b>${money(stack)}</b>${mine ? ` · in ${money(mine)}` : ''}</span></div>
-    <div class="pk-banner">${banner}</div>
-    ${others}${felt}
-    <div class="pk-mine">${out ? '' : hole.length ? hole.map((c) => cardImg(c, folded ? 'dim' : '')).join('') : backImg() + backImg()}</div>
-    <div class="pk-hand-name">${!folded && !out ? esc(made) : ''}</div>
+    ${head(`Chips <b>${money(stack)}</b>`)}
+    ${felt}
+    <div class="pk-status">${status}</div>
+    <div class="pk-me"><div class="cards">${out ? '' : hole.length ? hole.map((c) => cardImg(c, folded ? 'dim' : '')).join('') : backImg() + backImg()}</div></div>
+    <div style="text-align:center"><span class="pk-handname">${esc(made)}</span></div>
     <div class="pk-err">${s.error?.to === me ? esc(s.error.text) : ''}</div>
-    ${acts}</div>`;
+    ${bottom}</div>`;
 
   el.querySelectorAll('[data-move]').forEach((b) => (b.onclick = () => {
     const move = b.dataset.move;
     sendAction('game:act', move === 'raise' ? { move, to: ui.amt } : { move });
     ui.open = false;
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(15);
   }));
   el.querySelector('[data-open]')?.addEventListener('click', () => { ui.open = !ui.open; rerender(); });
-  const step = Math.max(s.blinds[1], 5);
-  el.querySelectorAll('[data-step]').forEach((b) => (b.onclick = () => { ui.amt += Number(b.dataset.step) * step; rerender(); }));
+  const slide = el.querySelector('[data-slide]');
+  if (slide) slide.oninput = () => {
+    ui.amt = Number(slide.value);
+    el.querySelector('[data-amt]').textContent = ui.amt >= maxTo ? 'All in' : money(ui.amt);
+  };
   el.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { ui.amt = Number(b.dataset.to); rerender(); }));
   el.querySelector('[data-next]')?.addEventListener('click', () => sendAction('game:next'));
+  if (myTurn && ui.buzz !== key) { ui.buzz = key; if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([30, 40, 30]); }
 }
 
 // ---------- test bots: a bot phone plays like a medium robot ----------
