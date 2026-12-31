@@ -131,7 +131,7 @@ export default class BingoEngine extends BaseGameEngine {
       }
       if (s.phase !== 'play') return;
       let got = 0, line;
-      while ((line = winningCells('line', ok, used))) { used.push(line.join(',')); s.lines.push({ id, cells: line, card, n: s.calls.length }); s.flash = { id, cells: line, card, at: Date.now() }; got++; (s.bingos ||= {})[id] = (s.bingos[id] || 0) + 1; }
+      while ((line = winningCells('line', ok, used))) { used.push(line.join(',')); s.lines.push({ id, cells: line, card, n: s.calls.length }); s.flash = { id, cells: line, card, n: s.calls.length, at: Date.now() }; got++; (s.bingos ||= {})[id] = (s.bingos[id] || 0) + 1; }
       if (!got) { s.bad = { id, n: (s.bad?.n || 0) + 1 }; return; }
       // Give everyone a moment to see it on the TV before the next number.
       if (s.speed && !s.paused) this.schedule(Math.max(5000, s.nextAt - Date.now()));

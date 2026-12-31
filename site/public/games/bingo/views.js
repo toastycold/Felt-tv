@@ -105,8 +105,9 @@ function styles() {
       background: var(--hi); box-shadow: 0 6px 0 color-mix(in srgb, var(--hi) 55%, #000); touch-action: manipulation; }
     .bg-bingo:active { transform: translateY(3px); box-shadow: 0 3px 0 color-mix(in srgb, var(--hi) 55%, #000); }
     .bg-msg { position: relative; z-index: 1; text-align: center; font-weight: 700; min-height: 1.4em; }
-    .bg-tally { display: flex; flex-wrap: wrap; gap: .3rem .8rem; justify-content: center; font-size: 1.9vh; margin-top: 1vh; }
-    .bg-tally small { width: 100%; text-align: center; opacity: .8; }
+    .bg-tally { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; justify-content: center; align-items: baseline; font-size: 2.2vh; margin-top: 1vh; }
+    .bg-tally small { opacity: .8; }
+    .bg-tally.big small { width: 100%; text-align: center; }
     .bg-tally.big { font-size: 2.3vh; margin: .5vh 0; }
     .bg-flash { pointer-events: none; }
     .bg-msg.bad { color: #ffb3a6; animation: bg-shake .4s; }
@@ -219,8 +220,7 @@ export function renderBoard(el, ctx0) {
         : `<div class="bg-big"><div class="face"><b>${xmas ? '🎅' : '★'}</b><span style="font-size:min(5vh,3.5vw)">Get ready!</span></div></div>`}
       ${s.speed && s.phase === 'play' && !s.paused ? '<div class="bg-timer"><i></i></div>' : ''}
       ${s.phase === 'play' && !s.speed ? '<button class="btn btn-primary btn-big" data-act="next" style="font-size:3vh;padding:1.4vh 3vw">Next number</button>' : ''}
-      ${recent.length ? `<div class="bg-recent"><small>Before:</small>${recent.map((n) => ball(n)).join('')}</div>` : ''}
-      ${lineTally(s, players)}</div>`;
+      ${recent.length ? `<div class="bg-recent"><small>Before:</small>${recent.map((n) => ball(n)).join('')}</div>` : ''}</div>`;
     let over = '';
     if (s.phase === 'setup') {
       over = `<div class="bg-over"><div class="bg-panel"><h2>${xmas ? '🎄 Christmas Bingo' : 'Bingo'}</h2>
@@ -240,8 +240,12 @@ export function renderBoard(el, ctx0) {
     } else if (s.phase === 'play' && s.pattern === 'line' && s.flash && Date.now() - s.flash.at < 4500) {
       // Someone got a line: a quick banner over the board, then the calling carries on.
       const w = s.flash;
-      over = `<div class="bg-over bg-flash"><div class="bg-panel"><h2>${xmas ? '🎁 ' : '🎉 '}${esc(nameOf(w.id, players))} got a line!</h2>
-        <div class="bg-cards"><div><div class="bg-mini">${w.card.map((n, i) => `<span class="${w.cells.includes(i) ? 'win' : ''}">${n || '★'}</span>`).join('')}</div></div></div>
+      const got = (s.lines || []).filter((l) => l.n === w.n);
+      const shown = got.length ? got : [w];
+      const names = [...new Set(shown.map((l) => esc(nameOf(l.id, players))))];
+      const who = names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+      over = `<div class="bg-over bg-flash"><div class="bg-panel"><h2>${xmas ? '🎁 ' : '🎉 '}${who} got ${shown.length > 1 ? 'lines' : 'a line'}!</h2>
+        <div class="bg-cards">${shown.slice(0, 6).map((l) => `<div>${names.length > 1 ? `<div class="bg-mini-name">${esc(nameOf(l.id, players))}</div>` : ''}<div class="bg-mini">${l.card.map((n, i) => `<span class="${l.cells.includes(i) ? 'win' : ''}">${n || '★'}</span>`).join('')}</div></div>`).join('')}</div>
         <div style="font-weight:700;font-size:2vh;opacity:.85">Keep going: a blackout ends the game.</div></div></div>`;
       clearTimeout(tv.flashT);
       tv.flashT = setTimeout(() => { tv.key = ''; renderBoard(tv.el, tv.ctx); }, Math.max(200, 4600 - (Date.now() - s.flash.at)));
@@ -256,7 +260,7 @@ export function renderBoard(el, ctx0) {
     }
     const had = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
     const was = had ? `[data-act="${had.dataset.act}"]${had.dataset.v !== undefined ? `[data-v="${had.dataset.v}"]` : ''}` : '';
-    tv.body.innerHTML = `${top}<div class="bg-main">${left}${board}</div>${over}`;
+    tv.body.innerHTML = `${top}<div class="bg-main">${left}${board}</div>${lineTally(s, players)}${over}`;
     if (was && had.dataset.act) root.querySelector(`.bg-over ${was}`)?.focus({ preventScroll: true });
     tv.size();
   }
