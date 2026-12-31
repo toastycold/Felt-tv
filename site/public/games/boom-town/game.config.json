@@ -1,0 +1,47 @@
+{
+  "id": "boom-town",
+  "name": "Boom Town",
+  "version": "1.0.0",
+  "category": "action",
+  "subtitle": "Drop bombs, blow up crates, grab power-ups, and be the last one standing.",
+  "description": "Everyone runs around one arena of wood walls and cork crates. Drop bombs to blast crates open for power-ups (more bombs, bigger blasts, faster feet, kicking, a shield) and catch everyone else in your blasts. Last one standing wins the round; first to 3 wins. Free-for-all or teams, on the TV, nearby with no TV, or solo against robots.",
+  "tags": [
+    "Action",
+    "Real-time",
+    "Party"
+  ],
+  "players": {
+    "min": 1,
+    "max": 8,
+    "recommended": 4
+  },
+  "averageDurationMinutes": 8,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "cast": false,
+  "party": true,
+  "hideSuggestWhilePlaying": true,
+  "solo": {
+    "max": 4,
+    "table": "none",
+    "soloTitle": "Battle robots",
+    "soloText": "You against 1 to 3 robot bombers (or team up with them).",
+    "soloIcon": "💣"
+  },
+  "howTo": {
+    "goal": "Be the last one standing. First to win 3 rounds wins.",
+    "steps": [
+      "Hold an arrow on your phone to walk. Slide your thumb across the arrows to change direction.",
+      "Tap the 💣 button to drop a bomb where you're standing. It goes off after about 2 seconds.",
+      "The blast shoots out in a + shape. It breaks cork crates, sets off other bombs, and knocks out anyone it touches. Even you!",
+      "Crates sometimes hide power-ups: 💣 an extra bomb at once, 🔥 a bigger blast, 👟 faster feet, 🥾 kick bombs by walking into them, 🛡 one free hit.",
+      "After a little over a minute, the walls start closing in from the outside, so keep moving toward the middle.",
+      "Teams: your teammates' blasts can't hurt you (yours still can)."
+    ],
+    "phone": "Your phone has a d-pad on the left and a big bomb button on the right.",
+    "tips": [
+      "Drop a bomb, then step around a corner. Blasts only go in straight lines.",
+      "Trap people between your bomb and a wall."
+    ]
+  }
+}

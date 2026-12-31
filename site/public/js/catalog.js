@@ -13,7 +13,7 @@ const CATEGORY = {};
 for (const [cat, ids] of Object.entries({
   card: 'hearts hand-and-foot spoons skyjo monopoly-deal cover-your-assets skip-bo racko phase-10 five-crowns rook sequence',
   party: 'family-feud codenames codenames-duet quiplash meme-it you-must-be-an-idiot babble-on secret-hitler mafia imposter telestrations just-one wavelength scattergories trolley-problem blank-slate bingo hangman boggle',
-  action: 'fishing tetris tanks light-cycles karts snowball-fight spot-it table-flip awesome-antonio',
+  action: 'fishing tetris tanks light-cycles boom-town karts snowball-fight spot-it table-flip awesome-antonio',
 })) for (const id of ids.split(' ')) CATEGORY[id] = cat;
 
 // Recently played games come first in the pickers. Kept on this device, newest first.
