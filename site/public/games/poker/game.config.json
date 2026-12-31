@@ -1,0 +1,48 @@
+{
+  "id": "poker",
+  "name": "Texas Hold’em",
+  "version": "1.0.0",
+  "subtitle": "No-limit poker for chips. Bluff your family out of every last one.",
+  "description": "Everyone starts with the same pile of chips (no real money). Each hand you get two secret cards, then five shared cards come out on the table in three steps. Bet, call, raise or fold as they come. Best five-card hand at the end takes the pot, unless everyone else folds first. Lose all your chips and you're out; the last player with chips wins. 2 to 8 players, or you against robots.",
+  "tags": [
+    "Card game",
+    "Classic",
+    "Bluffing"
+  ],
+  "players": {
+    "min": 2,
+    "max": 8,
+    "recommended": 5
+  },
+  "averageDurationMinutes": 45,
+  "difficultyToLearn": "Medium",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "solo": {
+    "max": 7,
+    "table": "none",
+    "pace": [
+      700,
+      1600
+    ],
+    "soloText": "You against robots, on this phone."
+  },
+  "howTo": {
+    "goal": "Win everyone's chips. The last player with chips left wins the game.",
+    "steps": [
+      "Each hand, two players put in forced bets called the blinds (the small blind and the big blind). They move one seat around the table every hand.",
+      "Everyone gets two secret cards on their phone. Then there's a round of betting.",
+      "On your turn you can fold (give up the hand), check (pass when nobody has bet), call (match the bet), or raise (bet more). You can bet any amount up to all your chips.",
+      "Three shared cards come out on the table (the flop), then a fourth (the turn), then a fifth (the river). There's a round of betting after each.",
+      "If everyone else folds, you win the pot right away. Otherwise everyone left shows their cards, and the best five-card hand made from your two cards plus the five on the table wins.",
+      "Hands from best to worst: royal flush, straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.",
+      "If you're all in, you can still win the chips you matched. Anything bet beyond that becomes a side pot for the others."
+    ],
+    "phone": "Your two cards are on your phone. When it's your turn, tap Fold, Check/Call, or Raise (then pick an amount). Your best hand so far shows under your cards.",
+    "tips": [
+      "Most hands aren't worth playing. Folding early is cheap.",
+      "Pay attention to who bets big. A raise usually means a good hand… usually."
+    ]
+  }
+}

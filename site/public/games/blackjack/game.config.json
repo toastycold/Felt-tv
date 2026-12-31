@@ -1,0 +1,49 @@
+{
+  "id": "blackjack",
+  "name": "Blackjack",
+  "version": "1.0.0",
+  "subtitle": "Get closer to 21 than the dealer without going over. Chips only, no real money.",
+  "description": "Everyone plays against the dealer (the TV). Bet some of your chips, then get two cards. Hit to take another card, stand to stop, double down to double your bet for exactly one more card, or split a pair into two hands. Go over 21 and you bust. The dealer draws until 17. Beat the dealer's total and you win your bet; a blackjack (an ace and a ten-card) pays 3 to 2. Run out of chips and the bank lends you more, but everyone can see what you owe. 1 to 7 players, or you against robots.",
+  "tags": [
+    "Card game",
+    "Casino",
+    "Quick turns"
+  ],
+  "players": {
+    "min": 1,
+    "max": 7,
+    "recommended": 4
+  },
+  "averageDurationMinutes": 20,
+  "difficultyToLearn": "Easy",
+  "cover": "cover.webp",
+  "suggestions": [],
+  "cast": false,
+  "solo": {
+    "max": 4,
+    "table": "none",
+    "pace": [
+      600,
+      1300
+    ],
+    "soloText": "You and robots against the dealer, on this phone."
+  },
+  "howTo": {
+    "goal": "End up with more chips. Each round, beat the dealer's hand without going over 21.",
+    "steps": [
+      "Everyone bets first, on their phone. The smallest bet is 10 chips.",
+      "You get two cards face up. The dealer gets one face up and one face down.",
+      "Number cards are worth their number, J, Q and K are worth 10, and an ace is worth 1 or 11, whichever helps.",
+      "On your turn: Hit for another card, or Stand to keep what you have. Go over 21 and you bust: you lose your bet.",
+      "Double: double your bet and get exactly one more card. Split: if your first two cards match, split them into two hands with a bet on each.",
+      "When everyone's done, the dealer flips their hidden card and must draw until they reach 17 or more.",
+      "Closer to 21 than the dealer wins your bet back plus the same again. A tie (push) gives your bet back. An ace with a 10, J, Q or K on your first two cards is a blackjack and pays 3 to 2."
+    ],
+    "phone": "Tap chips to build your bet, then Bet. When it's your turn, tap Hit, Stand, Double or Split.",
+    "tips": [
+      "If the dealer shows a 2 to 6, they're likely to bust. Stand on 12 or more.",
+      "Always split aces and eights. Never split tens.",
+      "Double down on 11."
+    ]
+  }
+}
