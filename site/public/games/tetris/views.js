@@ -52,7 +52,12 @@ function styles() {
     .tt-opp.dead canvas { opacity: .3; }
     .tt-opp span { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tt-phone { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-    .tt-phone .tt-top { display: flex; justify-content: space-between; align-items: center; font: 700 .95rem var(--body); margin-bottom: .3rem; }
+    .tt-phone .tt-top { display: flex; justify-content: space-between; align-items: center; font: 700 .95rem var(--body); margin-bottom: .3rem; position: relative; }
+    /* The junk warning floats over the top of the board, so nothing below it moves when it appears. */
+    .tt-phone .tt-junk { position: absolute; top: calc(100% + .4rem); left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none;
+      width: max-content; max-width: min(92vw, 22rem); min-height: 0; text-align: center; font-size: .85rem; line-height: 1.25;
+      padding: .3rem .7rem; border-radius: 999px; background: rgba(20,10,0,.78); }
+    .tt-phone .tt-junk:empty { display: none; }
     .tt-phone .tt-play { display: flex; justify-content: center; gap: .6rem; align-items: flex-start; }
     .tt-phone #tt-me { height: min(56vh, 30rem); width: auto; aspect-ratio: 1 / 2; border-radius: 8px; }
     .tt-phone .tt-side { display: flex; flex-direction: column; gap: .4rem; align-items: center; font: 700 .8rem var(--body); }
